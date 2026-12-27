@@ -1,4 +1,4 @@
-import { canvasTexture } from './shapes3d.js?v=11';
+import { canvasTexture } from './shapes3d.js?v=12';
 
 const DEBRIS = {
   wood: { colors: [0xc98a45, 0x9a6230, 0xe0ac68], shape: [9, 2.6, 3], bounce: 0.35 },

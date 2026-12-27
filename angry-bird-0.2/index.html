@@ -6,15 +6,15 @@
   <meta name="theme-color" content="#2b6f9e">
   <meta name="description" content="Angry Bird: pull back the sling, launch forest birds and topple the wild boars' towers. Free 3D browser game from Ekipa spod Lipy.">
   <title>Angry Bird 0.2 | Ekipa spod Lipy</title>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
   <link rel="stylesheet" href="../player-links.css">
   <script defer src="../mario-0.3/vendor/phaser.min.js"></script>
-  <script defer src="bosses.js?v=11"></script>
-  <script defer src="boars.js?v=11"></script>
-  <script defer src="levels.js?v=11"></script>
-  <script defer src="skins.js?v=11"></script>
-  <script defer src="flock.js?v=11"></script>
-  <script defer src="game.js?v=11"></script>
+  <script defer src="bosses.js?v=12"></script>
+  <script defer src="boars.js?v=12"></script>
+  <script defer src="levels.js?v=12"></script>
+  <script defer src="skins.js?v=12"></script>
+  <script defer src="flock.js?v=12"></script>
+  <script defer src="game.js?v=12"></script>
 </head>
 <body>
   <main class="shell">
@@ -37,6 +37,7 @@
     <section id="playfield" class="playfield" aria-label="Angry Bird playfield">
       <canvas id="stage" aria-hidden="true"></canvas>
       <div id="game" role="img" tabindex="0" aria-label="A slingshot, a forest bird and a tower of blocks with wild boars. Use arrow keys to pull and Space to launch or use a power."></div>
+      <div id="combo" class="combo" aria-hidden="true" hidden></div>
       <div id="weapons" class="weapons" role="toolbar" aria-label="Weapons" hidden></div>
       <p id="hint" class="hint" hidden>Drag the bird back and release, or use arrow keys to pull and Space to launch. Tap or press Space in flight to use its power. Press M for the treasure bird.</p>
       <div id="overlay" class="overlay">

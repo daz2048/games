@@ -1,7 +1,7 @@
 import * as THREE from '../minecraft/shared/vendor/three/0.180.0/three.module.js';
-import { createEffects } from './effects3d.js?v=11';
-import { createModels } from './models3d.js?v=11';
-import { THEMES, createThemes, themeIndex } from './themes3d.js?v=11';
+import { createEffects } from './effects3d.js?v=12';
+import { createModels } from './models3d.js?v=12';
+import { THEMES, createThemes, themeIndex } from './themes3d.js?v=12';
 
 export { THEMES, themeIndex };
 
@@ -354,6 +354,7 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
       effects.openVoid(toX(x), toY(y), time);
       themes.devour(toX(x), toY(y), time);
     },
+    announce(text) { effects.title(text, reducedMotion()); },
     giant(from, to, time) {
       Object.assign(flight, { life: time, max: time, from: toX(from), to: toX(to) });
       effects.title('INFINITE POWER', false);

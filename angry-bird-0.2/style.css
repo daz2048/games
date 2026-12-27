@@ -27,10 +27,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid #d45e42; outline-offs
 .is-3d #game canvas { opacity: 0; }
 #game, #game canvas { display: block; width: 100% !important; height: 100% !important; }
 #game:focus-visible { outline: 3px solid #d45e42; outline-offset: -3px; }
+.combo { position: absolute; top: 74px; right: 16px; font: 900 clamp(24px, 5vw, 46px) system-ui, sans-serif; color: #ffe27a; -webkit-text-stroke: 7px #2a0f4a; paint-order: stroke fill; pointer-events: none; animation: combo-pop .22s ease-out; }
+@keyframes combo-pop { from { transform: scale(1.7) rotate(-5deg); } }
 .weapons { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
 .weapons button { position: relative; width: 78px; padding: 5px 2px 4px; display: grid; justify-items: center; gap: 1px; border: 2px solid #ffffff55; border-radius: 10px; background: #14213ccc; color: #fff; font: 600 11px system-ui, sans-serif; cursor: pointer; }
 .weapons button span { font-size: 21px; line-height: 1.1; }
 .weapons button b { position: absolute; top: 2px; left: 6px; font-size: 11px; opacity: .8; }
+.weapons button.active { border-color: #ffd23d; background: #a8501f; }
 .weapons button[aria-pressed="true"] { border-color: #ffd23d; background: #6a3fc0; box-shadow: 0 0 14px #ffc93a; }
 .hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); margin: 0; padding: 6px 12px; background: #fff7d6dd; border: 2px solid var(--ink); border-radius: 6px; font-size: 13px; font-weight: 600; pointer-events: none; text-align: center; max-width: calc(100% - 24px); }
 .overlay { position: absolute; inset: 0; display: grid; place-items: safe center; background: #1b2a3acc; padding: 12px; overflow: auto; }
@@ -111,5 +114,5 @@ dialog::backdrop { background: #182b36b8; }
 }
 @media (prefers-reduced-motion: reduce) {
   .primary:active, .level-btn:not(:disabled):hover { transform: none; }
-  .star.earned { animation: none; }
+  .star.earned, .combo { animation: none; }
 }

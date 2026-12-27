@@ -1,5 +1,5 @@
-import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=11';
-import { createTreasure } from './treasure3d.js?v=11';
+import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=12';
+import { createTreasure } from './treasure3d.js?v=12';
 
 const DEPTH = 40;
 const TEXTURE_SPAN = 128;
@@ -598,6 +598,7 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
   function healthBar(radius) {
     const root = new THREE.Group();
     root.position.set(0, radius * 1.95, 30);
+    root.scale.setScalar(Math.max(1, radius / 50));
     const flat = color => new THREE.MeshBasicMaterial({ color, toneMapped: false, fog: false, depthTest: false });
     const plane = cached('bar', () => new THREE.PlaneGeometry(1, 1));
     const layer = (material, width, height, order) => {

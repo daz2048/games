@@ -29,6 +29,18 @@
     king: { name: 'Boar King', radius: 48, hp: 250 },
     ...MID_BOSSES,
     ...LATER_BOSSES,
+    // Not in any level: drops in to fight the treasure bird.
+    mega: { name: 'Mega Boar', radius: 105, hp: 4000, finish: 'gold', coat: [0x8a2440, 0xe89aa8], parts: [
+      ['tube', [0, 0.88, 0], [0.82, 0.3, 0.82], 0xffc42e], ['ring', [0, 0.74, 0], [0.84, 1.4, 0.84], 0xffe48a], ['ball', [0, 1.16, 0], [0.54, 0.34, 0.54], 0x3a0c50],
+      ...Array.from({ length: 8 }, (_, i) => (i / 8) * Math.PI * 2).flatMap((a, i) => [
+        ['cone', [Math.cos(a) * 0.74, 1.26, Math.sin(a) * 0.74], [0.2, i % 2 ? 0.5 : 0.74, 0.14], 0xffc42e], ['gem', [Math.cos(a) * 0.85, 0.9, Math.sin(a) * 0.85], [0.1, 0.13, 0.1], i % 2 ? 0xff2f55 : 0x7ff0ff],
+      ]),
+      ...[1, -1].flatMap(side => [
+        ['cone', [side * 1.16, 0.72, 0], [0.24, 1.1, 0.24], 0x1c1018, [0, 0, side * -0.75]], ['box', [side * 0.42, 0.6, 0.88], [0.56, 0.14, 0.14], 0x1c1018, [0, 0, side * 0.42]],
+        ['cone', [side * 1.12, 0.05, 0.05], [0.18, 0.5, 0.18], 0xffc42e, [0, 0, side * -1.55]], ['cone', [side * 1.02, -0.4, 0.2], [0.15, 0.44, 0.15], 0xffc42e, [0, 0, side * -1.9]],
+      ]),
+      ['ring', [0, -0.46, 1.34], [0.18, 0.8, 0.18], 0xffd34d, [1.57, 0, 0]],
+    ] },
   };
 
   class Builder {

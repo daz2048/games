@@ -506,6 +506,13 @@ function pilotHarness() {
   const item = (kind, x, y, hp = 25) => ({ kind, x, y, hp, maxHp: hp, active: true, setTint() {}, body: { velocity: { x: 0, y: 0 } } });
   scene.M = { Sleeping: { set() {} }, Body: { setVelocity(body, velocity) { body.velocity = velocity; } } };
   scene.drawShots = () => {};
+  scene.announce = () => {};
+  scene.knockouts = 0;
+  scene.addPig = ({ x, y, boss }) => {
+    const pig = { ...item('pig', x, y, boss ? 4000 : 25), boss, setVelocity() {} };
+    scene.pigs.push(pig);
+    scene.items.push(pig);
+  };
   const bird = {
     kind: 'bird', birdType: 'treasure', x: 300, y: 200, active: true, body: { velocity: { x: 9, y: 0 } },
     setScale() {}, setSensor(value) { this.sensor = value; }, setIgnoreGravity() {}, setFlipX() {}, setVelocity(x, y) { this.body.velocity = { x, y }; },
@@ -519,14 +526,19 @@ function pilotHarness() {
 
 test('the treasure bird flies, switches weapons and defeats every boar by itself', () => {
   const { scene, bird, fired } = pilotHarness();
-  scene.pigs = Array.from({ length: 12 }, (_, i) => ({ ...scene.pigs[1], x: 420 + i * 45, y: i % 2 ? 440 : 250, body: { velocity: { x: 0, y: 0 } } }));
-  scene.items = scene.pigs.slice();
   scene.beginPilot(bird);
+  let mega = 0;
+  let megaHits = 0;
+  let power = 1;
   const weapons = [];
   const places = new Set();
   const { shoot } = scene;
   scene.shoot = function record() { weapons.push(this.weapon); shoot.call(this); };
-  for (let i = 0; i < 1800 && scene.pilot; i += 1) {
+  for (let i = 0; i < 3600 && scene.pilot; i += 1) {
+    power = Math.max(power, scene.pilot.power);
+    const boss = scene.pigs.find(pig => pig.boss === 'mega');
+    const health = boss && boss.hp;
+    scene.pigs.forEach(pig => { pig.safe = Math.max(0, (pig.safe || 0) - 16); pig.y = Math.min(440, pig.y + 9); });
     scene.onMove({ worldX: 20, worldY: 20 });
     scene.runStorm(16);
     scene.steerPilot(16);
@@ -534,9 +546,19 @@ test('the treasure bird flies, switches weapons and defeats every boar by itself
     bird.x += bird.body.velocity.x;
     bird.y += bird.body.velocity.y;
     places.add(Math.round(bird.x / 100));
+    if (boss && boss.hp < health) megaHits += 1;
+    if (boss && boss.hp <= 0) mega += 1;
+    const down = scene.pigs.filter(pig => pig.hp <= 0);
     scene.items = scene.items.filter(item => item.hp > 0);
     scene.pigs = scene.pigs.filter(item => item.hp > 0);
+    scene.blastAt = () => {};
+    down.forEach(pig => scene.knockout(pig));
+    delete scene.blastAt;
   }
+  assert.equal(mega, 1);
+  assert.ok(megaHits > 10, 'the Mega Boar takes more than one hit');
+  assert.equal(power, 4);
+  assert.equal(scene.knockouts, 2 + 40 + 1);
   assert.equal(scene.pigs.length, 0);
   assert.equal(fired.length, 1);
   assert.ok(new Set(weapons).size >= 2, `used only ${[...new Set(weapons)]}`);
@@ -581,6 +603,7 @@ test('each of the six weapons can be picked with its number and clears the level
   for (const number of [1, 2, 3, 4, 5, 6]) {
     const { scene, bird, controller, element, key } = pilotHarness();
     scene.beginPilot(bird);
+    scene.pilot.rush = { left: 0, wait: 0, mega: true };
     assert.equal(element('weapons').hidden, false);
     key('keydown', String(number));
     assert.equal(controller.weaponButtons.findIndex(button => button['aria-pressed'] === 'true'), number - 1);
@@ -603,7 +626,7 @@ test('the storm starts by itself when nothing is left to hit', () => {
     const { scene, bird, blocks, fired } = pilotHarness();
     scene.beginPilot(bird);
     if (manual) scene.onDown({ worldX: 300, worldY: 200 });
-    else scene.pilot.turns = 99;
+    scene.pilot.rush = { left: 0, wait: 0, mega: true };
     scene.pigs = [];
     scene.items = blocks;
     scene.steerPilot(16);

@@ -5,7 +5,7 @@
   const ui = Object.fromEntries(['game', 'overlay', 'sound', 'pause', 'restart', 'shop-open', 'shop-close', 'shop', 'shop-grid',
     'shop-wallet', 'shop-status', 'wallet', 'score', 'levelname', 'birdsleft', 'hint', 'notice', 'fatal',
     'panel-menu', 'panel-levels', 'panel-result', 'panel-paused', 'play', 'open-levels', 'level-grid', 'result-title',
-    'result-stars', 'result-detail', 'result-next', 'result-retry', 'result-levels', 'resume', 'paused-levels', 'levels-back', 'levels-prev', 'levels-next', 'levels-title', 'stage', 'playfield', 'tab-skins', 'tab-birds', 'weapons',
+    'result-stars', 'result-detail', 'result-next', 'result-retry', 'result-levels', 'resume', 'paused-levels', 'levels-back', 'levels-prev', 'levels-next', 'levels-title', 'stage', 'playfield', 'tab-skins', 'tab-birds', 'weapons', 'combo',
   ].map(id => [id, $(id)]));
 
   function fatal(error) {
@@ -51,8 +51,14 @@
   const GIANT = { from: -360, to: 1380 };
   const BLESSED = { score: 10, coins: 3 };
   // The treasure bird flies and fights by himself; holding the mouse button takes over. Times in milliseconds.
-  const PILOT = { speed: 17, laserWidth: 26, eyes: { x: 29, y: 9 }, travel: 420, rest: 320, swoop: 650, show: 7, lock: 4000, hintTime: 5000, maxTime: 30000 };
-  const PILOT_HINT = 'He is ALIVE! Watch him fly and pick his own weapons. Want to help? Hold click to take over.';
+  const PILOT = { speed: 17, laserWidth: 26, eyes: { x: 29, y: 9 }, travel: 420, rest: 320, swoop: 520, lock: 4000, hintTime: 5000, maxTime: 60000, scale: 1.8, growth: 0.32 };
+  // The boars that attack him. He gains a power level every `perLevel` knockouts and fires one more weapon with each.
+  const RUSH = { total: 40, first: 900, every: 170, most: 15, perLevel: 9 };
+  const POWER_TITLES = ['', '', 'POWER x2', 'POWER x3', 'MAX POWER'];
+  const MAX_POWER = POWER_TITLES.length - 1;
+  // Share of its health the Mega Boar loses per hit, and the shortest time between hits.
+  const MEGA = { hit: 1 / 40, guard: 75 };
+  const PILOT_HINT = 'Boars are attacking! He gets stronger with every KO. Hold click to take over. Space: Golden Storm!';
   // `fire` names the scene method, `every` is the time between shots in milliseconds, `burst` is how many he fires in one go.
   const WEAPONS = [
     { name: 'Laser', icon: '\u{1F441}\uFE0F', fire: 'fireLaser', every: 90, burst: 2 },
@@ -104,7 +110,7 @@
 
   async function startView(scene) {
     try {
-      const { createView } = await import('./view3d.js?v=11');
+      const { createView } = await import('./view3d.js?v=12');
       view = createView({ canvas: ui.stage, levels: window.AngryLevels, skins: SKINS, reducedMotion: () => reducedMotion.matches, onLost: dropView });
       scene.renderView = (renderer, time, delta) => {
         try {
@@ -648,6 +654,8 @@
       this.queue = this.flockFor(data.birds);
       this.birdTotal = this.queue.length;
       this.blessed = false;
+      this.knockouts = 0;
+      controller.showCombo(0);
       this.bonusCoins = 0;
       this.pendingBlasts = [];
       this.score = 0;
@@ -942,10 +950,10 @@
     // From here the treasure bird acts on his own until his powers are used.
     beginPilot(bird) {
       bird.pilot = true;
-      bird.setScale(1.8);
+      bird.setScale(PILOT.scale);
       bird.setSensor(true);
       bird.setIgnoreGravity(true);
-      this.pilot = { bird, target: null, manual: false, cooldown: 0, age: 0, lock: 0, wait: PILOT.travel, turns: 0, shotsLeft: 0, prey: null, spot: null, last: -1, used: WEAPONS.map(() => 0) };
+      this.pilot = { bird, target: null, manual: false, cooldown: 0, age: 0, lock: 0, wait: PILOT.travel, power: 1, ready: WEAPONS.map(() => 0), rush: { left: RUSH.total, wait: RUSH.first, mega: false }, turns: 0, shotsLeft: 0, prey: null, spot: null, last: -1, used: WEAPONS.map(() => 0) };
       controller.showHint(PILOT_HINT);
       controller.showWeapons(true);
     }
@@ -979,15 +987,83 @@
         pilot.cooldown -= delta;
         if (pilot.cooldown <= 0) this.shoot();
       }
-      // With the boars gone he still shows off on the buildings for a few more moves.
-      const finished = !this.items.length || (!pilot.manual && !this.pigs.length && pilot.turns > PILOT.show);
+      const beaten = this.stepRush(delta);
+      const finished = beaten && !(pilot.manual ? this.items : this.pigs).length;
       if (finished || pilot.age > PILOT.maxTime) this.useAbility(bird);
     }
 
+    // Fires the chosen weapon and, with more power, others alongside it at their own pace.
     shoot() {
-      const weapon = WEAPONS[this.weapon];
-      this.pilot.cooldown = weapon.every;
-      this[weapon.fire](this.pilot.bird);
+      const { pilot } = this;
+      pilot.cooldown = WEAPONS[this.weapon].every;
+      const count = pilot.power === MAX_POWER ? WEAPONS.length : pilot.power;
+      const active = Array.from({ length: count }, (_, i) => (this.weapon + i) % WEAPONS.length);
+      active.forEach((index, i) => {
+        if (i && pilot.ready[index] > pilot.age) return;
+        pilot.ready[index] = pilot.age + WEAPONS[index].every * 2;
+        this[WEAPONS[index].fire](pilot.bird);
+      });
+      controller.markWeapon(this.weapon, active);
+    }
+
+    // Boars rain from the sky, then the Mega Boar. True once all of them are defeated.
+    stepRush(delta) {
+      const { rush } = this.pilot;
+      rush.wait -= delta;
+      if (rush.left > 0) {
+        if (rush.wait <= 0 && this.pigs.length < RUSH.most) {
+          rush.left -= 1;
+          rush.wait = RUSH.every;
+          const big = Math.random() < 0.15;
+          // Golden boars would pay coins and balloon boars take too long to come down.
+          const kinds = Object.keys(BOAR_TYPES).filter(id => !BOAR_TYPES[id].coins && !BOAR_TYPES[id].floats);
+          const type = big || Math.random() < 0.45 ? undefined : kinds[Math.floor(Math.random() * kinds.length)];
+          this.dropBoar({ x: 400 + Math.random() * 520, y: -40, r: big ? PIG.bigRadius : PIG.radius, big, type });
+        }
+        return false;
+      }
+      if (!rush.mega && this.pigs.length < 3) {
+        rush.mega = true;
+        this.dropBoar({ x: 740, y: -150, r: BOSSES.mega.radius, big: false, boss: 'mega' }).tough = true;
+        this.announce('MEGA BOAR!');
+        audio.play('void');
+      }
+      return rush.mega && !this.pigs.some(standing);
+    }
+
+    dropBoar(spec) {
+      this.addPig(spec);
+      const boar = this.pigs[this.pigs.length - 1];
+      boar.rush = true;
+      boar.setVelocity(0, 7);
+      return boar;
+    }
+
+    knockout(item) {
+      this.knockouts += 1;
+      controller.showCombo(this.knockouts);
+      if (item.boss === 'mega') {
+        this.announce('OBLITERATED!');
+        if (view) view.treasure(item.x, item.y);
+        this.blastAt(item.x, item.y, FIRE_BLAST);
+      }
+      const { pilot } = this;
+      if (!pilot || pilot.power === MAX_POWER || this.knockouts < pilot.power * RUSH.perLevel) return;
+      pilot.power += 1;
+      pilot.bird.setScale(PILOT.scale + (pilot.power - 1) * PILOT.growth);
+      this.announce(POWER_TITLES[pilot.power]);
+      this.sparkleAt(pilot.bird.x, pilot.bird.y, 0xffe07a);
+      audio.play('treasure');
+    }
+
+    announce(text) {
+      if (view) {
+        view.announce(text);
+        return;
+      }
+      const label = this.add.text(WORLD.width / 2, 120, text, { fontFamily: 'system-ui, sans-serif', fontStyle: '900', fontSize: '56px', color: '#ffe27a', stroke: '#2a0f4a', strokeThickness: 12 }).setOrigin(0.5).setDepth(11);
+      this.effects.push(label);
+      this.tweens.add({ targets: label, alpha: 0, delay: 700, duration: 500, onComplete: () => this.dropEffect(label) });
     }
 
     // His own mind: fly somewhere, fire a burst, move on. Every fourth move he swoops through a target instead.
@@ -998,7 +1074,7 @@
       if (pilot.wait <= 0 && pilot.shotsLeft > 0) {
         this.shoot();
         pilot.shotsLeft -= 1;
-        pilot.wait = pilot.shotsLeft ? pilot.cooldown : PILOT.rest;
+        pilot.wait = pilot.shotsLeft ? pilot.cooldown : PILOT.rest / pilot.power;
       } else if (pilot.wait <= 0) {
         const targets = this.targetsFor(bird);
         if (!targets.length) return null;
@@ -1006,7 +1082,7 @@
         const [target] = targets;
         const swoop = pilot.turns % 4 === 0 && pilot.lock <= 0;
         pilot.prey = swoop ? target : null;
-        pilot.wait = swoop ? PILOT.swoop : PILOT.travel;
+        pilot.wait = swoop ? PILOT.swoop : PILOT.travel / pilot.power;
         if (!swoop) {
           if (pilot.lock <= 0) controller.markWeapon(this.chooseWeapon(targets));
           pilot.used[this.weapon] += 1;
@@ -1044,7 +1120,8 @@
     faceTarget(bird, target) {
       const left = target.x < bird.x;
       bird.setFlipX(left);
-      return { x: bird.x + (left ? -PILOT.eyes.x : PILOT.eyes.x), y: bird.y - PILOT.eyes.y };
+      const size = (bird.scaleX || PILOT.scale) / PILOT.scale;
+      return { x: bird.x + (left ? -PILOT.eyes.x : PILOT.eyes.x) * size, y: bird.y - PILOT.eyes.y * size };
     }
 
     // Burns everything along the line.
@@ -1089,7 +1166,12 @@
         item.frozen = true;
         this.M.Body.setVelocity(item.body, { x: 0, y: 0 });
         if (!view) item.setTint(0x9fe0ff);
-        this.storm.push({ wait: ICE.shatterAfter, run: () => { if (standing(item)) this.defeat(item); } });
+        this.storm.push({ wait: ICE.shatterAfter, run: () => {
+          if (!standing(item)) return;
+          this.defeat(item);
+          item.frozen = false;
+          if (!view && item.clearTint) item.clearTint();
+        } });
       });
     }
 
@@ -1131,6 +1213,7 @@
     }
 
     pull(item, x, y) {
+      if (item.tough) return;
       this.M.Sleeping.set(item.body, false);
       this.M.Body.setVelocity(item.body, { x, y });
     }
@@ -1232,6 +1315,7 @@
     // A giant treasure bird then flies through everything on Judgement Day: a beam of light sweeps everything away, and the Big Bang remakes the world.
     // The steps run from advance(), so pausing the game holds the storm too.
     goldenStorm(bird) {
+      this.pigs.forEach(pig => { pig.tough = false; });
       const blocks = this.nearestFirst(this.blocks, bird);
       const after = (wait, run) => this.storm.push({ wait, run });
       const alive = item => item.active && !item.dead;
@@ -1513,8 +1597,14 @@
       return kind === 'block' ? Math.hypot(other.velocity.x, other.velocity.y) : 0;
     }
 
-    // Ends an item whatever its health or bubble.
+    // Ends an item whatever its health or bubble. Only the Mega Boar can take several of these.
     defeat(item) {
+      if (item.tough) {
+        if (item.safe > 0) return;
+        this.hurt(item, item.maxHp * MEGA.hit);
+        item.safe = MEGA.guard;
+        return;
+      }
       item.shield = false;
       item.safe = 0;
       this.hurt(item, item.maxHp * 2);
@@ -1529,6 +1619,7 @@
     tickBoars(delta) {
       this.pigs.forEach(pig => {
         if (pig.safe > 0) pig.safe -= delta;
+        if (pig.rush) pig.fallFrom = pig.y;
         const kind = BOAR_TYPES[pig.type];
         if (!kind) return;
         if (kind.floats && pig.hp > pig.maxHp * 0.7) {
@@ -1584,6 +1675,7 @@
       if (item.kind === 'pig') {
         this.pigs = this.pigs.filter(pig => pig !== item);
         this.addScore(item.boss ? 30000 : item.big ? 10000 : 5000, x, y);
+        if (this.pilot || this.blessed) this.knockout(item);
         if (!view) this.puff(x, y, 0xc79a6c);
         audio.play('pig');
         const kind = BOAR_TYPES[item.type] || {};
@@ -1770,6 +1862,12 @@
         return button;
       });
     },
+    showCombo(count) {
+      ui.combo.hidden = !count;
+      ui.combo.textContent = `${count} KO`;
+      // Restarts the pop animation.
+      if (ui.combo.getAnimations) ui.combo.getAnimations().forEach(animation => { animation.currentTime = 0; animation.play(); });
+    },
     showWeapons(shown) { ui.weapons.hidden = !shown; },
     // A weapon the player picks is used for a few seconds before he chooses again.
     pickWeapon(index) {
@@ -1777,9 +1875,12 @@
       if (pilot) Object.assign(pilot, { lock: PILOT.lock, cooldown: 0, wait: 0, shotsLeft: 0 });
       this.markWeapon(index);
     },
-    markWeapon(index) {
+    markWeapon(index, active = [index]) {
       this.scene.weapon = index;
-      this.weaponButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+      this.weaponButtons.forEach((button, i) => {
+        button.setAttribute('aria-pressed', String(i === index));
+        button.className = active.includes(i) ? 'active' : '';
+      });
     },
     showHint(text) {
       ui.hint.textContent = text;
