@@ -57,6 +57,7 @@ required.
 
 ## Test
 
-Run `node --test scripts/test_island_skirmish.js` from the repository root.
+Run `node --test scripts/test_island_skirmish.js scripts/test_worms_presentation.js`
+from the repository root.
 Check keyboard and touch play, both modes, display sizes and sound in a browser
 as well; the unit tests do not replace playtesting.
