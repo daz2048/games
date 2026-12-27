@@ -32,11 +32,15 @@
     <div class="fullscreen-area">
     <section class="battle" aria-label="Worms Armageddon 1999 battlefield">
       <div class="hud" aria-label="Match status">
-        <span id="turn">Choose a mode</span>
-        <span id="weapon">Launcher</span>
-        <span id="timer">45 s</span>
-        <span id="power">Power: 0%</span>
-        <span id="wind">Wind: —</span>
+        <div class="hud-group">
+          <span id="turn">Choose a mode</span>
+          <span id="weapon">Launcher</span>
+          <span id="power">Power: 0%</span>
+        </div>
+        <div class="hud-group hud-conditions">
+          <span id="timer">45 s</span>
+          <span id="wind">Wind: —</span>
+        </div>
       </div>
       <div id="team-health" class="team-health" aria-label="Team health" hidden>
         <span class="coral">Coral <meter id="coral-health" aria-label="Coral health" min="0" max="200" value="200"></meter> <b id="coral-total">200</b></span>

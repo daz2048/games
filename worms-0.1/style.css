@@ -18,9 +18,16 @@ button:disabled { opacity: .5; cursor: default; }
 .battle { position: relative; overflow: hidden; border: 3px solid #526f82; border-radius: 16px; background: #151e32; box-shadow: 0 16px 40px #06141b70; }
 #battlefield { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; }
 .battlefield-3d { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
-.hud { position: absolute; z-index: 1; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; pointer-events: none; }
-.hud span { background: #141b2dee; border: 1px solid #809cac; padding: 6px 9px; border-radius: 6px; font-size: clamp(10px, 1.5vw, 14px); font-weight: 800; }
+.hud { position: absolute; z-index: 1; top: 10px; left: 10px; right: 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; pointer-events: none; }
+.hud-group { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 4px; }
+.hud-conditions { justify-content: flex-end; }
+.hud span { background: #141b2dee; border: 1px solid #809cac; padding: 5px 8px; border-radius: 6px; font-size: clamp(10px, 1.5vw, 14px); font-weight: 800; }
 #timer { min-width: 4em; color: #ffdc89; text-align: center; font-variant-numeric: tabular-nums; }
+#timer[data-urgent="true"] { color: #ffe8de; background: #863d34; border-color: #ffae91; }
+#power { background: linear-gradient(90deg, #755728 var(--charge, 0%), #141b2dee var(--charge, 0%)); }
+#wind[data-direction="left"]::before { content: "◀ "; color: #9ad8e6; }
+#wind[data-direction="right"]::before { content: "▶ "; color: #9ad8e6; }
+#wind[data-direction="calm"]::before { content: "• "; color: #9ad8e6; }
 .team-health { position: absolute; z-index: 1; left: 7px; right: 7px; bottom: 6px; display: flex; justify-content: space-between; pointer-events: none; font-size: clamp(10px, 1.5vw, 14px); }
 .team-health span { display: flex; align-items: center; gap: 5px; background: #141b2dee; border: 1px solid #809cac; border-radius: 6px; padding: 3px 6px; }
 .team-health .coral { color: #ff9d86; }
@@ -51,6 +58,9 @@ footer { display: flex; justify-content: space-between; margin: 18px 0; }
   .topbar { gap: 7px; flex-wrap: wrap; }
   .tools { margin-left: auto; }
   .tools button { padding: 7px; font-size: 12px; }
+  .hud { top: 5px; left: 5px; right: 5px; gap: 3px; }
+  .hud span { padding: 3px 4px; font-size: 10px; }
+  #timer { min-width: 3em; }
   .controls { justify-content: center; }
   .control-group { justify-content: center; }
   .panel { padding: 12px; }

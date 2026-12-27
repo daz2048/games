@@ -156,10 +156,14 @@
       game.phase === 'result' ? 'Match complete' : 'Battlefield settling';
     $('turn').textContent = status;
     $('timer').textContent = `${Math.ceil(game.timer)} s`;
+    $('timer').dataset.urgent = String(game.phase === 'active' && game.timer <= 10);
     $('weapon').textContent = { launcher: 'Launcher', grenade: 'Grenade', shotgun: 'Shotgun' }[game.weapon];
     $('power').textContent = game.weapon === 'shotgun' ? 'Fixed power' : `Power: ${Math.round((charge || 0) * 100)}%`;
-    const wind = game.wind === 0 ? 'calm' : `${game.wind < 0 ? 'left' : 'right'} ${Math.abs(game.wind)}`;
+    $('power').style.setProperty('--charge', `${game.weapon === 'shotgun' ? 0 : Math.round((charge || 0) * 100)}%`);
+    const direction = game.wind === 0 ? 'calm' : game.wind < 0 ? 'left' : 'right';
+    const wind = direction === 'calm' ? direction : `${direction} ${Math.abs(game.wind)}`;
     $('wind').textContent = `Wind: ${wind}`;
+    $('wind').dataset.direction = direction;
     for (const [team, name] of ['coral', 'teal'].entries()) {
       const health = game.characters.reduce((sum, c) => sum + (c.team === team && c.alive ? c.health : 0), 0);
       $(name + '-health').value = health;

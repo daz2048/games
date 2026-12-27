@@ -26,7 +26,8 @@ bowls, rock overhangs and a gap above the water. Restart keeps the selected map.
   a draw.
 - Wind changes each turn, from calm to strength 3 left or right. It curves
   launcher shots, including the computer's; grenades and shotgun shots are
-  unaffected. Check the wind indicator before aiming.
+  unaffected. Check the wind indicator before aiming. The power indicator
+  fills while charging, and the timer changes colour in its final 10 seconds.
 - Team health stays visible during play. The camera button defaults to a
   full-map view and can switch to following the active character, projectile
   and impact, zooming out slightly for projectiles. With reduced motion
