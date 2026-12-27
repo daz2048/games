@@ -22,6 +22,44 @@ game_server = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(game_server)
 
 
+class ServiceMigrationTests(unittest.TestCase):
+    def test_start_and_stop_use_running_legacy_service_without_replacing_its_log(self):
+        legacy = game_server.LEGACY_SERVICE
+        with mock.patch.object(game_server, "service_loaded", side_effect=lambda service: service == legacy), \
+                mock.patch.object(game_server, "is_ready", return_value=True) as ready, \
+                mock.patch.object(game_server, "launchctl") as launchctl:
+            self.assertEqual(game_server.active_service(), (legacy, game_server.LEGACY_LOG))
+            game_server.start()
+            ready.assert_called_once_with(legacy)
+            launchctl.assert_not_called()
+            game_server.stop()
+            launchctl.assert_called_once_with("bootout", legacy)
+
+    def test_start_without_legacy_job_uses_the_new_label_and_log(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory) / "games"
+            plist = state / "job.plist"
+            log = state / "job.log"
+            with mock.patch.multiple(game_server, STATE_DIR=state, PLIST=plist, LOG=log), \
+                    mock.patch.object(game_server, "service_loaded", return_value=False), \
+                    mock.patch.object(game_server, "is_ready", return_value=True) as ready, \
+                    mock.patch.object(game_server, "launchctl") as launchctl, \
+                    mock.patch.object(game_server, "PORT", 0):
+                game_server.start()
+                config = game_server.plistlib.loads(plist.read_bytes())
+                self.assertTrue(config["Label"].startswith("io.github.games.server."))
+                self.assertEqual(config["StandardOutPath"], str(log))
+                launchctl.assert_called_once_with("bootstrap", game_server.DOMAIN, str(plist))
+                ready.assert_called_once_with(game_server.SERVICE)
+
+    def test_two_loaded_jobs_are_reported_without_stopping_either(self):
+        with mock.patch.object(game_server, "service_loaded", return_value=True), \
+                mock.patch.object(game_server, "launchctl") as launchctl:
+            with self.assertRaisesRegex(RuntimeError, "duplicate jobs"):
+                game_server.stop()
+            launchctl.assert_not_called()
+
+
 class DiagnosticsTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

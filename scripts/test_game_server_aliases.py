@@ -99,7 +99,7 @@ class AliasTests(unittest.TestCase):
         self.assertIn("alias game=", installed)
         self.assertEqual(installed.count("alias ga="), 1)
         self.assertEqual(self.config.stat().st_mode & 0o777, 0o640)
-        backups = list(self.home.glob(".zshrc.gry-darka-backup-*"))
+        backups = list(self.home.glob(".zshrc.games-backup-*"))
         self.assertEqual(len(backups), 1)
         self.assertEqual(backups[0].read_text(), original)
         self.assertIn("GAME SERVER // HELP", self.shell("game-server --help").stdout)
@@ -111,6 +111,28 @@ class AliasTests(unittest.TestCase):
         self.assertEqual(self.config.read_text(), original)
         self.run_wrapper("--uninstall-aliases")
         self.assertEqual(self.config.read_text(), original)
+
+    def test_install_migrates_legacy_block_preserving_shortcuts_and_backup(self):
+        legacy = aliases.alias_block(["game-server", "game"], "/old checkout/game-server.sh", legacy=True)
+        original = "# user settings\n" + legacy + "# final setting\n"
+        self.config.write_text(original)
+        self.run_wrapper("--install-aliases")
+        self.assertEqual(self.config.read_text(),
+                         "# user settings\n" + aliases.alias_block(["game-server", "game"])
+                         + "# final setting\n")
+        backup, = self.home.glob(".zshrc.games-backup-*")
+        self.assertEqual(backup.read_text(), original)
+        self.assertIn("GAME SERVER // HELP", self.shell("game --help").stdout)
+
+    def test_uninstall_removes_legacy_block(self):
+        original = "# user settings\n"
+        self.config.write_text(original + aliases.alias_block(["game-server"], legacy=True))
+        self.run_wrapper("--uninstall-aliases")
+        self.assertEqual(self.config.read_text(), original)
+
+    def test_mixed_legacy_and_current_markers_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Ambiguous"):
+            aliases.managed_range(aliases.LEGACY_START + aliases.END)
 
     def test_primary_only(self):
         self.run_wrapper("--install-aliases")

@@ -50,7 +50,7 @@ catalogue refresh or custom Pages deployment workflow.**
    catalogue is empty or fails to load, the game reports the problem and
    selects the original music.
 5. After the changes reach `main` and Pages finishes deploying, check
-   `https://daz2048.github.io/gry-darka/music/catalogue.json` and the game
+   `https://daz2048.github.io/games/music/catalogue.json` and the game
    on the published site. Confirm added and removed names match the deployed
    files and play a track. The catalogue request uses `no-store`; if an older
    page or deployment is still visible, wait for deployment and reload.

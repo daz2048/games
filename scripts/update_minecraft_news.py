@@ -95,7 +95,7 @@ def latest(items, limit):
 
 def fetch(url):
     request = Request(url, headers={
-        "User-Agent": "gry-darka Minecraft news feed",
+        "User-Agent": "games Minecraft news feed",
         "Cache-Control": "no-cache",
     })
     with urlopen(request, timeout=20) as response:

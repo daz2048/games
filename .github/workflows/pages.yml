@@ -33,6 +33,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check Pages URLs and metadata
+        run: python3 scripts/check_pages_urls.py
+      - name: Test weather settings under the Pages path
+        run: node --test scripts/test_weather.js
       - name: Test news feeds and Minecraft
         run: |
           python3 -m unittest discover -s scripts -p 'test_minecraft_news.py'
@@ -121,8 +125,20 @@ jobs:
       - uses: actions/deploy-pages@v4
         if: steps.latest.outputs.current == 'true'
         id: deploy
-      - name: Verify the published feed
+      - name: Verify published Pages metadata
         if: steps.deploy.outcome == 'success'
+        env:
+          PAGES_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          for attempt in {1..6}; do
+            if python3 scripts/check_pages_urls.py --published-url "$PAGES_URL"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 6 ]; then sleep 10; fi
+          done
+          exit 1
+      - name: Verify the published feed
+        if: ${{ !cancelled() && steps.deploy.outcome == 'success' }}
         env:
           PAGES_URL: ${{ steps.deploy.outputs.page_url }}
           PYTHONPATH: scripts

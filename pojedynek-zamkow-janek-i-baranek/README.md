@@ -4,7 +4,7 @@ Artyleria turowa dla 2 graczy (hotseat). Ustaw kąt i moc, uwzględnij wiatr i z
 
 ## 🎮 Graj teraz
 
-**[👉 ZAGRAJ](https://dariusz22p.github.io/gry-darka/pojedynek-zamkow-janek-i-baranek/)**
+**[👉 ZAGRAJ](https://daz2048.github.io/games/pojedynek-zamkow-janek-i-baranek/)**
 
 ## 📖 Jak grać
 
@@ -38,4 +38,4 @@ Artyleria turowa dla 2 graczy (hotseat). Ustaw kąt i moc, uwzględnij wiatr i z
 
 ---
 
-[« Wróć do głównego menu](https://dariusz22p.github.io/gry-darka/)
+[« Wróć do głównego menu](https://daz2048.github.io/games/)

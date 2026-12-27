@@ -11,7 +11,7 @@ Stack: HTML5 Canvas + JavaScript + [Matter.js](https://brm.io/matter-js/) (fizyk
 - `.nojekyll` — wyłącza przetwarzanie Jekyll na GitHub Pages.
 
 ## Jak uruchomić
-- Online (GitHub Pages): <https://dariusz22p.github.io/gry-darka/>
+- Online (GitHub Pages): <https://daz2048.github.io/games/>
 - Lokalnie: otwórz `index.html` (hub) lub `pojedynek-zamkow-janek-i-baranek/index.html` (gra) — Matter.js jest lokalny, działa offline.
 - Na telefonie (PWA): wejdź na hosting, otwórz grę i „Dodaj do ekranu głównego" (instalowalna, offline).
 - Sterowanie: `↑`/`↓` kąt, `←`/`→` moc, `Spacja` strzał, `R` nowy mecz, `F` pełny ekran, `M` dźwięk.
@@ -73,7 +73,7 @@ Stack: HTML5 Canvas + JavaScript + [Matter.js](https://brm.io/matter-js/) (fizyk
 
 ## Etap 5 — Jakość i infrastruktura
 - [ ] Rozdzielenie na moduły (`game.js`, `render.js`, `ui.js`, `physics.js`) + `styles.css`
-- [x] Build/hosting: publikacja na GitHub Pages (<https://dariusz22p.github.io/gry-darka/>)
+- [x] Build/hosting: publikacja na GitHub Pages (<https://daz2048.github.io/games/>)
 - [x] Strona-hub z listą gier (layout pod kolejne gry) + placeholder `gra-2/`
 - [ ] Zapis lokalny (localStorage): wynik meczów, ustawienia
 - [ ] Podstawowe testy logiki (obrażenia, koniec tury, warunek zwycięstwa)

@@ -100,7 +100,7 @@ async function createPage(options = {}) {
     return { ok: true, json: async () => data };
   };
   vm.runInNewContext(script, {
-    document, navigator, fetch, location: { href: 'https://example.test/gry-darka/', protocol: 'https:' },
+    document, navigator, fetch, location: { href: 'https://example.test/games/', protocol: 'https:' },
     URL, URLSearchParams, AbortController, Intl,
     Date: class extends Date { static now() { return now; } },
     console: { warn: (...args) => warnings.push(args) },
@@ -300,7 +300,7 @@ test('choosing a search result persists rounded coordinates and reload skips IP 
   assert.equal(saved.latitude, 48.86);
   assert.equal(saved.longitude, 2.35);
   assert.equal(saved.source, 'chosen');
-  assert.match(page.writes[0], /Max-Age=15552000; Path=\/gry-darka\/; SameSite=Lax; Secure/);
+  assert.match(page.writes[0], /Max-Age=15552000; Path=\/games\/; SameSite=Lax; Secure/);
   assert.match(page.get('#weather-location-status').textContent, /saved for 180 days/);
   const reload = await createPage({ cookie });
   assert.equal(reload.requests.length, 1);

@@ -3,6 +3,7 @@
 import argparse
 import os
 from pathlib import Path
+import re
 import shlex
 import stat
 import subprocess
@@ -10,36 +11,55 @@ import sys
 import tempfile
 
 
-START = "# >>> gry-darka game-server aliases >>>\n"
-END = "# <<< gry-darka game-server aliases <<<\n"
+START = "# >>> games game-server aliases >>>\n"
+END = "# <<< games game-server aliases <<<\n"
+LEGACY_START = "# >>> gry-darka game-server aliases >>>\n"
+LEGACY_END = "# <<< gry-darka game-server aliases <<<\n"
 SCRIPT = Path(__file__).resolve().with_name("game-server.sh")
 
 
 def managed_range(text):
-    if START not in text and END not in text:
+    markers = [(start, end) for start, end in ((START, END), (LEGACY_START, LEGACY_END))
+               if start in text or end in text]
+    if not markers:
         return None
-    if text.count(START) != 1 or text.count(END) != 1:
+    if len(markers) != 1:
         raise ValueError("Ambiguous alias markers; configuration left unchanged.")
-    start = text.index(START)
-    end = text.index(END)
+    opening, closing = markers[0]
+    if text.count(opening) != 1 or text.count(closing) != 1:
+        raise ValueError("Ambiguous alias markers; configuration left unchanged.")
+    start = text.index(opening)
+    end = text.index(closing)
     if end < start or (start and text[start - 1] != "\n"):
         raise ValueError("Invalid alias markers; configuration left unchanged.")
-    return start, end + len(END)
+    return start, end + len(closing)
 
 
-def alias_block(names):
-    command = shlex.quote(str(SCRIPT))
-    lines = [START]
+def alias_block(names, script=None, *, legacy=False):
+    command = shlex.quote(str(SCRIPT if script is None else script))
+    prefix = "gry-darka" if legacy else "games"
+    lines = [LEGACY_START if legacy else START]
     for name in names:
         lines.extend([
             f"if command -v {name} >/dev/null 2>&1; then\n",
-            f"    printf '%s\\n' 'gry-darka: {name} already exists; shortcut skipped.' >&2\n",
+            f"    printf '%s\\n' '{prefix}: {name} already exists; shortcut skipped.' >&2\n",
             "else\n",
             f"    alias {name}={shlex.quote(command)}\n",
             "fi\n",
         ])
-    lines.append(END)
+    lines.append(LEGACY_END if legacy else END)
     return "".join(lines)
+
+
+def legacy_alias_names(block):
+    definitions = re.findall(r"^    alias (game-server|game)=(.+)$", block, re.MULTILINE)
+    names = [name for name, _ in definitions]
+    if names and len(names) == len(set(names)):
+        command = shlex.split(definitions[0][1])
+        arguments = shlex.split(command[0]) if len(command) == 1 else []
+        if len(arguments) == 1 and block == alias_block(names, arguments[0], legacy=True):
+            return names
+    raise ValueError("Unrecognized legacy aliases; configuration left unchanged.")
 
 
 def shell_config(shell):
@@ -87,7 +107,7 @@ def write_config(path, original, updated):
     backup = None
     if path.exists():
         with tempfile.NamedTemporaryFile(
-            mode="w", prefix=f"{path.name}.gry-darka-backup-", dir=path.parent,
+            mode="w", prefix=f"{path.name}.games-backup-", dir=path.parent,
             delete=False,
         ) as file:
             file.write(original)
@@ -95,7 +115,7 @@ def write_config(path, original, updated):
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(
-            mode="w", prefix=f"{path.name}.gry-darka-", dir=path.parent, delete=False,
+            mode="w", prefix=f"{path.name}.games-", dir=path.parent, delete=False,
         ) as file:
             temporary = Path(file.name)
             file.write(updated)
@@ -132,6 +152,12 @@ def main():
         print("Existing terminals retain their aliases until closed or manually unaliased.")
         return
     if region is not None:
+        start, end = region
+        if original.startswith(LEGACY_START, start):
+            names = legacy_alias_names(original[start:end])
+            write_config(config, original, original[:start] + alias_block(names) + original[end:])
+            print(f"Updated managed aliases in {config}. Open a new terminal to apply.")
+            return
         print(f"Managed aliases already present in {config}; nothing changed.")
         print("To change the selection, uninstall first, then install again.")
         return

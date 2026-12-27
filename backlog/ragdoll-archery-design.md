@@ -191,7 +191,7 @@ safe areas and screen rotation need explicit tests.
 3. For static hosting choose uncompressed output initially, or compression with
    Unity's decompression fallback. Verify MIME handling and actual hosted load;
    do not assume the server can set custom Content-Encoding headers.
-4. Keep template paths relative to `/gry-darka/ragdoll-unity-0.1/`.
+4. Keep template paths relative to `/games/ragdoll-unity-0.1/`.
 5. Use a user-initiated entry point for audio/fullscreen.
 6. No localhost references in production assets; the existing local server only
    serves files for development. It is not a game backend.

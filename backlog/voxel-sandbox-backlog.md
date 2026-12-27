@@ -67,7 +67,7 @@ do not infer support for every Mac from one machine. Test 1280x720 and compact
   and have no gameplay requirements.
 - Native pointer capture and Escape-to-pause are verified in standalone Chrome
   157 on this Mac, using Incognito so the normal profile was untouched. Visible
-  denial recovery, hosted `/gry-darka/klocki-podlasia-0.3/` loading,
+  denial recovery, hosted `/games/klocki-podlasia-0.3/` loading,
   quota/transaction-abort injection and the full movement/render matrix are still
   **unverified**. Do not claim release sign-off.
 - Node 26.13.1 is currently available on this Mac for tests; Node/npm are not
@@ -384,7 +384,7 @@ Failing gates require a fix or an explicitly recorded scope/budget decision,
   requirement should be added for players.
 - [ ] Confirm the actual deployment origin rather than assuming either hostname
   found in repository documentation. Publishing a candidate requires authorization.
-- [ ] In Chrome, test the actual hosted `/gry-darka/klocki-podlasia-0.3/` path:
+- [ ] In Chrome, test the actual hosted `/games/klocki-podlasia-0.3/` path:
   cold load, locally hosted assets/no runtime CDN, capture, build/save/reload,
   home/return and missing-module failure with a usable home route.
 - [x] Explain that localhost and the hosted origin have separate saves; storage
@@ -514,10 +514,8 @@ the collection includes Phaser games and a compiled Unity reference. There is
 no reason to force a new 3D voxel game through Phaser's 2D gameplay model or to
 adopt Unity just because another planned game recommends it.
 
-Hosting references currently mix `dariusz22p.github.io` in documentation and
-`daz2048.github.io` in portfolio metadata. Do not silently normalize those unrelated
-references in this task. At release, confirm the actual destination and test the
-new game's relative URLs beneath that site's `/gry-darka/` project path.
+The portfolio is published at `https://daz2048.github.io/games/`. At release,
+test the game's relative URLs beneath that site's `/games/` project path.
 
 ### Visual and content direction
 

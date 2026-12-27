@@ -4,7 +4,7 @@ Wariant rozwijany przez **Aleksandra Panasiuka**. Przepisany od zera jako endles
 
 ## Graj teraz
 
-**[ZAGRAJ](https://dariusz22p.github.io/gry-darka/zombie-aleksa/)**
+**[ZAGRAJ](https://daz2048.github.io/games/zombie-aleksa/)**
 
 ## Jak grac
 
@@ -66,10 +66,10 @@ Laser to ciągły promień w lewo, multi-hit w pasie +-55 px, 1/5 siły zwykłeg
 
 ## Inne warianty
 
-- [Napór Zombie (Vanilla)](https://dariusz22p.github.io/gry-darka/napor-zombie-vanilla/) — prototyp bazowy
-- [Max 0.1](https://dariusz22p.github.io/gry-darka/zombie-max-0.1/) — poprzedni wariant Maksa
-- [Max 0.2](https://dariusz22p.github.io/gry-darka/zombie-max-0.2/) — nowa wersja
+- [Napór Zombie (Vanilla)](https://daz2048.github.io/games/napor-zombie-vanilla/) — prototyp bazowy
+- [Max 0.1](https://daz2048.github.io/games/zombie-max-0.1/) — poprzedni wariant Maksa
+- [Max 0.2](https://daz2048.github.io/games/zombie-max-0.2/) — nowa wersja
 
 ---
 
-[Wróc do głównego menu](https://dariusz22p.github.io/gry-darka/)
+[Wróc do głównego menu](https://daz2048.github.io/games/)
