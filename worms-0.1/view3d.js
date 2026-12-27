@@ -213,7 +213,7 @@ export function createView(canvas, { WIDTH, HEIGHT, WATER }) {
   let time = 0;
 
   return {
-    render(game, idleTerrain, elapsed) {
+    render(game, idleTerrain, elapsed, view) {
       const terrain = game?.terrain ?? idleTerrain;
       const terrainVersion = game?.terrainVersion ?? 0;
       if (lastTerrain !== terrain || version !== terrainVersion) {
@@ -224,6 +224,11 @@ export function createView(canvas, { WIDTH, HEIGHT, WATER }) {
       models.update(game);
       time = (time + elapsed) % (Math.PI * 4);
       water.uniforms.time.value = time;
+      camera.left = view.x;
+      camera.right = view.x + WIDTH / view.zoom;
+      camera.top = -view.y;
+      camera.bottom = -view.y - HEIGHT / view.zoom;
+      camera.updateProjectionMatrix();
       renderer.render(scene, camera);
     },
     dispose() {

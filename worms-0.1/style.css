@@ -21,6 +21,13 @@ button:disabled { opacity: .5; cursor: default; }
 .hud { position: absolute; z-index: 1; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 4px; pointer-events: none; }
 .hud span { background: #141b2dee; border: 1px solid #809cac; padding: 6px 9px; border-radius: 6px; font-size: clamp(10px, 1.5vw, 14px); font-weight: 800; }
 #timer { min-width: 4em; color: #ffdc89; text-align: center; font-variant-numeric: tabular-nums; }
+.team-health { position: absolute; z-index: 1; left: 7px; right: 7px; bottom: 6px; display: flex; justify-content: space-between; pointer-events: none; font-size: clamp(10px, 1.5vw, 14px); }
+.team-health span { display: flex; align-items: center; gap: 5px; background: #141b2dee; border: 1px solid #809cac; border-radius: 6px; padding: 3px 6px; }
+.team-health .coral { color: #ff9d86; }
+.team-health .teal { color: #82e0cf; }
+.team-health meter { width: clamp(26px, 8vw, 100px); accent-color: currentColor; }
+.map-picker { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 14px; }
+.map-picker select { color: inherit; background: #255565; border: 1px solid #809cac; border-radius: 5px; padding: 3px; font: inherit; }
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 34px 14px 12px; background: #0d344c80; }
 .overlay[hidden], [hidden] { display: none !important; }
 .panel { width: min(500px, 100%); max-height: 100%; overflow: auto; padding: clamp(16px, 3vw, 28px); border: 2px solid #ffffff77; border-radius: 18px; background: #173d4df2; box-shadow: 0 10px 40px #0a203b70; text-align: center; }
@@ -49,4 +56,8 @@ footer { display: flex; justify-content: space-between; margin: 18px 0; }
   .panel { padding: 12px; }
   .panel p { margin: 6px 0; }
   .panel .instructions { display: none; }
+  #menu h1 { font-size: clamp(18px, 5vw, 28px); }
+  #menu > p:not(.instructions) { display: none; }
+  #menu .actions button { font-size: 13px; padding: 6px 9px; }
+  .map-picker { margin-bottom: 6px; }
 }

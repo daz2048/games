@@ -8,6 +8,8 @@ against the computer; the last team standing wins.
 
 Open `index.html` in a browser, or start the repository game server with
 `python3 scripts/game-server.py start` and visit `/worms-0.1/`. Choose a mode.
+Choose Moonlit Island for a gentler field or Twin Cliffs for high ledges, sheltered
+bowls, rock overhangs and a gap above the water. Restart keeps the selected map.
 
 - Arrow keys move and aim; W jumps. Select the launcher with 1 or the timed,
   bouncing grenade with 2. Hold Space to charge and release it to fire.
@@ -17,12 +19,16 @@ Open `index.html` in a browser, or start the repository game server with
 - Falling in water eliminates a character. Blasts remove terrain and can hurt
   or push either team. Large falls cause damage. Simultaneous elimination is
   a draw.
+- Team health stays visible during play. The camera button defaults to a
+  full-map view and can switch to following the active character, projectile
+  and impact. With reduced motion enabled, the camera stays on the full map
+  and animated damage and blast effects are suppressed.
 - P or the Pause button pauses; returning to a hidden tab requires resuming.
   F or the fullscreen button toggles fullscreen in supported browsers. H
   returns to the games menu. Restart starts the current mode again. Sound is
   off until enabled.
 
-The prototype has one island, two weapons, no wind, no saves, no network play
+The prototype has two battlefields, two weapons, no wind, no saves, no network play
 and no campaign. Its 3D art takes visual cues from the 1999 reference: stacked
 rock silhouettes, shaded cliff faces, banded water and high-contrast team
 labels. The models, textures and sounds are original.

@@ -12,8 +12,30 @@
   const DT = 1 / 60;
   const RADIUS = 10;
 
-  function makeTerrain() {
+  const MAPS = {
+    island: [125, 265, 695, 835],
+    cliffs: [180, 335, 625, 780],
+  };
+  const CLIFF_PROFILE = [[36, 405], [86, 360], [140, 281], [210, 281], [250, 340],
+    [305, 364], [365, 353], [405, 278], [436, 241], [453, 241]];
+
+  function makeTerrain(map = 'island') {
+    if (!Object.hasOwn(MAPS, map)) throw new Error('Unknown battlefield');
     const data = new Uint8Array(WIDTH * HEIGHT);
+    if (map === 'cliffs') {
+      for (let i = 1; i < CLIFF_PROFILE.length; i++) {
+        const [start, high] = CLIFF_PROFILE[i - 1];
+        const [end, low] = CLIFF_PROFILE[i];
+        for (let x = start; x < end; x++) {
+          const top = Math.round(high + (low - high) * (x - start) / (end - start));
+          for (let y = top; y < WATER; y++) {
+            if (((x - 150) / 67) ** 2 + ((y - 483) / 62) ** 2 < 1) continue;
+            data[y * WIDTH + x] = data[y * WIDTH + WIDTH - 1 - x] = 1;
+          }
+        }
+      }
+      return data;
+    }
     for (let x = 25; x < WIDTH - 25; x++) {
       const top = Math.round(335 + 28 * Math.sin(x / 120) + 10 * Math.sin(x / 38));
       for (let y = top; y < WATER; y++) data[y * WIDTH + x] = 1;
@@ -46,20 +68,27 @@
     throw new Error('No safe spawn at ' + x);
   }
 
-  function createGame(mode) {
+  function createGame(mode, map = 'island') {
     if (mode !== 'local' && mode !== 'computer') throw new Error('Unknown match mode');
-    const terrain = makeTerrain();
-    const characters = [125, 265, 695, 835].map((x, i) => ({
+    const terrain = makeTerrain(map);
+    const characters = MAPS[map].map((x, i) => ({
       id: i, team: i < 2 ? 0 : 1, x, y: findSpawn(terrain, x),
       vx: 0, vy: 0, health: 100, alive: true, grounded: false,
       facing: i < 2 ? 1 : -1,
     }));
     return {
-      mode, terrain, characters, team: 0, active: 0, next: [1, 2],
+      mode, map, terrain, characters, team: 0, active: 0, next: [1, 2],
       phase: 'active', timer: 45, angle: 45, weapon: 'launcher',
       projectile: null, resolutionTime: 0, stillTime: 0, result: null,
       aiTime: 0, events: [], terrainVersion: 0,
     };
+  }
+
+  function hurt(game, character, amount) {
+    const damage = Math.min(character.health, amount);
+    if (damage <= 0) return;
+    character.health -= damage;
+    game.events.push({ type: 'damage', x: character.x, y: character.y, damage });
   }
 
   function overlaps(terrain, x, y) {
@@ -100,7 +129,7 @@
       const ny = character.y + dy / verticalSteps;
       if (!overlaps(game.terrain, character.x, ny)) character.y = ny;
       else {
-        if (character.vy > 220) character.health -= Math.round((character.vy - 220) * 0.22);
+        if (character.vy > 220) hurt(game, character, Math.round((character.vy - 220) * 0.22));
         character.grounded = character.vy >= 0;
         character.vy = 0;
         break;
@@ -168,7 +197,7 @@
       const distance = Math.hypot(dx, dy);
       if (distance >= radius + RADIUS) continue;
       const strength = Math.max(0, 1 - distance / (radius + RADIUS));
-      c.health -= Math.round(70 * strength);
+      hurt(game, c, Math.round(70 * strength));
       const divisor = distance || 1;
       c.vx += (distance ? dx / divisor : c.facing) * 240 * strength;
       c.vy += (distance ? dy / divisor : -1) * 240 * strength - 85 * strength;

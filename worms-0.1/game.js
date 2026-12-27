@@ -27,6 +27,9 @@
   let accumulator = 0;
   let terrainVersion = -1;
   let particles = [];
+  let impact = null;
+  let follow = false;
+  const camera = { x: 0, y: 0, zoom: 1 };
   let lastAnnouncement = '';
   let view3d = null;
   let labelScale = 1;
@@ -98,16 +101,19 @@
     $('result-panel').hidden = name !== 'result';
   }
 
-  function start(mode) {
-    game = core.createGame(mode);
+  function start(mode, map = $('map').value) {
+    game = core.createGame(mode, map);
     paused = false;
     particles = [];
+    impact = null;
+    Object.assign(camera, { x: 0, y: 0, zoom: 1 });
     terrainVersion = -1;
     accumulator = 0;
     clearInput();
     showPanel(null);
     $('pause').disabled = false;
     $('restart').disabled = false;
+    $('team-health').hidden = false;
     $('pause').textContent = 'Pause';
     lastAnnouncement = '';
     updateHud();
@@ -151,6 +157,11 @@
     $('timer').textContent = `${Math.ceil(game.timer)} s`;
     $('weapon').textContent = game.weapon === 'launcher' ? 'Launcher' : 'Grenade';
     $('power').textContent = `Power: ${Math.round((charge || 0) * 100)}%`;
+    for (const [team, name] of ['coral', 'teal'].entries()) {
+      const health = game.characters.reduce((sum, c) => sum + (c.team === team && c.alive ? c.health : 0), 0);
+      $(name + '-health').value = health;
+      $(name + '-total').textContent = health;
+    }
     document.querySelectorAll('[data-weapon]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.weapon === game.weapon));
     });
@@ -236,19 +247,43 @@
     ctx.restore();
   }
 
+  function updateCamera(elapsed) {
+    if (!follow || !game || reducedMotion.matches || game.phase === 'result') {
+      Object.assign(camera, { x: 0, y: 0, zoom: 1 });
+      return;
+    }
+    if (paused) return;
+    const subject = game.projectile || (game.phase === 'settling' && impact) || game.characters[game.active];
+    const blend = 1 - Math.exp(-elapsed * 5);
+    camera.zoom += (1.38 - camera.zoom) * blend;
+    const width = core.WIDTH / camera.zoom;
+    const height = core.HEIGHT / camera.zoom;
+    const x = Math.min(core.WIDTH - width, Math.max(0, subject.x - width / 2));
+    const y = Math.min(core.HEIGHT - height, Math.max(0, subject.y - height * 0.53));
+    camera.x += (x - camera.x) * blend;
+    camera.y += (y - camera.y) * blend;
+  }
+
   function draw(elapsed) {
+    updateCamera(elapsed);
     if (view3d) {
       try {
-        view3d.render(game, idleTerrain, paused || reducedMotion.matches ? 0 : elapsed);
+        view3d.render(game, idleTerrain, paused || reducedMotion.matches ? 0 : elapsed, camera);
         canvas3d.hidden = false;
       } catch (error) {
         fallback(error);
       }
     }
     const use3d = Boolean(view3d);
-    if (use3d) ctx.clearRect(0, 0, core.WIDTH, core.HEIGHT);
-    else background();
-    if (!game) return;
+    ctx.clearRect(0, 0, core.WIDTH, core.HEIGHT);
+    ctx.save();
+    ctx.scale(camera.zoom, camera.zoom);
+    ctx.translate(-camera.x, -camera.y);
+    if (!use3d) background();
+    if (!game) {
+      ctx.restore();
+      return;
+    }
     if (!use3d) {
       drawTerrain();
       ctx.drawImage(terrainCanvas, 0, 0);
@@ -271,7 +306,7 @@
         ctx.moveTo(x, y - 9); ctx.lineTo(x, y + 9);
         ctx.strokeStyle = '#171822'; ctx.lineWidth = 4; ctx.stroke();
         ctx.strokeStyle = '#ffe192'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#ffe192';
+        ctx.fillStyle = c.team === 0 ? '#ff9d86' : '#82e0cf';
         const marker = c.y - 25 - 18 * labelScale;
         ctx.beginPath();
         ctx.moveTo(c.x, marker); ctx.lineTo(c.x - 7, marker - 11); ctx.lineTo(c.x + 7, marker - 11);
@@ -284,20 +319,49 @@
       ctx.beginPath(); ctx.arc(game.projectile.x, game.projectile.y, 5, 0, Math.PI * 2); ctx.fill();
     }
     for (const p of particles) {
-      ctx.strokeStyle = `rgba(255, 227, 140, ${p.life})`;
-      ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(p.x, p.y, (1 - p.life) * 55 + 8, 0, Math.PI * 2); ctx.stroke();
+      const progress = 1 - p.life;
+      ctx.save();
+      ctx.globalAlpha = p.life;
+      if (p.type === 'damage') {
+        ctx.font = `bold ${17 * labelScale}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#151725';
+        ctx.fillStyle = '#ffe192';
+        const y = p.y - 60 - progress * 24;
+        ctx.strokeText(`-${p.damage}`, p.x, y);
+        ctx.fillText(`-${p.damage}`, p.x, y);
+      } else {
+        ctx.strokeStyle = '#ffe38c';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(p.x, p.y, progress * 55 + 8, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 12; i++) {
+          const angle = i * Math.PI / 6;
+          const travel = progress * (28 + (i % 5) * 13);
+          ctx.fillStyle = i % 3 === 0 ? '#9ba8bd' : '#ffc072';
+          ctx.beginPath();
+          ctx.arc(p.x + Math.cos(angle) * travel, p.y + Math.sin(angle) * travel + progress ** 2 * 24,
+            (i % 3 === 0 ? 5 : 2) * (1 + progress), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
     }
+    ctx.restore();
   }
 
   function processEvents() {
     for (const event of game.events.splice(0)) {
-      if (event === 'fire') tone(420, 0.1);
+      if (event === 'fire') {
+        impact = null;
+        tone(420, 0.1);
+      }
       else if (event === 'eliminated') tone(180, 0.2);
       else if (event.type === 'explosion') {
+        impact = event;
         tone(90, 0.25);
-        if (!reducedMotion.matches) particles.push({ x: event.x, y: event.y, life: 1 });
-      }
+        if (!reducedMotion.matches) particles.push({ ...event, life: 1 });
+      } else if (event.type === 'damage' && !reducedMotion.matches) particles.push({ ...event, life: 1 });
     }
   }
 
@@ -310,12 +374,15 @@
         if (charge !== null) charge = Math.min(1, charge + core.DT / 1.5);
         const previousTurn = `${game.phase}:${game.active}`;
         core.step(game, hold);
-        if (`${game.phase}:${game.active}` !== previousTurn) clearInput();
+        if (`${game.phase}:${game.active}` !== previousTurn) {
+          clearInput();
+          if (game.phase === 'active') impact = null;
+        }
         hold.jump = false;
         accumulator -= core.DT;
       }
       processEvents();
-      particles.forEach(p => { p.life -= elapsed * 2; });
+      particles.forEach(p => { p.life -= elapsed * (p.type === 'damage' ? 0.9 : 2); });
       particles = particles.filter(p => p.life > 0);
       if (game.phase === 'result' && $('result-panel').hidden) {
         clearInput();
@@ -332,14 +399,29 @@
 
   $('local').addEventListener('click', () => start('local'));
   $('computer').addEventListener('click', () => start('computer'));
-  $('restart').addEventListener('click', () => { if (game) start(game.mode); });
-  $('again').addEventListener('click', () => start(game.mode));
+  $('restart').addEventListener('click', () => { if (game) start(game.mode, game.map); });
+  $('again').addEventListener('click', () => start(game.mode, game.map));
   $('menu-button').addEventListener('click', () => {
     game = null; clearInput(); $('pause').disabled = true; $('restart').disabled = true;
+    $('team-health').hidden = true;
     showPanel('menu'); $('local').focus();
   });
   $('pause').addEventListener('click', () => togglePause());
   $('resume').addEventListener('click', () => togglePause(false));
+  const cameraButton = $('camera');
+  function updateCameraButton() {
+    const active = follow && !reducedMotion.matches;
+    cameraButton.textContent = `Camera: ${active ? 'follow' : 'map'}`;
+    cameraButton.setAttribute('aria-pressed', String(active));
+    cameraButton.disabled = reducedMotion.matches;
+    cameraButton.title = reducedMotion.matches ? 'Follow camera is disabled by reduced motion' : '';
+  }
+  cameraButton.addEventListener('click', () => {
+    follow = !follow;
+    updateCameraButton();
+  });
+  reducedMotion.addEventListener('change', updateCameraButton);
+  updateCameraButton();
   $('sound').addEventListener('click', () => {
     sound = !sound;
     $('sound').textContent = `Sound: ${sound ? 'on' : 'off'}`;
@@ -350,6 +432,7 @@
   window.addEventListener('blur', () => { if (game && !paused) togglePause(true); });
 
   document.addEventListener('keydown', event => {
+    if (event.target instanceof HTMLElement && event.target.closest('select')) return;
     if (event.key.toLowerCase() === 'p' && game && !event.repeat) { togglePause(); return; }
     if (!humanTurn()) return;
     const keys = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };

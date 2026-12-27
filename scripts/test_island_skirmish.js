@@ -48,7 +48,8 @@ test('a blast damages and pushes characters once and can produce a draw', () => 
     c.x = 480; c.y = 250; c.health = 20;
   }
   core.explode(game, 480, 250);
-  assert.ok(game.characters.every(c => c.health < 0 && c.vy < 0));
+  assert.ok(game.characters.every(c => c.health === 0 && c.vy < 0));
+  assert.deepEqual(game.events.filter(e => e.type === 'damage').map(e => e.damage), [20, 20, 20, 20]);
   assert.equal(game.terrainVersion, 1);
   game.phase = 'settling';
   advance(game, 40);
@@ -106,4 +107,38 @@ test('reachable long-range shots can finish a complete match', () => {
   }
   assert.equal(game.phase, 'result');
   assert.ok(shots > 0);
+});
+
+test('Twin Cliffs has ledges, cover and a water gap without blocking opening shots', () => {
+  const game = core.createGame('local', 'cliffs');
+  const [perch, bowl] = game.characters;
+  assert.ok(bowl.y - perch.y > 60);
+  assert.ok(core.solid(game.terrain, 150, 350));
+  assert.equal(core.solid(game.terrain, 150, 460), false);
+  assert.equal(core.solid(game.terrain, 480, core.WATER - 1), false);
+  for (const c of game.characters) {
+    game.active = c.id;
+    assert.equal(core.solid(game.terrain, c.x, c.y), false);
+    assert.ok(core.chooseShot(game)?.score > 0.25, `No viable opening shot for ${c.id}`);
+  }
+});
+
+test('the computer can finish a Twin Cliffs match', t => {
+  t.mock.method(Math, 'random', () => 0.5);
+  const game = core.createGame('computer', 'cliffs');
+  let cpuFired = false;
+  for (let frame = 0; frame < 10000 && game.phase !== 'result'; frame++) {
+    if (game.phase === 'active' && game.team === 0) {
+      const shot = core.chooseShot(game);
+      if (shot) {
+        game.characters[game.active].facing = shot.facing;
+        game.angle = shot.angle;
+        core.fire(game, shot.power);
+      } else core.endTurn(game);
+    }
+    core.step(game);
+    if (game.team === 1 && game.phase === 'projectile') cpuFired = true;
+  }
+  assert.equal(cpuFired, true);
+  assert.equal(game.phase, 'result');
 });
