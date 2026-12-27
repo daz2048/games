@@ -186,17 +186,33 @@ publiczne strony gier. Po opublikowaniu zmian na GitHub Pages:
 
 1. W [Google Search Console](https://search.google.com/search-console/) dodaj
    usługę z prefiksem URL `https://daz2048.github.io/games/`.
-2. Wybierz weryfikację za pomocą tagu HTML, dodaj tag otrzymany od Google do
-   sekcji `<head>` strony głównej i opublikuj zmianę. Następnie wybierz **Verify**.
+2. Wybierz weryfikację plikiem HTML lub tagiem HTML. Dla pliku HTML zapisz
+   pobrany plik `google*.html` w katalogu głównym repozytorium, opublikuj go
+   na `main` i sprawdź **Verify**. Dla tagu HTML dodaj go do sekcji `<head>`
+   strony głównej.
 3. W sekcji **Sitemaps** prześlij adres
    `https://daz2048.github.io/games/sitemap.xml`.
 4. W **URL Inspection** sprawdź adres strony głównej i wybierz **Request indexing**.
 
+Przed publikacją i po zmianie nazwy repozytorium uruchom wspólny audyt z
+repozytorium `tools`:
+
+```bash
+python3 tools/github-pages-audit/audit.py --repo games
+```
+
+Audyt sprawdza konfigurację Pages, kanoniczne adresy, `og:url`, mapę witryny,
+pliki weryfikacyjne Google oraz główny plik `robots.txt`. Aktualizuj adresy
+bazowe, canonical, metadane, dane strukturalne i mapę witryny przy każdej
+zmianie ścieżki. Pełna instrukcja jest dostępna w `tools` w
+`tools/github-pages-audit/README.md`.
+
 Plik [robots.txt](robots.txt) w tym repozytorium jest publikowany w podkatalogu
 `/games/`. Google odczytuje jednak tylko plik znajdujący się w katalogu
 głównym domeny, czyli `https://daz2048.github.io/robots.txt`. Aby użyć tych
-dyrektyw, trzeba opublikować je pod tym adresem; mapa może być przesłana
-bezpośrednio w Search Console także bez tego pliku. Zgłoszenie nie gwarantuje
+dyrektyw, trzeba opublikować je w repozytorium `daz2048.github.io`; dodaj tam
+adres każdej mapy projektu. Mapa może być przesłana bezpośrednio w Search
+Console także bez tego pliku. Zgłoszenie nie gwarantuje
 indeksowania ani pozycji w wynikach.
 
 ---
