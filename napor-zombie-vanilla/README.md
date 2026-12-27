@@ -4,7 +4,7 @@
 
 ## 🎮 Graj teraz
 
-**[👉 ZAGRAJ](https://dariusz22p.github.io/gry-darka/napor-zombie-vanilla/)**
+**[👉 ZAGRAJ](https://daz2048.github.io/games/napor-zombie-vanilla/)**
 
 ## 📖 Jak grać
 
@@ -63,10 +63,10 @@ Jesteś dowódcą zespołu. Twoim zadaniem jest:
 
 ## 🔀 Inne warianty
 
-- [Max 0.1](https://dariusz22p.github.io/gry-darka/zombie-max-0.1/) — poprzedni wariant Maksa
-- [Max 0.2](https://dariusz22p.github.io/gry-darka/zombie-max-0.2/) — nowa wersja
-- [Aleksa](https://dariusz22p.github.io/gry-darka/zombie-aleksa/) — wariant Aleksa
+- [Max 0.1](https://daz2048.github.io/games/zombie-max-0.1/) — poprzedni wariant Maksa
+- [Max 0.2](https://daz2048.github.io/games/zombie-max-0.2/) — nowa wersja
+- [Aleksa](https://daz2048.github.io/games/zombie-aleksa/) — wariant Aleksa
 
 ---
 
-[« Wróć do głównego menu](https://dariusz22p.github.io/gry-darka/)
+[« Wróć do głównego menu](https://daz2048.github.io/games/)

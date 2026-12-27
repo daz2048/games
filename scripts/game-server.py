@@ -26,14 +26,17 @@ ROOT = Path(__file__).resolve().parent.parent
 PORT = 8765
 HOST = "127.0.0.1"
 URL = f"http://localhost:{PORT}/"
-LABEL = "io.github.gry-darka.server." + hashlib.sha256(
-    str(ROOT).encode()
-).hexdigest()[:16]
+CHECKOUT_ID = hashlib.sha256(str(ROOT).encode()).hexdigest()[:16]
+LABEL = f"io.github.games.server.{CHECKOUT_ID}"
 DOMAIN = f"gui/{os.getuid()}"
 SERVICE = f"{DOMAIN}/{LABEL}"
-STATE_DIR = Path.home() / "Library" / "Application Support" / "gry-darka"
+APP_SUPPORT = Path.home() / "Library" / "Application Support"
+STATE_DIR = APP_SUPPORT / "games"
 PLIST = STATE_DIR / f"{LABEL}.plist"
 LOG = STATE_DIR / f"{LABEL}.log"
+LEGACY_LABEL = f"io.github.gry-darka.server.{CHECKOUT_ID}"
+LEGACY_SERVICE = f"{DOMAIN}/{LEGACY_LABEL}"
+LEGACY_LOG = APP_SUPPORT / "gry-darka" / f"{LEGACY_LABEL}.log"
 LOG_SIZE = 1024 * 1024
 LOG_BACKUPS = 3
 LOG_TAIL_BYTES = 64 * 1024
@@ -255,8 +258,8 @@ def launchctl(*args, check=True):
     )
 
 
-def service_pid():
-    result = launchctl("print", SERVICE, check=False)
+def service_pid(service):
+    result = launchctl("print", service, check=False)
     if result.returncode:
         domain = launchctl("print", DOMAIN, check=False)
         if domain.returncode:
@@ -266,8 +269,8 @@ def service_pid():
     return int(match.group(1)) if match else None
 
 
-def service_loaded():
-    result = launchctl("print", SERVICE, check=False)
+def service_loaded(service):
+    result = launchctl("print", service, check=False)
     if result.returncode:
         domain = launchctl("print", DOMAIN, check=False)
         if domain.returncode:
@@ -276,8 +279,22 @@ def service_loaded():
     return True
 
 
-def is_ready():
-    pid = service_pid()
+def active_service():
+    current = service_loaded(SERVICE)
+    legacy = service_loaded(LEGACY_SERVICE)
+    if current and legacy:
+        raise RuntimeError(
+            f"Both {SERVICE} and {LEGACY_SERVICE} are loaded. Resolve the duplicate jobs before continuing."
+        )
+    if current:
+        return SERVICE, LOG
+    if legacy:
+        return LEGACY_SERVICE, LEGACY_LOG
+    return None
+
+
+def is_ready(service):
+    pid = service_pid(service)
     if pid is None:
         return False
     listener = subprocess.run(
@@ -301,11 +318,13 @@ def is_ready():
 
 
 def start():
-    if service_loaded():
-        if is_ready():
+    running = active_service()
+    if running:
+        service, log = running
+        if is_ready(service):
             print(f"Game server is already running at {URL}")
             return
-        raise RuntimeError(f"Game server is loaded but not responding. Check {LOG} or run restart.")
+        raise RuntimeError(f"Game server is loaded but not responding. Check {log} or run restart.")
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -331,7 +350,7 @@ def start():
 
     deadline = time.monotonic() + 10
     while time.monotonic() < deadline:
-        if is_ready():
+        if is_ready(SERVICE):
             print(f"Game server is running at {URL}")
             return
         time.sleep(0.1)
@@ -340,35 +359,51 @@ def start():
 
 
 def stop():
-    if not service_loaded():
+    running = active_service()
+    if not running:
         print("Game server is not running.")
         return
-    launchctl("bootout", SERVICE)
+    launchctl("bootout", running[0])
     print("Game server stopped.")
 
 
 def main():
+    global LOG
     if sys.argv[1:] == ["--serve"]:
+        # A legacy launchd job can relaunch this script after the checkout is updated.
+        running = active_service()
+        if running:
+            LOG = running[1]
         serve()
         return
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--monitor-info", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("action", nargs="?", choices=("start", "restart", "stop", "status"),
                         default="start")
     args = parser.parse_args()
     if sys.platform != "darwin":
         parser.exit(1, "Error: this helper requires macOS and a logged-in launchd GUI session.\n")
     try:
-        if args.action == "start":
+        if args.monitor_info:
+            running = active_service()
+            pid = service_pid(running[0]) if running else None
+            if pid is None:
+                raise RuntimeError("Game server is not running; cannot attach to its log.")
+            print(f"{pid}\n{running[1]}")
+        elif args.action == "start":
             start()
         elif args.action == "restart":
             stop()
             start()
         elif args.action == "stop":
             stop()
-        elif is_ready():
-            print(f"Game server is running at {URL}")
         else:
-            parser.exit(1, f"Game server is not running or not responding. Check {LOG} if needed.\n")
+            running = active_service()
+            if running and is_ready(running[0]):
+                print(f"Game server is running at {URL}")
+            else:
+                log = running[1] if running else LOG
+                parser.exit(1, f"Game server is not running or not responding. Check {log} if needed.\n")
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
         detail = error.stderr.strip() if isinstance(error, subprocess.CalledProcessError) else str(error)
         parser.exit(1, f"Error: {detail}\n")

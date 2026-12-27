@@ -4,7 +4,7 @@ Wariant rozwijany przez **Maksymiliana Panasiuka**. Oparty na prototypie Vanilla
 
 ## 🎮 Graj teraz
 
-**[👉 ZAGRAJ](https://dariusz22p.github.io/gry-darka/zombie-max-0.1/)**
+**[👉 ZAGRAJ](https://daz2048.github.io/games/zombie-max-0.1/)**
 
 ## 📖 Jak grać
 
@@ -88,10 +88,10 @@ Jesteś dowódcą zespołu. Twoim zadaniem jest:
 
 ## 🔀 Inne warianty
 
-- [Napór Zombie (Vanilla)](https://dariusz22p.github.io/gry-darka/napor-zombie-vanilla/) — prototyp bazowy
-- [Max 0.2](https://dariusz22p.github.io/gry-darka/zombie-max-0.2/) — nowa wersja już dostępna
-- [Aleksa](https://dariusz22p.github.io/gry-darka/zombie-aleksa/) — wariant Aleksa
+- [Napór Zombie (Vanilla)](https://daz2048.github.io/games/napor-zombie-vanilla/) — prototyp bazowy
+- [Max 0.2](https://daz2048.github.io/games/zombie-max-0.2/) — nowa wersja już dostępna
+- [Aleksa](https://daz2048.github.io/games/zombie-aleksa/) — wariant Aleksa
 
 ---
 
-[« Wróć do głównego menu](https://dariusz22p.github.io/gry-darka/)
+[« Wróć do głównego menu](https://daz2048.github.io/games/)

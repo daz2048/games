@@ -3,4 +3,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://daz2048.github.io/gry-darka/sitemap.xml
+Sitemap: https://daz2048.github.io/games/sitemap.xml

@@ -4,8 +4,6 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 SERVER="$ROOT/scripts/game-server.py"
-LABEL="io.github.gry-darka.server.$(printf '%s' "$ROOT" | shasum -a 256 | cut -c1-16)"
-LOG="$HOME/Library/Application Support/gry-darka/$LABEL.log"
 ACTION=start
 DEBUG=0
 ACTION_SET=0
@@ -73,7 +71,7 @@ help() {
     printf '  URL:        %shttp://localhost:8765/%s\n' "$GREEN" "$RESET"
     printf '%s\n' \
         "  Root:       $ROOT" \
-        "  Log:        $LOG" \
+        "  Logs:       $HOME/Library/Application Support/games/ (active path shown on attach)" \
         '  Platform:   macOS, Python 3, and a logged-in launchd GUI session'
     help_section Monitor
     printf '%s\n' \
@@ -200,7 +198,9 @@ case "$ACTION" in
         python3 "$SERVER" start
         ;;
 esac
-pid=$(launchctl print "gui/$(id -u)/$LABEL" | awk '$1 == "pid" && $2 == "=" { print $3; exit }')
+monitor_info=$(python3 "$SERVER" --monitor-info)
+pid=${monitor_info%%$'\n'*}
+LOG=${monitor_info#*$'\n'}
 printf 'URL:        %shttp://localhost:8765/%s\n' "$GREEN" "$RESET"
 printf 'Server PID: %s\nRoot:       %s\nLog:        %s\n' "${pid:-unavailable}" "$ROOT" "$LOG"
 heading 'LOG // RECENT'
@@ -244,6 +244,17 @@ while IFS= read -r -s -n 1 command; do
             debug 'Restart command received.'
             if ! restart_server; then
                 printf 'Restart failed. Use s for status or r to retry.\n' >&2
+            elif next_info=$(python3 "$SERVER" --monitor-info); then
+                if [ "${next_info#*$'\n'}" != "$LOG" ]; then
+                    trap - EXIT
+                    cleanup
+                    if [ "$DEBUG" -eq 1 ]; then
+                        exec "$0" --debug
+                    fi
+                    exec "$0"
+                fi
+            else
+                printf 'Cannot locate the restarted server log. Quit and reattach.\n' >&2
             fi
             ;;
         s|S)

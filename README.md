@@ -4,7 +4,7 @@ Zbiór małych gier przeglądarowe — **graj od razu, bez instalacji**.
 
 ## 🚀 Graj teraz!
 
-**[👉 OTWÓRZ GRY](https://daz2048.github.io/gry-darka/)**
+**[👉 OTWÓRZ GRY](https://daz2048.github.io/games/)**
 
 Baner na stronie głównej zmienia efekt przy każdym obrocie. W czerwcu–sierpniu
 może pojawić się lato, we wrześniu jesień, w październiku dynie i gwiazdy,
@@ -185,15 +185,15 @@ Mapa witryny znajduje się w [sitemap.xml](sitemap.xml). Dodawaj do niej nowe
 publiczne strony gier. Po opublikowaniu zmian na GitHub Pages:
 
 1. W [Google Search Console](https://search.google.com/search-console/) dodaj
-   usługę z prefiksem URL `https://daz2048.github.io/gry-darka/`.
+   usługę z prefiksem URL `https://daz2048.github.io/games/`.
 2. Wybierz weryfikację za pomocą tagu HTML, dodaj tag otrzymany od Google do
    sekcji `<head>` strony głównej i opublikuj zmianę. Następnie wybierz **Verify**.
 3. W sekcji **Sitemaps** prześlij adres
-   `https://daz2048.github.io/gry-darka/sitemap.xml`.
+   `https://daz2048.github.io/games/sitemap.xml`.
 4. W **URL Inspection** sprawdź adres strony głównej i wybierz **Request indexing**.
 
 Plik [robots.txt](robots.txt) w tym repozytorium jest publikowany w podkatalogu
-`/gry-darka/`. Google odczytuje jednak tylko plik znajdujący się w katalogu
+`/games/`. Google odczytuje jednak tylko plik znajdujący się w katalogu
 głównym domeny, czyli `https://daz2048.github.io/robots.txt`. Aby użyć tych
 dyrektyw, trzeba opublikować je pod tym adresem; mapa może być przesłana
 bezpośrednio w Search Console także bez tego pliku. Zgłoszenie nie gwarantuje
@@ -236,11 +236,13 @@ python3 scripts/game-server.py stop     # zatrzymaj
 
 Serwer nasłuchuje tylko na tym komputerze. Pliki statyczne są odczytywane na bieżąco, więc zwykle wystarczy odświeżyć stronę; gdy przeglądarka używa pamięci podręcznej, wykonaj twarde odświeżenie. Ten skrypt wymaga Python 3 i zalogowanej sesji macOS. W razie błędu wskazuje plik dziennika.
 
-Dziennik żądań HTTP i błędów serwera jest przechowywany w `~/Library/Application Support/gry-darka/`; dokładną ścieżkę pokazuje monitor i `--help`. Po osiągnięciu 1 MiB plik jest rotowany: zachowywany jest bieżący plik oraz trzy starsze (`.1`–`.3`), bez limitu wieku. Katalog i pliki dziennika są dostępne tylko dla właściciela. Dziennik nie zawiera konsoli przeglądarki ani diagnostyki wrappera, która trafia do terminala. Aby włączyć rotację dla już działającego serwera, uruchom go ponownie (`r` w monitorze lub `./scripts/game-server.sh --restart`).
+Dziennik żądań HTTP i błędów nowego serwera jest przechowywany w `~/Library/Application Support/games/`; dokładną ścieżkę pokazuje monitor. Po osiągnięciu 1 MiB plik jest rotowany: zachowywany jest bieżący plik oraz trzy starsze (`.1`–`.3`), bez limitu wieku. Katalog i pliki dziennika są dostępne tylko dla właściciela. Dziennik nie zawiera konsoli przeglądarki ani diagnostyki wrappera, która trafia do terminala. Jeśli działa jeszcze usługa sprzed zmiany nazwy repozytorium, monitor nadal używa jej starego dziennika. Restart (`r` lub `./scripts/game-server.sh --restart`) uruchamia usługę pod nową nazwą i nie usuwa starych dzienników.
 
 Opcja restart zatrzymuje również ręcznie uruchomiony serwer tego repozytorium na porcie 8765. Nie zatrzymuje niezwiązanych procesów zajmujących ten port.
 
 ### Opcjonalne skróty terminala
+
+Ponowna instalacja aktualizuje skróty utworzone przed zmianą nazwy repozytorium. Zachowuje dotychczasowy wybór skrótów i tworzy kopię konfiguracji przed zapisem.
 
 ```bash
 ./scripts/game-server.sh --install-aliases              # tylko game-server
@@ -311,12 +313,14 @@ i sterowania dotykowego.
 - [Instrukcja, zapisy i testy](klocki-podlasia-0.3/README.md)
 - [Plan wydania i wyniki weryfikacji](backlog/voxel-sandbox-backlog.md)
 
-### Angry Bird 0.1
-Gra fizyczna z procą: naciągnij ptaka, wystrzel i zburz wieże świń. 20 poziomów, 4 ptaki ze zdolnościami (czerwony, niebieski, żółty, czarny), drewno, kamień i szkło oraz sklep ze skórkami. Interfejs po angielsku, grafika i dźwięki własne.
+### Angry Bird 0.2
+Gra fizyczna z procą w grafice 3D: naciągnij ptaka, wystrzel i zburz wieże dzików. 1000 poziomów i 40 bossów w 24 sceneriach (m.in. mroczny las, wulkan, dno morza, baza na Księżycu), 4 leśne ptaki (dudek, zimorodek, jaskółka, puchacz), drewno, kamień i szkło oraz sklep z 68 skórkami i 6 dodatkowymi ptakami. Interfejs po angielsku, grafika i dźwięki własne.
 - **Sterowanie:** przeciągnij ptaka i puść albo naciągnij strzałkami i wystrzel spacją; dotyk/klik lub spacja w locie używa zdolności; P: pauza; R: restart; S: dźwięk; B: sklep; H / Esc: menu gier.
-- Postęp, monety i skórki zapisywane lokalnie. Brak zapisu nie blokuje gry.
-- [Zagraj »](angry-bird-0.1/)
-- [Szczegoly](angry-bird-0.1/README.md)
+- **Skarbowy ptak:** klawisz M ładuje złotego głuszca z klejnotami; ma moce wszystkich ptaków naraz (spacja w locie) i wywołuje Złotą Burzę, która zawsze wygrywa poziom z trzema gwiazdkami.
+- Wersja 0.2 zachowuje rozgrywkę z 0.1, ale ma nową grafikę 3D i osobny zapis. Bez WebGL działa w prostszym widoku 2D. Brak zapisu nie blokuje gry.
+- [Zagraj »](angry-bird-0.2/)
+- [Szczegóły](angry-bird-0.2/README.md)
+- Starsza wersja: [Zagraj w Angry Bird 0.1 »](angry-bird-0.1/) · [Szczegóły 0.1](angry-bird-0.1/README.md)
 
 ### Flappy Bird 0.2
 Wersja rozwojowa, skopiowana z 0.1. W menu portfolio wersja 0.1 jest pierwsza, a 0.2 druga. Dalsze zmiany na galezi `archer-0.4-works-starts-n0w` dotycza domyslnie katalogu `flappy-0.2/`.
@@ -347,42 +351,42 @@ Separate clone of Archers 0.3, ready for further development. Adds scatter, armo
 ### Mario 0.1
 Klasyczny wariant platformowej przygody z trzema światami, przeciwnikami, monetami i punktami kontrolnymi.
 - **Sterowanie:** strzałki / A i D, skok: spacja / W / strzałka w górę; na telefonie przyciski dotykowe.
-- [Zagraj »](https://dariusz22p.github.io/gry-darka/mario-0.1/)
+- [Zagraj »](https://daz2048.github.io/games/mario-0.1/)
 - [Instrukcja i szczegóły](mario-0.1/README.md)
 
 ### Mario 0.2
 Pierwsze wydanie przygody Maksa, zachowane jako osobna wersja.
-- [Zagraj »](https://dariusz22p.github.io/gry-darka/mario-0.2/)
+- [Zagraj »](https://daz2048.github.io/games/mario-0.2/)
 - [Instrukcja i szczegóły](mario-0.2/README.md)
 
 ### Mario 0.3 (Maks Jump Quest)
 Najnowsza wersja platformowej przygody Maksa: 100 poziomów, zmienne światy i sześć rodzajów przeciwników.
 - **Sterowanie:** strzałki / A i D, skok: spacja / W / strzałka w górę; na telefonie przyciski dotykowe.
-- [Zagraj »](https://dariusz22p.github.io/gry-darka/mario-0.3/)
+- [Zagraj »](https://daz2048.github.io/games/mario-0.3/)
 - [Instrukcja i szczegóły](mario-0.3/README.md)
 
 ### 🏰 Pojedynek Zamków
 Artyleria turowa dla 2 graczy (hotseat). Ustaw kąt i moc, uwzględnij wiatr i zniszcz zamek przeciwnika.
 - **Gracze:** Janek i Darek
-- [Zagraj »](https://dariusz22p.github.io/gry-darka/pojedynek-zamkow-janek-i-baranek/)
+- [Zagraj »](https://daz2048.github.io/games/pojedynek-zamkow-janek-i-baranek/)
 
 ### 🧟 Napór Zombie — Warianty
 
 #### Napór Zombie (Vanilla)
 Oryginalna gra — broń bazę przed falami zombie. Przesuwaj ekipę w pionie, strzelaj prosto, dobieraj ludzi i moc.
-- [Zagraj »](https://dariusz22p.github.io/gry-darka/napor-zombie-vanilla/)
+- [Zagraj »](https://daz2048.github.io/games/napor-zombie-vanilla/)
 
 #### Zombie Max 0.1 (prowadzony przez Maksa)
 Dotychczasowy wariant Maksa.
-- [Zagraj »](https://dariusz22p.github.io/gry-darka/zombie-max-0.1/)
+- [Zagraj »](https://daz2048.github.io/games/zombie-max-0.1/)
 
 #### Zombie Max 0.2 (dostępny)
 Nowa wersja dostępna jako osobny wariant.
-- [Zagraj »](https://dariusz22p.github.io/gry-darka/zombie-max-0.2/)
+- [Zagraj »](https://daz2048.github.io/games/zombie-max-0.2/)
 
 #### Zombie Aleksa
 Wariant dla zespołu AX.
-- [Zagraj »](https://dariusz22p.github.io/gry-darka/zombie-aleksa/)
+- [Zagraj »](https://daz2048.github.io/games/zombie-aleksa/)
 
 ---
 
@@ -437,7 +441,7 @@ Wariant dla zespołu AX.
 
 ## 📦 Źródło
 
-Repo: [github.com/dariusz22p/gry-darka](https://github.com/dariusz22p/gry-darka)
+Repo: [github.com/daz2048/games](https://github.com/daz2048/games)
 
 ---
 

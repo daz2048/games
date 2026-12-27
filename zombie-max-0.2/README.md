@@ -4,7 +4,7 @@ Nowa wersja rozwijana przez **Maksymiliana Panasiuka**. Zaczyna jako osobny wari
 
 ## 🎮 Graj teraz
 
-**[👉 ZAGRAJ](https://dariusz22p.github.io/gry-darka/zombie-max-0.2/)**
+**[👉 ZAGRAJ](https://daz2048.github.io/games/zombie-max-0.2/)**
 
 ## 📖 Jak grać
 
@@ -126,10 +126,10 @@ The nightmare scenes add cracked, candlelit memorials and hanging lichen in Easy
 
 ## 🔀 Inne warianty
 
-- [Napór Zombie (Vanilla)](https://dariusz22p.github.io/gry-darka/napor-zombie-vanilla/) — prototyp bazowy
-- [Max 0.1](https://dariusz22p.github.io/gry-darka/zombie-max-0.1/) — poprzednia wersja
-- [Aleksa](https://dariusz22p.github.io/gry-darka/zombie-aleksa/) — wariant Aleksa
+- [Napór Zombie (Vanilla)](https://daz2048.github.io/games/napor-zombie-vanilla/) — prototyp bazowy
+- [Max 0.1](https://daz2048.github.io/games/zombie-max-0.1/) — poprzednia wersja
+- [Aleksa](https://daz2048.github.io/games/zombie-aleksa/) — wariant Aleksa
 
 ---
 
-[« Wróć do głównego menu](https://dariusz22p.github.io/gry-darka/)
+[« Wróć do głównego menu](https://daz2048.github.io/games/)
