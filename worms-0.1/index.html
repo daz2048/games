@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#183c55">
+  <meta name="description" content="Worms Armageddon 1999: an unofficial turn-based browser prototype for two players or one player against the computer.">
+  <title>Worms Armageddon 1999</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../game-fullscreen.css">
+  <script defer src="../game-menu-shortcut.js"></script>
+  <script defer src="../game-fullscreen.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="home" href="../index.html" aria-label="Return to games menu" title="Games menu (H)" aria-keyshortcuts="H">⌂</a>
+      <div class="brand"><span>EKIPA SPOD LIPY PRESENTS</span><strong>Worms <em>Armageddon 1999</em></strong></div>
+      <div class="tools">
+        <button id="fullscreen" type="button" title="Fullscreen (F)" aria-label="Fullscreen" aria-keyshortcuts="F" aria-pressed="false" disabled>&#9974;</button>
+        <button id="sound" type="button" aria-pressed="false">Sound: off</button>
+        <button id="pause" type="button" disabled>Pause</button>
+        <button id="restart" type="button" disabled>Restart</button>
+      </div>
+    </header>
+
+    <div class="fullscreen-area">
+    <section class="battle" aria-label="Worms Armageddon 1999 battlefield">
+      <div class="hud" aria-label="Match status">
+        <span id="turn">Choose a mode</span>
+        <span id="weapon">Launcher</span>
+        <span id="timer">45 s</span>
+        <span id="power">Power: 0%</span>
+      </div>
+      <canvas id="battlefield-3d" class="battlefield-3d" aria-hidden="true" hidden></canvas>
+      <canvas id="battlefield" width="960" height="540" aria-label="Side-view battlefield with two teams on an island"></canvas>
+      <div id="overlay" class="overlay">
+        <section id="menu" class="panel">
+          <div class="eyebrow">UNOFFICIAL BROWSER PROTOTYPE</div>
+          <h1>Worms <em>Armageddon 1999</em></h1>
+          <p>Take turns, shape the island and be the last team standing.</p>
+          <div class="actions">
+            <button id="local" class="primary" type="button">Two players</button>
+            <button id="computer" class="secondary" type="button">Play the computer</button>
+          </div>
+          <p class="instructions"><strong>Keyboard:</strong> arrows move and aim, W jumps, 1 / 2 select a weapon. Hold Space to charge; release to fire. P pauses.</p>
+          <p class="instructions">On touchscreens use the controls below the battlefield. Each team has two islanders and 45 seconds per turn.</p>
+        </section>
+        </div>
+        <p id="fullscreen-status" class="fullscreen-status" role="status"></p>
+        <section id="paused-panel" class="panel" hidden>
+          <h2>Taking a breather</h2>
+          <button id="resume" class="primary" type="button">Resume match</button>
+        </section>
+        <section id="result-panel" class="panel" hidden>
+          <div class="eyebrow">MATCH COMPLETE</div>
+          <h2 id="result-title" tabindex="-1"></h2>
+          <div class="actions">
+            <button id="again" class="primary" type="button">Play again</button>
+            <button id="menu-button" class="secondary" type="button">Choose mode</button>
+          </div>
+        </section>
+      </div>
+      <div id="error" class="error" role="alert" hidden>The game could not start. Reload the page or return to the games menu.</div>
+    </section>
+
+    <div class="controls" aria-label="On-screen game controls">
+      <div class="control-group" aria-label="Movement">
+        <button type="button" data-hold="left" aria-label="Move left">◀</button>
+        <button type="button" data-hold="right" aria-label="Move right">▶</button>
+        <button type="button" data-action="jump">Jump</button>
+      </div>
+      <div class="control-group" aria-label="Aiming and weapons">
+        <button type="button" data-hold="down" aria-label="Aim lower">▼</button>
+        <button type="button" data-hold="up" aria-label="Aim higher">▲</button>
+        <button type="button" data-weapon="launcher" aria-pressed="true">Launcher</button>
+        <button type="button" data-weapon="grenade" aria-pressed="false">Grenade</button>
+        <button type="button" id="fire" class="fire">Hold to fire</button>
+      </div>
+    </div>
+    <p class="footnote">Arrows: move / aim · W: jump · 1 / 2: weapon · Hold and release Space: fire · P: pause · F: fullscreen · H: games menu<br>Touch: use the buttons above. Landscape recommended on phones.</p>
+    <p id="announcement" class="sr-only" aria-live="polite"></p>
+    <footer><span>ORIGINAL ISLAND BATTLES</span><span>PROTOTYPE 0.1</span></footer>
+  </main>
+</body>
+</html>

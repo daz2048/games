@@ -8,6 +8,7 @@
   <link rel="icon" href="preview.svg?v=4" type="image/svg+xml">
   <link rel="stylesheet" href="../player-links.css">
   <link rel="stylesheet" href="style.css?v=17">
+  <script defer src="../game-menu-shortcut.js"></script>
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.js"}}
   </script>
@@ -25,7 +26,7 @@
       <button id="save-now" disabled data-i18n="button.save">Save</button>
       <button id="reload-save" hidden data-i18n="button.reloadSave">Load the current save</button>
       <button id="pause" disabled data-i18n="button.pause">Pause · P</button>
-      <a href="../index.html" data-i18n="link.menuHotkey">Games menu · H</a>
+      <a href="../index.html" aria-keyshortcuts="H" data-i18n="link.menuHotkey">Games menu · H</a>
     </div>
   </header>
   <aside id="save-warning" hidden>
@@ -161,7 +162,7 @@
     } else {
       import('./i18n.js?v=11').then(i18n => {
         i18n.initLanguage();
-        return import('./game.js?v=35');
+        return import('./game.js?v=36');
       }).catch(error => {
         console.error('Minecraft: cannot start the game.', error);
         status.textContent = pick(

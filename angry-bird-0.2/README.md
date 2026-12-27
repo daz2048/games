@@ -2,7 +2,7 @@
 
 Slingshot physics puzzle from Ekipa spod Lipy. Pull back the sling, launch the birds and topple the wild boars' towers. The cast is original and based on the Podlasie forest. All artwork is generated in code and all sounds are synthesised; no Angry Birds assets are used.
 
-Version 0.2 plays the same as [0.1](../angry-bird-0.1/README.md), with new 3D graphics. It is the default development target for Angry Bird on the `feature/angry-birds` branch; keep 0.1 unchanged.
+Version 0.2 plays the same as [0.1](../angry-bird-0.1/README.md), with new 3D graphics. It is the default development target for Angry Bird on the `feature/angry-birds` branch; keep 0.1 gameplay unchanged.
 
 ## Play
 
@@ -23,7 +23,7 @@ Alternatively, use the arrow keys to pull the bird and Space to launch; press Sp
 - There are 1000 levels. Every 25th level has its own boss, 40 in all, with a health bar and armour that falls off at half health. A falling log hurts a boss but does not defeat it at once.
 - The setting changes every five levels, going round 24 of them: meadow, autumn forest, sunset hills, moonlit night, dark forest, snowy valley, sunny beach, golden desert, candy land, haunted woods, wild jungle, volcano, under the sea, cherry blossom, crystal cave, savanna, moon base, mushroom valley, misty swamp, northern lights, neon city, cloud kingdom, stormy hills and golden kingdom.
 - Stars depend on birds left: 3 stars with at least half of the birds unused, 2 with at least one, otherwise 1. A level unlocks when the previous one is cleared.
-- **P** pause, **R** restart, **S** sound, **B** skin shop, **H** / **Esc** games menu. Switching tabs pauses automatically.
+- **P** pause, **R** restart, **S** sound, **B** skin shop, **F** fullscreen, **H** / **Esc** games menu. The fullscreen button also toggles fullscreen in supported browsers. Switching tabs pauses automatically.
 
 ## Coins, skins and birds
 

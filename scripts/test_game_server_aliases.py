@@ -44,10 +44,18 @@ class AliasTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return result
 
+    def test_compact_help_points_to_full_guide(self):
+        output = self.run_wrapper("-h").stdout
+        self.assertTrue(output.startswith("Usage:"))
+        self.assertIn("QUICK START:", output)
+        self.assertIn("--no-open", output)
+        self.assertIn("-h --full", output)
+        self.assertNotIn("Troubleshooting", output)
+
     def test_help_colors_and_plain_output(self):
         env = {**self.env, "TERM": "xterm-256color"}
         env.pop("NO_COLOR", None)
-        command = ["/bin/bash", str(WRAPPER), "--help"]
+        command = ["/bin/bash", str(WRAPPER), "--help", "--full"]
         plain = subprocess.run(
             command, env=env, capture_output=True, text=True, check=True, timeout=15,
         ).stdout
@@ -83,7 +91,7 @@ class AliasTests(unittest.TestCase):
                 self.assertEqual(re.sub(r"\033\[[0-9;]*m", "", text), plain)
                 if colored:
                     for fragment in (
-                        "\033[36mOptions:", "\033[36mExamples:", "\033[36mServer:",
+                        "\033[36mOPTIONS:", "\033[36mQUICK START:", "\033[36mServer:",
                         "\033[36mMonitor:", "\033[32m--install-aliases",
                         "\033[32mr\033[0m restart", "\033[31m5xx red",
                     ):

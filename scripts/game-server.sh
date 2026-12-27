@@ -4,10 +4,14 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 SERVER="$ROOT/scripts/game-server.py"
+URL='http://localhost:8765/'
 ACTION=start
 DEBUG=0
 ACTION_SET=0
 WITH_GAME=0
+OPEN_BROWSER=0
+SHOW_HELP=0
+FULL_HELP=0
 
 RESET='' BOLD='' CYAN='' GREEN='' YELLOW='' RED='' DIM=''
 if [ -t 1 ] && [ -n "${TERM:-}" ] && [ "$TERM" != dumb ] && [ -z "${NO_COLOR:-}" ]; then
@@ -34,7 +38,11 @@ controls() {
 
 debug() {
     if [ "$DEBUG" -eq 1 ]; then
-        printf '%s[ DEBUG ]%s %s\n' "$DIM" "$RESET" "$*" >&2
+        if [ -t 2 ]; then
+            printf '%s[ DEBUG ]%s %s\n' "$DIM" "$RESET" "$*" >&2
+        else
+            printf '[ DEBUG ] %s\n' "$*" >&2
+        fi
     fi
 }
 
@@ -47,28 +55,30 @@ help_entry() {
 }
 
 help() {
+    printf 'Usage: ./start-here.sh [OPTION]... or ./scripts/game-server.sh [OPTION]...\n'
     heading 'GAME SERVER // HELP'
-    printf '%s\n' 'Start or attach to the local game server and follow its request log.'
-    printf '\n%s%sUsage:%s %s%s [OPTION]...%s\n' "$BOLD" "$CYAN" "$RESET" "$GREEN" "$0" "$RESET"
-    help_section Options
-    help_entry '-d, --debug' 'Show wrapper diagnostics.'
+    help_section 'QUICK START'
+    help_entry './start-here.sh' 'Start the server, open the games menu and follow the log.'
+    help_entry './start-here.sh --no-open' 'Start and follow the log without opening a browser.'
+    help_entry './scripts/game-server.sh s' 'Check whether the server is running.'
+    help_section OPTIONS
+    help_entry '--open / --no-open' 'Enable or disable opening the default browser.'
+    help_entry '-d, -debug, --debug' 'Show launcher diagnostics on stderr.'
     help_entry 'r, -r, --restart' 'Restart the server before attaching.'
     help_entry 's, status' 'Show server status and exit.'
     help_entry 'q, quit' 'Exit without changing the server.'
     help_entry 'x, stop' 'Stop the server and exit.'
     help_entry 'h, ?, -h, --help' 'Show this help and exit.'
+    if [ "$FULL_HELP" -eq 0 ]; then
+        printf '\nUse -h --full for monitor controls, aliases and troubleshooting.\n'
+        return
+    fi
+    help_section Aliases
     help_entry '--install-aliases' 'Install game-server in zsh/bash startup configuration.'
     help_entry '--with-game' 'Also install game (only with --install-aliases).'
     help_entry '--uninstall-aliases' 'Remove only the managed alias block.'
-    help_section Examples
-    help_entry "$0" 'Start or attach to the server'
-    help_entry "$0 --debug" 'Start or attach with wrapper diagnostics'
-    help_entry "$0 --restart" 'Restart and attach'
-    help_entry "$0 --install-aliases --with-game" 'Install available shortcuts'
-    help_entry "python3 \"$SERVER\" status" 'Check server status'
-    help_entry "python3 \"$SERVER\" stop" 'Stop the server'
     help_section Server
-    printf '  URL:        %shttp://localhost:8765/%s\n' "$GREEN" "$RESET"
+    printf '  URL:        %s%s%s\n' "$GREEN" "$URL" "$RESET"
     printf '%s\n' \
         "  Root:       $ROOT" \
         "  Logs:       $HOME/Library/Application Support/games/ (active path shown on attach)" \
@@ -82,11 +92,39 @@ help() {
     printf '%s\n' \
         '  Set NO_COLOR to disable colors. Piped output is always plain text.' \
         '  Ctrl+C or closing the terminal detaches; the server keeps running.' \
+        '  Browser opening applies to startup and command-line restart only.' \
+        '  The direct server launcher does not open a browser by default.' \
         '' \
         'Restart stops the managed server and matching local server listeners.' \
         'Unrelated processes on port 8765 are not stopped.'
+    help_section 'Troubleshooting and privacy'
+    printf '%s\n' \
+        '  If startup fails, retry with -debug; check the reported log if needed.' \
+        '  If the browser fails to open, visit the printed URL manually.' \
+        '  The server listens locally. Its request log records URLs, including query strings.' \
+        '  Exit status: 0 on success, 2 for invalid options, nonzero on operational failure.'
     printf '\n'
     controls
+}
+
+print_checkout() {
+    local branch worktree
+    local state=unknown color="$YELLOW"
+    if branch=$(git -C "$ROOT" rev-parse --abbrev-ref HEAD); then
+        if [ "$branch" = HEAD ]; then
+            branch="detached HEAD ($(git -C "$ROOT" rev-parse --short HEAD))"
+        fi
+    else
+        branch=unavailable
+    fi
+    if worktree=$(git --no-optional-locks -C "$ROOT" status --porcelain); then
+        if [ -z "$worktree" ]; then
+            state=clean color="$GREEN"
+        else
+            state='dirty (includes untracked files)' color="$YELLOW"
+        fi
+    fi
+    printf 'Branch:     %s\nWorktree:   %s%s%s\n' "$branch" "$color" "$state" "$RESET"
 }
 
 format_log() {
@@ -143,7 +181,10 @@ restart_server() {
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
-        -d|--debug) DEBUG=1 ;;
+        -d|-debug|--debug) DEBUG=1 ;;
+        --open) OPEN_BROWSER=1 ;;
+        --no-open) OPEN_BROWSER=0 ;;
+        --full) FULL_HELP=1 ;;
         --with-game) WITH_GAME=1 ;;
         r|-r|--restart|s|status|q|quit|x|stop|--install-aliases|--uninstall-aliases)
             if [ "$ACTION_SET" -eq 1 ]; then
@@ -160,14 +201,20 @@ while [ "$#" -gt 0 ]; do
                 --uninstall-aliases) ACTION=uninstall-aliases ;;
             esac
             ;;
-        h|help|-h|--help|\?)
-            help
-            exit 0
-            ;;
+        h|help|-h|--help|\?) SHOW_HELP=1 ;;
         *) printf 'Unknown command: %s. Use --help for commands.\n' "$1" >&2; exit 2 ;;
     esac
     shift
 done
+
+if [ "$SHOW_HELP" -eq 1 ]; then
+    help
+    exit 0
+fi
+if [ "$FULL_HELP" -eq 1 ]; then
+    printf '%s\n' '--full requires -h or --help.' >&2
+    exit 2
+fi
 
 if [ "$WITH_GAME" -eq 1 ] && [ "$ACTION" != install-aliases ]; then
     printf '%s\n' '--with-game requires --install-aliases.' >&2
@@ -188,21 +235,34 @@ if [ "$ACTION" = quit ]; then
     exit 0
 fi
 
-debug "Debug mode enabled. Requested action: $ACTION"
+debug "Action: $ACTION; open browser: $OPEN_BROWSER; server helper: $SERVER"
 heading 'GAME SERVER // CONTROL'
+print_checkout
+started=$SECONDS
 case "$ACTION" in
-    restart) restart_server ;;
+    restart) restart_server || { printf 'Restart failed. Re-run with -debug for diagnostics.\n' >&2; exit 1; } ;;
     status|stop) python3 "$SERVER" "$ACTION"; exit ;;
     start)
         debug 'Starting or attaching to the server.'
-        python3 "$SERVER" start
+        python3 "$SERVER" start || { printf 'Startup failed. Re-run with -debug for diagnostics.\n' >&2; exit 1; }
         ;;
 esac
-monitor_info=$(python3 "$SERVER" --monitor-info)
+debug "Server ready after $((SECONDS - started)) seconds."
+monitor_info=$(python3 "$SERVER" --monitor-info) || {
+    printf 'Could not attach to the server log. Re-run with -debug for diagnostics.\n' >&2
+    exit 1
+}
 pid=${monitor_info%%$'\n'*}
 LOG=${monitor_info#*$'\n'}
-printf 'URL:        %shttp://localhost:8765/%s\n' "$GREEN" "$RESET"
+printf 'URL:        %s%s%s\n' "$GREEN" "$URL" "$RESET"
 printf 'Server PID: %s\nRoot:       %s\nLog:        %s\n' "${pid:-unavailable}" "$ROOT" "$LOG"
+if [ "$OPEN_BROWSER" -eq 1 ]; then
+    debug "Opening $URL in the default browser."
+    if ! open "$URL"; then
+        printf 'Server is running, but the browser could not be opened. Visit %s manually or re-run with -debug.\n' "$URL" >&2
+        exit 1
+    fi
+fi
 heading 'LOG // RECENT'
 tail -n 10 "$LOG" | format_log 0
 heading 'LOG // LIVE'
@@ -249,9 +309,9 @@ while IFS= read -r -s -n 1 command; do
                     trap - EXIT
                     cleanup
                     if [ "$DEBUG" -eq 1 ]; then
-                        exec "$0" --debug
+                        exec "$0" --no-open --debug
                     fi
-                    exec "$0"
+                    exec "$0" --no-open
                 fi
             else
                 printf 'Cannot locate the restarted server log. Quit and reattach.\n' >&2

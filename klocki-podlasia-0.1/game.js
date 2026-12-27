@@ -244,7 +244,6 @@ window.addEventListener('resize', resize);
 window.addEventListener('keydown', event => {
   if (event.target instanceof HTMLElement &&
       event.target.closest('input, button, a, summary')) return;
-  if (event.code === 'KeyH') { location.href = '../index.html'; return; }
   if ((event.code === 'KeyP' || event.code === 'Escape') && playing) {
     event.preventDefault(); pause(); return;
   }

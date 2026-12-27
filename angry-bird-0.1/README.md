@@ -16,7 +16,7 @@ Alternatively, use the arrow keys to pull the bird and Space to launch; press Sp
 - **Red:** no power. **Blue:** splits into three. **Yellow:** speed boost. **Black:** explodes and pushes nearby blocks and pigs.
 - Wood, stone and glass have different strength and weight. Pigs break from impacts and falls; big pigs with crowns are tougher.
 - Stars depend on birds left: 3 stars with at least half of the birds unused, 2 with at least one, otherwise 1. A level unlocks when the previous one is cleared.
-- **P** pause, **R** restart, **S** sound, **B** skin shop, **H** / **Esc** games menu. Switching tabs pauses automatically.
+- **P** pause, **R** restart, **S** sound, **B** skin shop, **F** fullscreen, **H** / **Esc** games menu. The fullscreen button also toggles fullscreen in supported browsers. Switching tabs pauses automatically.
 
 ## Coins and skins
 
