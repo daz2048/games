@@ -1,7 +1,7 @@
 import * as THREE from '../minecraft/shared/vendor/three/0.180.0/three.module.js';
-import { createEffects } from './effects3d.js?v=7';
-import { createModels } from './models3d.js?v=7';
-import { THEMES, createThemes, themeIndex } from './themes3d.js?v=7';
+import { createEffects } from './effects3d.js?v=11';
+import { createModels } from './models3d.js?v=11';
+import { THEMES, createThemes, themeIndex } from './themes3d.js?v=11';
 
 export { THEMES, themeIndex };
 
@@ -10,7 +10,6 @@ const HEIGHT = 540;
 export const EYE = { x: 0, y: 84, distance: 1100 };
 const NEAR = 200;
 const FAR = 9000;
-const GOD_TITLE = 'GOD OF GODS';
 
 export const toX = x => x - WIDTH / 2;
 export const toY = y => HEIGHT / 2 - y;
@@ -189,6 +188,8 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
     sling.update(game.aimBird, context);
     dots.update(game.dragging && game.aimBird ? game.aimDots : []);
     themes.update(context);
+    flyGiant(step, context);
+    effects.weapons(game.shots.map(({ kind, x, y, age, life }) => ({ kind, x: toX(x), y: toY(y), age, life })), step);
     effects.update(step);
     if (effects.inVoid()) shake = Math.max(shake, 0.5);
     follow(game, step);
@@ -196,11 +197,30 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
   }
 
   let prepared = false;
+  let colossus = null;
+  const flight = { life: 0, max: 1, from: 0, to: 0 };
+
+  // The treasure bird at five times his size, flying straight through the level.
+  function flyGiant(step, context) {
+    if (!colossus) return;
+    flight.life = Math.max(0, flight.life - step);
+    colossus.root.visible = flight.life > 0;
+    if (!colossus.root.visible) return;
+    const progress = 1 - flight.life / flight.max;
+    const x = flight.from + (flight.to - flight.from) * progress;
+    colossus.update({ kind: 'bird', birdType: 'treasure', rotation: 0, scaleX: 1, body: { speed: 9, frictionAir: 0, velocity: { x: 9, y: 0 } } }, context, -1);
+    colossus.root.scale.multiplyScalar(5);
+    colossus.root.position.set(x, Math.sin(progress * Math.PI) * 24 - 10, 10);
+    for (let i = 0; i < 4; i += 1) effects.sparkle(x - 90 - Math.random() * 160, (Math.random() - 0.5) * 380, true);
+    shake = Math.max(shake, 0.75);
+  }
 
   // Compiles the treasure bird and storm materials up front, so the first storm does not stutter.
   function prepare() {
     prepared = true;
+    colossus = models.bird('treasure', 'classic');
     const cast = [models.bird('treasure', 'classic').root, models.goldSample()];
+    scene.add(colossus.root);
     scene.add(...cast);
     renderer.compile(scene, camera);
     scene.remove(...cast);
@@ -286,6 +306,7 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
       registry.forEach(model => scene.remove(model.root));
       registry.clear();
       effects.clear();
+      flight.life = 0;
       sling.reset();
       shake = 0;
       themes.restore();
@@ -300,11 +321,11 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
     },
     shatter(item) {
       if (item.kind === 'pig') effects.pop(toX(item.x), toY(item.y), item.big || Boolean(item.boss));
-      else effects.shatter(toX(item.x), toY(item.y), item.rotation, item.golden ? 'gold' : item.material, item.size);
+      if (item.kind !== 'pig' || item.frozen) effects.shatter(toX(item.x), toY(item.y), item.rotation, item.frozen ? 'ice' : item.golden ? 'gold' : item.material, item.size || [44, 44]);
     },
     explode(x, y, radius) {
       effects.explode(toX(x), toY(y), radius);
-      shake = 1;
+      shake = Math.max(shake, Math.min(1, radius / 100));
     },
     treasure(x, y) {
       effects.treasure(toX(x), toY(y));
@@ -316,16 +337,26 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
       effects.strike(toX(x), toY(y));
       shake = Math.max(shake, 0.6);
     },
+    frost(x, y, targetX, targetY) { effects.frost(toX(x), toY(y), Math.atan2(y - targetY, targetX - x)); },
+    blackHole(x, y, time) { effects.openVoid(toX(x), toY(y), time, true); },
+    laser(x, y, endX, endY, hitX, hitY) {
+      effects.laser(toX(x), toY(y), toX(endX), toY(endY), toX(hitX), toY(hitY));
+      shake = Math.max(shake, 0.35);
+    },
     diamond(x, y, time) { effects.diamond(toX(x), toY(y), time); },
     reveal(x, y) {
       effects.reveal(toX(x), toY(y));
       effects.ascend(toX(x));
-      effects.title(GOD_TITLE, reducedMotion());
+      effects.title('GOD OF GODS', reducedMotion());
       shake = Math.max(shake, 0.5);
     },
     openVoid(x, y, time) {
       effects.openVoid(toX(x), toY(y), time);
       themes.devour(toX(x), toY(y), time);
+    },
+    giant(from, to, time) {
+      Object.assign(flight, { life: time, max: time, from: toX(from), to: toX(to) });
+      effects.title('INFINITE POWER', false);
     },
     sweep(from, to, time) { effects.sweep(toX(from), toX(to), time); },
     nova(x, y) {

@@ -5,7 +5,7 @@
   const ui = Object.fromEntries(['game', 'overlay', 'sound', 'pause', 'restart', 'shop-open', 'shop-close', 'shop', 'shop-grid',
     'shop-wallet', 'shop-status', 'wallet', 'score', 'levelname', 'birdsleft', 'hint', 'notice', 'fatal',
     'panel-menu', 'panel-levels', 'panel-result', 'panel-paused', 'play', 'open-levels', 'level-grid', 'result-title',
-    'result-stars', 'result-detail', 'result-next', 'result-retry', 'result-levels', 'resume', 'paused-levels', 'levels-back', 'levels-prev', 'levels-next', 'levels-title', 'stage', 'playfield', 'tab-skins', 'tab-birds',
+    'result-stars', 'result-detail', 'result-next', 'result-retry', 'result-levels', 'resume', 'paused-levels', 'levels-back', 'levels-prev', 'levels-next', 'levels-title', 'stage', 'playfield', 'tab-skins', 'tab-birds', 'weapons',
   ].map(id => [id, $(id)]));
 
   function fatal(error) {
@@ -46,7 +46,28 @@
   const DRILL_BLOCKS = 4;
   const GOLDEN_DRILL = 8;
   // Times in milliseconds from the moment the treasure bird uses its power.
-  const STORM = { slowMotion: 0.35, slowFor: 750, lightning: 170, rain: 750, diamonds: 12, diamondFall: 420, finale: 1750, judgement: 650, bigBang: 1500 };
+  const STORM = { slowMotion: 0.06, slowFor: 800, lightning: 170, rain: 800, diamonds: 12, diamondFall: 420, finale: 1950, judgement: 700, bigBang: 1500 };
+  const ARMY = 14; // golden birds besides the leader
+  const GIANT = { from: -360, to: 1380 };
+  const BLESSED = { score: 10, coins: 3 };
+  // The treasure bird flies and fights by himself; holding the mouse button takes over. Times in milliseconds.
+  const PILOT = { speed: 17, laserWidth: 26, eyes: { x: 29, y: 9 }, travel: 420, rest: 320, swoop: 650, show: 7, lock: 4000, hintTime: 5000, maxTime: 30000 };
+  const PILOT_HINT = 'He is ALIVE! Watch him fly and pick his own weapons. Want to help? Hold click to take over.';
+  // `fire` names the scene method, `every` is the time between shots in milliseconds, `burst` is how many he fires in one go.
+  const WEAPONS = [
+    { name: 'Laser', icon: '\u{1F441}\uFE0F', fire: 'fireLaser', every: 90, burst: 2 },
+    { name: 'Fireballs', icon: '\u{1F525}', fire: 'fireBall', every: 150, burst: 3 },
+    { name: 'Ice', icon: '\u2744\uFE0F', fire: 'fireIce', every: 110, burst: 3 },
+    { name: 'Tornado', icon: '\u{1F32A}\uFE0F', fire: 'fireTornado', every: 800, burst: 1 },
+    { name: 'Meteors', icon: '\u2604\uFE0F', fire: 'fireMeteor', every: 210, burst: 3 },
+    { name: 'Black hole', icon: '\u{1F573}\uFE0F', fire: 'fireHole', every: 300, burst: 1 },
+  ];
+  const FIREBALL_BLAST = { radius: 62, damage: 120, push: 7 };
+  const ICE = { reach: 330, spread: 0.42, shatterAfter: 480 };
+  const TORNADO = { life: 2800, reach: 78, smashAfter: 620, most: 3 };
+  const METEOR = { fall: 480, blast: { radius: 115, damage: 200, push: 11 } };
+  const HOLE = { life: 1500, reach: 360 };
+  const standing = item => item.active && !item.dead && item.hp > 0;
   const BEAM = { from: 330, to: 1000, steps: 18 };
   const BOSS_COINS = 100;
   const BOMB_BLAST = { radius: 95, damage: 120, push: 9 };
@@ -83,7 +104,7 @@
 
   async function startView(scene) {
     try {
-      const { createView } = await import('./view3d.js?v=7');
+      const { createView } = await import('./view3d.js?v=11');
       view = createView({ canvas: ui.stage, levels: window.AngryLevels, skins: SKINS, reducedMotion: () => reducedMotion.matches, onLost: dropView });
       scene.renderView = (renderer, time, delta) => {
         try {
@@ -212,6 +233,10 @@
       else if (name === 'treasure') [784, 988, 1319, 1568, 2093].forEach((f, i) => this.tone(ctx, f, f, 0.16, 'triangle', 0.07, i * 0.06));
       else if (name === 'god') [131, 196, 262, 330, 392, 523, 784].forEach((f, i) => this.tone(ctx, f, f * 1.01, 1.5, 'triangle', 0.05, i * 0.05));
       else if (name === 'void') { this.tone(ctx, 90, 28, 1.5, 'sawtooth', 0.09); this.tone(ctx, 240, 40, 1.4, 'sine', 0.1); this.noise(ctx, 1.3, 0.06); }
+      else if (name === 'fire') { this.tone(ctx, 420, 130, 0.16, 'sawtooth', 0.04); this.noise(ctx, 0.14, 0.05); }
+      else if (name === 'ice') { this.noise(ctx, 0.12, 0.03); this.tone(ctx, 2100, 1500, 0.09, 'sine', 0.02); }
+      else if (name === 'wind') { this.noise(ctx, 0.9, 0.08); this.tone(ctx, 130, 320, 0.9, 'sine', 0.06); }
+      else if (name === 'laser') this.tone(ctx, 1700, 420, 0.09, 'square', 0.03);
       else if (name === 'zap') { this.tone(ctx, 1500, 90, 0.2, 'sawtooth', 0.05); this.noise(ctx, 0.12, 0.07); }
       else if (name === 'win') [523, 659, 784, 1047].forEach((f, i) => this.tone(ctx, f, f, 0.2, 'square', 0.06, i * 0.12));
       else if (name === 'lose') [392, 330, 262].forEach((f, i) => this.tone(ctx, f, f * 0.97, 0.28, 'triangle', 0.1, i * 0.2));
@@ -543,13 +568,16 @@
       this.queueIcons = [];
       this.effects = [];
       this.pendingBlasts = [];
-      this.wakePower = null;
+      this.pilot = null;
       this.storm = [];
       this.lastThud = 0;
       this.trailClock = 0;
       this.buildBackdrop();
       this.matter.add.rectangle(WORLD.width / 2, WORLD.ground + 40, WORLD.width * 4, 80, { isStatic: true, friction: 1, label: 'ground' });
       this.aim = this.add.graphics().setDepth(7);
+      this.shotLayer = this.add.graphics().setDepth(9);
+      this.shots = [];
+      this.weapon = 0;
       this.matter.world.on('collisionstart', event => this.onCollision(event));
       this.input.on('pointerdown', pointer => this.onDown(pointer));
       this.input.on('pointermove', pointer => this.onMove(pointer));
@@ -603,7 +631,10 @@
       this.aim.clear();
       this.aimDots = [];
       this.storm = [];
-      this.wakePower = null;
+      this.shots = [];
+      if (this.shotsDrawn) this.drawShots();
+      this.pilot = null;
+      controller.showWeapons(false);
       this.setGameSpeed(1);
       if (this.endTimer) this.endTimer.remove(false);
       this.endTimer = null;
@@ -716,6 +747,11 @@
 
     onDown(pointer) {
       if (this.paused || this.ending) return;
+      if (this.pilot) {
+        this.pilot.manual = true;
+        this.onMove(pointer);
+        return;
+      }
       if (this.state === 'aiming' && this.aimBird) {
         if (Phaser.Math.Distance.Between(pointer.worldX, pointer.worldY, this.aimBird.x, this.aimBird.y) < 70) {
           this.dragging = true;
@@ -728,6 +764,10 @@
     }
 
     onMove(pointer) {
+      if (this.pilot && !this.paused) {
+        this.pilot.target = { x: pointer.worldX, y: pointer.worldY };
+        return;
+      }
       if (!this.dragging || !this.aimBird) return;
       const radius = BIRDS[this.aimBird.birdType].radius;
       let dx = pointer.worldX - SLING.x;
@@ -764,6 +804,10 @@
     }
 
     onUp() {
+      if (this.pilot) {
+        Object.assign(this.pilot, { manual: false, shotsLeft: 0, wait: 0 });
+        return;
+      }
       if (this.paused || this.ending || !this.dragging || !this.aimBird) return;
       this.dragging = false;
       const bird = this.aimBird;
@@ -790,6 +834,7 @@
       audio.play('launch');
       controller.hideHint();
       controller.updateHud(this);
+      if (type === 'treasure') this.beginPilot(this.flying[0]);
     }
 
     spawnBird(type, x, y, vx, vy, used = false) {
@@ -807,6 +852,7 @@
 
     useAbility(lead = this.flying.find(bird => !bird.used && bird.active)) {
       if (!lead) return;
+      if (this.pilot && this.pilot.bird === lead) this.endPilot();
       lead.used = true;
       const { x: vx, y: vy } = lead.body.velocity;
       if (view && !['black', 'firebird'].includes(lead.birdType)) view.ability(lead.x, lead.y, lead.birdType === 'blue' ? 0x8fd0ff : 0xffe680);
@@ -854,13 +900,13 @@
       }
     }
 
-    // Every power at once, times five, and then the Golden Storm.
+    // Every power at once with a whole army, and then the Golden Storm.
     treasurePower(lead, vx, vy) {
       this.gust(lead);
       this.dropEgg(lead, vx, vy);
       const prey = this.nearestFirst(this.pigs, lead);
       const dive = this.diveFrom(lead, vx, vy);
-      const twins = [-0.6, -0.4, -0.2, 0.2, 0.4, 0.6].map(angle => {
+      const twins = Array.from({ length: ARMY }, (_, i) => (i < ARMY / 2 ? -1 : 1) * (0.14 + (i % (ARMY / 2)) * 0.14)).map(angle => {
         const cos = Math.cos(angle);
         const sin = Math.sin(angle);
         const twin = this.spawnBird('treasure', lead.x, lead.y, 0, 0, true);
@@ -890,7 +936,280 @@
       this.flying = this.flying.map(item => (item === bird ? risen : item));
       bird.destroy();
       if (view) view.reveal(x, y);
-      this.useAbility(risen);
+      this.beginPilot(risen);
+    }
+
+    // From here the treasure bird acts on his own until his powers are used.
+    beginPilot(bird) {
+      bird.pilot = true;
+      bird.setScale(1.8);
+      bird.setSensor(true);
+      bird.setIgnoreGravity(true);
+      this.pilot = { bird, target: null, manual: false, cooldown: 0, age: 0, lock: 0, wait: PILOT.travel, turns: 0, shotsLeft: 0, prey: null, spot: null, last: -1, used: WEAPONS.map(() => 0) };
+      controller.showHint(PILOT_HINT);
+      controller.showWeapons(true);
+    }
+
+    endPilot() {
+      const { bird } = this.pilot;
+      this.pilot = null;
+      bird.pilot = false;
+      bird.setSensor(false);
+      bird.setIgnoreGravity(false);
+      controller.hideHint();
+      controller.showWeapons(false);
+    }
+
+    steerPilot(delta) {
+      const { pilot } = this;
+      if (!pilot) return;
+      const { bird } = pilot;
+      pilot.age += delta;
+      pilot.lock -= delta;
+      if (pilot.age > PILOT.hintTime) controller.hideHint();
+      const goal = pilot.manual ? pilot.target : this.decide(delta);
+      if (goal) {
+        const dx = (clamp(goal.x, 20, WORLD.width - 20) - bird.x) * 0.14;
+        const dy = (clamp(goal.y, 30, WORLD.ground - 24) - bird.y) * 0.14;
+        const slow = Math.min(1, PILOT.speed / (Math.hypot(dx, dy) || 1));
+        bird.setVelocity(dx * slow, dy * slow);
+        if (!pilot.shotsLeft && !pilot.manual && Math.abs(dx) > 1) bird.setFlipX(dx < 0);
+      }
+      if (pilot.manual) {
+        pilot.cooldown -= delta;
+        if (pilot.cooldown <= 0) this.shoot();
+      }
+      // With the boars gone he still shows off on the buildings for a few more moves.
+      const finished = !this.items.length || (!pilot.manual && !this.pigs.length && pilot.turns > PILOT.show);
+      if (finished || pilot.age > PILOT.maxTime) this.useAbility(bird);
+    }
+
+    shoot() {
+      const weapon = WEAPONS[this.weapon];
+      this.pilot.cooldown = weapon.every;
+      this[weapon.fire](this.pilot.bird);
+    }
+
+    // His own mind: fly somewhere, fire a burst, move on. Every fourth move he swoops through a target instead.
+    decide(delta) {
+      const { pilot } = this;
+      const { bird } = pilot;
+      pilot.wait -= delta;
+      if (pilot.wait <= 0 && pilot.shotsLeft > 0) {
+        this.shoot();
+        pilot.shotsLeft -= 1;
+        pilot.wait = pilot.shotsLeft ? pilot.cooldown : PILOT.rest;
+      } else if (pilot.wait <= 0) {
+        const targets = this.targetsFor(bird);
+        if (!targets.length) return null;
+        pilot.turns += 1;
+        const [target] = targets;
+        const swoop = pilot.turns % 4 === 0 && pilot.lock <= 0;
+        pilot.prey = swoop ? target : null;
+        pilot.wait = swoop ? PILOT.swoop : PILOT.travel;
+        if (!swoop) {
+          if (pilot.lock <= 0) controller.markWeapon(this.chooseWeapon(targets));
+          pilot.used[this.weapon] += 1;
+          pilot.last = this.weapon;
+          pilot.shotsLeft = WEAPONS[this.weapon].burst;
+          const side = pilot.turns % 2 ? -1 : 1;
+          pilot.spot = { x: clamp(target.x + side * (170 + Math.random() * 130), 90, WORLD.width - 90), y: 110 + Math.random() * 150 };
+        }
+      }
+      if (pilot.prey && standing(pilot.prey)) return pilot.prey;
+      return pilot.spot && { x: pilot.spot.x, y: pilot.spot.y + Math.sin(pilot.age * 0.006) * 16 };
+    }
+
+    // Big weapons for crowds and bosses, and never the same one twice in a row.
+    chooseWeapon(targets) {
+      const { used, last } = this.pilot;
+      const [target] = targets;
+      const crowd = targets.filter(item => Phaser.Math.Distance.Between(item.x, item.y, target.x, target.y) < 130).length;
+      const boss = this.pigs.some(pig => pig.boss);
+      const appeal = {
+        fireLaser: 2, fireBall: this.pigs.length > 1 ? 3 : 2, fireIce: crowd > 3 ? 3.5 : 2, fireTornado: crowd > 4 ? 3.5 : 1.5,
+        fireMeteor: boss || targets.length > 8 ? 3.5 : 1.5, fireHole: boss || crowd > 5 ? 3.5 : 1,
+      };
+      const scores = WEAPONS.map(({ fire }, i) => (i === last ? -Infinity : appeal[fire] - used[i] * 1.6 + Math.random() * 2.5));
+      return scores.indexOf(Math.max(...scores));
+    }
+
+    // ---------- weapons ----------
+    // Every weapon aims by itself: the nearest boar first, then the nearest block.
+    targetsFor(bird) {
+      return [...this.nearestFirst(this.pigs.filter(standing), bird), ...this.nearestFirst(this.blocks.filter(standing), bird)];
+    }
+
+    // Turns the bird towards its target and returns where the shot leaves from.
+    faceTarget(bird, target) {
+      const left = target.x < bird.x;
+      bird.setFlipX(left);
+      return { x: bird.x + (left ? -PILOT.eyes.x : PILOT.eyes.x), y: bird.y - PILOT.eyes.y };
+    }
+
+    // Burns everything along the line.
+    fireLaser(bird) {
+      const [target] = this.targetsFor(bird);
+      if (!target) return;
+      const eyes = this.faceTarget(bird, target);
+      const angle = Math.atan2(target.y - eyes.y, target.x - eyes.x);
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+      const end = { x: eyes.x + cos * WORLD.width, y: eyes.y + sin * WORLD.width };
+      audio.play('laser');
+      if (view) view.laser(eyes.x, eyes.y, end.x, end.y, target.x, target.y);
+      else this.laserLine(eyes, end);
+      this.items.filter(standing).forEach(item => {
+        const [dx, dy] = [item.x - eyes.x, item.y - eyes.y];
+        if (item === target || (dx * cos + dy * sin > 0 && Math.abs(dy * cos - dx * sin) < PILOT.laserWidth)) this.smash(item);
+      });
+    }
+
+    // Homing fireballs spread over the three nearest targets.
+    fireBall(bird) {
+      const targets = this.targetsFor(bird).slice(0, 3);
+      if (!targets.length) return;
+      const target = targets[this.shots.length % targets.length];
+      audio.play('fire');
+      this.shots.push({ kind: 'fire', ...this.faceTarget(bird, target), target, age: 0, life: 1600 });
+    }
+
+    // Freezes everything in a cone; frozen things shatter a moment later.
+    fireIce(bird) {
+      const [target] = this.targetsFor(bird).filter(item => !item.frozen);
+      if (!target) return;
+      const mouth = this.faceTarget(bird, target);
+      const aim = Math.atan2(target.y - mouth.y, target.x - mouth.x);
+      audio.play('ice');
+      if (view) view.frost(mouth.x, mouth.y, target.x, target.y);
+      else this.flash(target.x, target.y, 60, 0x9fe0ff);
+      this.items.filter(item => standing(item) && !item.frozen).forEach(item => {
+        const [dx, dy] = [item.x - mouth.x, item.y - mouth.y];
+        const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - aim), Math.cos(Math.atan2(dy, dx) - aim));
+        if (item !== target && (Math.hypot(dx, dy) > ICE.reach || Math.abs(off) > ICE.spread)) return;
+        item.frozen = true;
+        this.M.Body.setVelocity(item.body, { x: 0, y: 0 });
+        if (!view) item.setTint(0x9fe0ff);
+        this.storm.push({ wait: ICE.shatterAfter, run: () => { if (standing(item)) this.defeat(item); } });
+      });
+    }
+
+    fireTornado(bird) {
+      const [target] = this.targetsFor(bird);
+      if (!target) return;
+      const { x } = this.faceTarget(bird, target);
+      const others = this.shots.filter(shot => shot.kind === 'tornado');
+      if (others.length >= TORNADO.most) others[0].age = others[0].life;
+      audio.play('wind');
+      this.shots.push({ kind: 'tornado', x, y: WORLD.ground, age: 0, life: TORNADO.life });
+    }
+
+    fireMeteor(bird) {
+      const targets = this.targetsFor(bird).slice(0, 5);
+      if (!targets.length) return;
+      const target = targets[Math.floor(Math.random() * targets.length)];
+      this.faceTarget(bird, target);
+      audio.play('fire');
+      this.shots.push({ kind: 'meteor', x: target.x - 260, y: -70, from: { x: target.x - 260, y: -70 }, to: { x: target.x, y: target.y }, age: 0, life: METEOR.fall });
+    }
+
+    fireHole(bird) {
+      const [target] = this.targetsFor(bird);
+      if (!target || this.shots.some(shot => shot.kind === 'hole')) return;
+      this.faceTarget(bird, target);
+      const [x, y] = [target.x, Math.min(target.y - 30, WORLD.ground - 90)];
+      audio.play('void');
+      if (view) view.blackHole(x, y, HOLE.life / 1000);
+      this.shots.push({ kind: 'hole', x, y, age: 0, life: HOLE.life });
+    }
+
+    // An explosion that also destroys everything close to its centre.
+    impact(x, y, blast) {
+      this.blastAt(x, y, blast);
+      this.items.filter(standing).forEach(item => {
+        if (Phaser.Math.Distance.Between(x, y, item.x, item.y) < blast.radius * 0.75) this.smash(item);
+      });
+    }
+
+    pull(item, x, y) {
+      this.M.Sleeping.set(item.body, false);
+      this.M.Body.setVelocity(item.body, { x, y });
+    }
+
+    stepShots(delta) {
+      this.shots.forEach(shot => {
+        shot.age += delta;
+        const done = shot.age >= shot.life;
+        if (shot.kind === 'fire') {
+          if (!standing(shot.target)) [shot.target] = this.targetsFor(shot);
+          if (!shot.target) shot.age = shot.life;
+          else {
+            const { x, y } = shot.target;
+            const distance = Phaser.Math.Distance.Between(shot.x, shot.y, x, y) || 1;
+            const step = Math.min(distance, delta * 0.95);
+            shot.x += ((x - shot.x) / distance) * step;
+            shot.y += ((y - shot.y) / distance) * step;
+            if (distance < 34 || done) {
+              shot.age = shot.life;
+              this.impact(shot.x, shot.y, FIREBALL_BLAST);
+            }
+          }
+        } else if (shot.kind === 'meteor') {
+          const k = Math.min(1, shot.age / shot.life);
+          shot.x = shot.from.x + (shot.to.x - shot.from.x) * k;
+          shot.y = shot.from.y + (shot.to.y - shot.from.y) * k;
+          if (done) this.impact(shot.x, shot.y, METEOR.blast);
+        } else if (shot.kind === 'tornado') {
+          const [next] = this.nearestFirst(this.items.filter(standing), shot);
+          if (next) shot.x += clamp(next.x - shot.x, -delta * 0.26, delta * 0.26);
+          this.items.filter(item => standing(item) && Math.abs(item.x - shot.x) < TORNADO.reach).forEach(item => {
+            item.spun = (item.spun || 0) + delta;
+            this.pull(item, Math.sin(shot.age * 0.012 + item.y * 0.03) * 7 + (shot.x - item.x) * 0.05, item.y > 130 ? -6 : 0);
+            if (item.spun > TORNADO.smashAfter) this.smash(item);
+          });
+        } else if (shot.kind === 'hole') {
+          this.items.filter(standing).forEach(item => {
+            const distance = Phaser.Math.Distance.Between(shot.x, shot.y, item.x, item.y) || 1;
+            if (distance < 52) this.smash(item);
+            else if (distance < HOLE.reach) this.pull(item, ((shot.x - item.x) / distance) * 11, ((shot.y - item.y) / distance) * 11);
+          });
+          if (done) this.impact(shot.x, shot.y, METEOR.blast);
+        }
+      });
+      this.shots = this.shots.filter(shot => shot.age < shot.life);
+      if (!view) this.drawShots();
+    }
+
+    drawShots() {
+      if (!this.shots.length && !this.shotsDrawn) return;
+      this.shotsDrawn = this.shots.length > 0;
+      const g = this.shotLayer;
+      g.clear();
+      this.shots.forEach(({ kind, x, y, age }) => {
+        if (kind === 'tornado') {
+          for (let i = 0; i < 9; i += 1) {
+            g.lineStyle(9, i % 2 ? 0xe8eef6 : 0xb8c4d4, 0.75);
+            g.strokeEllipse(x + Math.sin(age * 0.012 + i) * 9, y - 12 - i * 30, 34 + i * 17, 14 + i * 3);
+          }
+          return;
+        }
+        const [outer, inner, size] = { fire: [0xff6a1f, 0xffe27a, 13], meteor: [0xff5a1f, 0x5a3a30, 26], hole: [0xffc04a, 0x05030f, 44] }[kind];
+        g.fillStyle(outer, 0.8);
+        g.fillCircle(x, y, size);
+        g.fillStyle(inner, 1);
+        g.fillCircle(x, y, size * 0.75);
+      });
+    }
+
+    laserLine(from, to) {
+      const line = this.add.graphics().setDepth(9);
+      [[12, 0xff4a2a, 0.55], [4, 0xffffff, 1]].forEach(([width, color, alpha]) => line.lineStyle(width, color, alpha).lineBetween(from.x, from.y, to.x, to.y));
+      this.effects.push(line);
+      this.tweens.add({ targets: line, alpha: 0, duration: 130, onComplete: () => this.dropEffect(line) });
+    }
+
+    smash(item) {
+      if (item.kind === 'block') this.gild(item);
+      this.defeat(item);
     }
 
     nearestFirst(list, { x, y }) {
@@ -910,7 +1229,7 @@
     }
 
     // Everything turns to gold, lightning strikes every boar and diamonds rain down.
-    // Then Judgement Day: a beam of light sweeps everything away, and the Big Bang remakes the world.
+    // A giant treasure bird then flies through everything on Judgement Day: a beam of light sweeps everything away, and the Big Bang remakes the world.
     // The steps run from advance(), so pausing the game holds the storm too.
     goldenStorm(bird) {
       const blocks = this.nearestFirst(this.blocks, bird);
@@ -930,6 +1249,9 @@
         after(STORM.rain + i * 95, () => this.dropDiamond(x, y));
         after(STORM.rain + i * 95 + STORM.diamondFall, () => this.blastAt(x, y, EGG_BLAST));
       }
+      // The giant keeps pace with the beam, so everything bursts just as he reaches it.
+      const pace = STORM.judgement / (BEAM.to - BEAM.from);
+      if (!reducedMotion.matches) after(STORM.finale - (BEAM.from - GIANT.from) * pace, () => this.summonGiant((GIANT.to - GIANT.from) * pace));
       after(STORM.finale, () => this.sweepLight());
       for (let i = 1; i <= BEAM.steps; i += 1) {
         const reach = i === BEAM.steps ? Infinity : BEAM.from + ((BEAM.to - BEAM.from) * i) / BEAM.steps;
@@ -947,6 +1269,17 @@
         after(end, () => this.openVoid(...heart));
         after(end + STORM.bigBang, () => this.supernova(...heart));
       }
+    }
+
+    summonGiant(time) {
+      audio.play('god');
+      if (view) {
+        view.giant(GIANT.from, GIANT.to, time / 1000);
+        return;
+      }
+      const giant = this.add.image(GIANT.from, WORLD.height / 2, birdTexture(this, 'treasure', 'classic', 110)).setDepth(9);
+      this.effects.push(giant);
+      this.tweens.add({ targets: giant, x: GIANT.to, duration: time, onComplete: () => this.dropEffect(giant) });
     }
 
     sweepLight() {
@@ -1060,10 +1393,6 @@
     }
 
     finishImpacts() {
-      // Its powers go off on the first touch if the player has not used them yet.
-      const waiting = this.wakePower;
-      this.wakePower = null;
-      if (waiting && !waiting.used && this.flying.includes(waiting)) this.useAbility(waiting);
       this.pendingBlasts.splice(0).forEach(bird => { if (this.flying.includes(bird)) this.explode(bird, bird.blast || EGG_BLAST); });
       this.flying.forEach(bird => {
         if (bird.keepVelocity) bird.setVelocity(bird.keepVelocity.x, bird.keepVelocity.y);
@@ -1131,11 +1460,11 @@
         const impulse = speed * reduced;
         loud = Math.max(loud, impulse);
         [a, b].forEach(object => {
-          if (object && object.kind === 'bird') object.body.frictionAir = 0.02;
+          if (object && object.kind === 'bird' && !object.pilot) object.body.frictionAir = 0.02;
         });
         [[a, b], [b, a]].forEach(([bird, target]) => {
           if (bird && target && bird.birdType === 'treasure' && target.kind === 'pig') this.treasureHit(bird, target);
-          if (bird && bird.birdType === 'treasure' && !bird.used) this.wakePower = bird;
+          if (bird && target && bird.pilot && target.kind === 'block') this.smash(target);
           const drilling = Boolean(bird && target && bird.drill && target.kind === 'block');
           if (drilling) this.drillInto(bird, target);
           if (bird && !drilling && (bird.birdType === 'egg' || bird.blast)) this.pendingBlasts.push(bird);
@@ -1318,11 +1647,13 @@
       });
       this.runStorm(delta);
       this.flying.forEach(bird => this.chase(bird));
+      this.steerPilot(delta);
+      this.stepShots(delta);
       this.finishImpacts();
       this.tickBoars(delta);
       this.checkFalls();
       this.processDirty();
-      if (!this.ending && !this.storm.length && this.pigs.length === 0 && ['aiming', 'flying', 'settling'].includes(this.state)) {
+      if (!this.ending && !this.pilot && !this.storm.length && this.pigs.length === 0 && ['aiming', 'flying', 'settling'].includes(this.state)) {
         this.ending = true;
         this.dragging = false;
         this.endTimer = this.time.delayedCall(1400, () => this.finish(true));
@@ -1334,10 +1665,7 @@
           const out = bird.x < -60 || bird.x > WORLD.width + 140 || bird.y > WORLD.height + 120;
           bird.still = bird.age > 800 && bird.body.speed < 0.4 ? bird.still + delta : 0;
           if (!view && this.trailClock > 70 && bird.body.speed > 2) this.addTrail(bird);
-          if (!out && bird.still <= 1200 && bird.age <= 9000) return;
-          // The treasure bird never misses: flying past everything sets off its powers too.
-          if (bird.birdType === 'treasure' && !bird.used) this.useAbility(bird);
-          else this.retireBird(bird);
+          if (!bird.pilot && (out || bird.still > 1200 || bird.age > 9000)) this.retireBird(bird);
         });
         if (this.trailClock > 70) this.trailClock = 0;
         if (this.state === 'flying' && this.flying.length === 0) {
@@ -1373,9 +1701,10 @@
       this.state = win ? 'won' : 'lost';
       const birdsLeft = this.queue.length + (this.aimBird ? 1 : 0);
       if (win) this.score += birdsLeft * 10000;
+      if (win && this.blessed) this.score *= BLESSED.score;
       audio.play(win ? 'win' : 'lose');
       controller.onResult({
-        win, score: this.score, stars: !win ? 0 : this.blessed ? 3 : starsFor(birdsLeft, this.birdTotal), pigs: this.pigsTotal, bonus: this.bonusCoins, boss: this.hasBoss, level: this.levelIndex,
+        win, score: this.score, stars: !win ? 0 : this.blessed ? 3 : starsFor(birdsLeft, this.birdTotal), pigs: this.pigsTotal, bonus: this.bonusCoins, blessed: this.blessed, boss: this.hasBoss, level: this.levelIndex,
       });
     }
 
@@ -1417,12 +1746,44 @@
       this.scene.loadLevel(index);
       this.showPanel(null);
       const debut = Object.values(BOAR_TYPES).find(kind => kind.from === index + 1);
-      ui.hint.textContent = debut ? `New: ${debut.name}! Watch out, ${debut.about}.` : DEFAULT_HINT;
-      ui.hint.hidden = false;
+      this.showHint(debut ? `New: ${debut.name}! Watch out, ${debut.about}.` : DEFAULT_HINT);
       ui.pause.disabled = false;
       ui.pause.setAttribute('aria-pressed', 'false');
       this.scene.begin();
       ui.game.focus({ preventScroll: true });
+    },
+    buildWeapons() {
+      this.weaponButtons = WEAPONS.map(({ name, icon }, i) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-label', `${name} (${i + 1})`);
+        button.setAttribute('aria-pressed', String(i === 0));
+        const parts = [['b', String(i + 1)], ['span', icon], ['small', name]].map(([tag, text]) => {
+          const part = document.createElement(tag);
+          part.textContent = text;
+          return part;
+        });
+        button.append(...parts);
+        // Back to the playfield, so Space keeps starting the Golden Storm.
+        button.addEventListener('click', () => { this.pickWeapon(i); ui.game.focus({ preventScroll: true }); });
+        ui.weapons.append(button);
+        return button;
+      });
+    },
+    showWeapons(shown) { ui.weapons.hidden = !shown; },
+    // A weapon the player picks is used for a few seconds before he chooses again.
+    pickWeapon(index) {
+      const { pilot } = this.scene;
+      if (pilot) Object.assign(pilot, { lock: PILOT.lock, cooldown: 0, wait: 0, shotsLeft: 0 });
+      this.markWeapon(index);
+    },
+    markWeapon(index) {
+      this.scene.weapon = index;
+      this.weaponButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    },
+    showHint(text) {
+      ui.hint.textContent = text;
+      ui.hint.hidden = false;
     },
     hideHint() { ui.hint.hidden = true; },
     updateHud(scene) {
@@ -1441,6 +1802,7 @@
       if (result.win) {
         const first = !record;
         coins = result.pigs * 4 + result.stars * 5 + (first ? 10 : 0) + (first && result.boss ? BOSS_COINS : 0) + (result.bonus || 0);
+        if (result.blessed) coins *= BLESSED.coins;
         store.data.coins += coins;
         store.data.levels[result.level] = {
           stars: Math.max(record ? record.stars : 0, result.stars), best: Math.max(record ? record.best : 0, result.score),
@@ -1677,6 +2039,7 @@
   };
 
   function wire() {
+    controller.buildWeapons();
     ui.play.addEventListener('click', () => controller.start(controller.level));
     ui['open-levels'].addEventListener('click', () => controller.openLevels());
     ui['levels-prev'].addEventListener('click', () => controller.turnLevelPage(-1));
@@ -1711,6 +2074,8 @@
           const dx = key === 'arrowleft' ? -8 : key === 'arrowright' ? 8 : 0;
           const dy = key === 'arrowup' ? -8 : key === 'arrowdown' ? 8 : 0;
           scene.onMove({ worldX: scene.aimBird.x + dx, worldY: scene.aimBird.y + dy });
+        } else if (scene.pilot && key.startsWith('arrow')) {
+          event.preventDefault();
         } else if (key === ' ' && ['aiming', 'flying'].includes(scene.state)) {
           event.preventDefault();
           if (!event.repeat) {
@@ -1719,6 +2084,7 @@
           }
         }
       } else if (key === 'p') controller.togglePause();
+      else if (scene && scene.pilot && WEAPONS[Number(key) - 1]) controller.pickWeapon(Number(key) - 1);
       else if (key === 'm') { if (!event.repeat) controller.toggleTreasure(); }
       else if (key === 's') controller.toggleSound();
       else if (key === 'b') controller.openShop();

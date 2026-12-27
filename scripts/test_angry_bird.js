@@ -459,7 +459,7 @@ test('the treasure bird uses every power at once, then drills before exploding',
   scene.useAbility();
 
   const birds = scene.flying.filter(bird => bird.birdType === 'treasure');
-  assert.equal(birds.length, 7);
+  assert.equal(birds.length, 15);
   assert.equal(scene.flying.filter(bird => bird.birdType === 'egg').length, 1);
   assert.equal(pushed, 1);
   assert.ok(birds.every(bird => bird.scale > 1 && bird.drill > 0 && bird.blast));
@@ -496,29 +496,123 @@ test('a treasure explosion wins only when it reaches a boar', () => {
   assert.equal(blastAt(400), false);
 });
 
-test('treasure powers go off on the first touch or with M in flight, but only once', () => {
-  const { scene, element, listeners } = gameHarness();
+function pilotHarness() {
+  const game = gameHarness();
+  const { scene, element } = game;
   element('overlay').hidden = true;
-  scene.time = { now: 0 };
-  scene.state = 'flying';
+  Object.assign(scene, { time: { now: 0 }, state: 'flying', ending: false, laserLine() {}, flash() {} });
   const fired = [];
-  scene.treasurePower = bird => fired.push(bird.name);
-  const makeBird = name => ({ kind: 'bird', birdType: 'treasure', name, active: true, body: { velocity: { x: 5, y: 0 } } });
-  const land = bird => {
-    scene.onCollision({ pairs: [{ bodyA: { gameObject: bird, velocity: { x: 0, y: 0 }, mass: 1 }, bodyB: { isStatic: true, velocity: { x: 0, y: 0 } } }] });
-    scene.finishImpacts();
+  scene.treasurePower = bird => fired.push(bird);
+  const item = (kind, x, y, hp = 25) => ({ kind, x, y, hp, maxHp: hp, active: true, setTint() {}, body: { velocity: { x: 0, y: 0 } } });
+  scene.M = { Sleeping: { set() {} }, Body: { setVelocity(body, velocity) { body.velocity = velocity; } } };
+  scene.drawShots = () => {};
+  const bird = {
+    kind: 'bird', birdType: 'treasure', x: 300, y: 200, active: true, body: { velocity: { x: 9, y: 0 } },
+    setScale() {}, setSensor(value) { this.sensor = value; }, setIgnoreGravity() {}, setFlipX() {}, setVelocity(x, y) { this.body.velocity = { x, y }; },
   };
-  const first = makeBird('touch');
-  scene.flying = [first];
-  land(first);
-  land(first);
-  assert.deepEqual(fired, ['touch']);
+  const pigs = [item('pig', 500, 200), item('pig', 800, 440, 250)];
+  const blocks = [item('block', 650, 200, 200), item('block', 300, 440, 200)];
+  Object.assign(scene, { pigs, blocks, items: [...pigs, ...blocks], flying: [bird] });
+  const key = (type, name) => game.listeners[type]({ key: name, target: { closest: () => false }, preventDefault() {} });
+  return { ...game, bird, pigs, blocks, fired, key };
+}
 
-  const second = makeBird('key');
-  scene.flying = [second];
-  listeners.keydown({ key: 'm', target: { closest: () => false }, preventDefault() {} });
-  land(second);
-  assert.deepEqual(fired, ['touch', 'key']);
+test('the treasure bird flies, switches weapons and defeats every boar by itself', () => {
+  const { scene, bird, fired } = pilotHarness();
+  scene.pigs = Array.from({ length: 12 }, (_, i) => ({ ...scene.pigs[1], x: 420 + i * 45, y: i % 2 ? 440 : 250, body: { velocity: { x: 0, y: 0 } } }));
+  scene.items = scene.pigs.slice();
+  scene.beginPilot(bird);
+  const weapons = [];
+  const places = new Set();
+  const { shoot } = scene;
+  scene.shoot = function record() { weapons.push(this.weapon); shoot.call(this); };
+  for (let i = 0; i < 1800 && scene.pilot; i += 1) {
+    scene.onMove({ worldX: 20, worldY: 20 });
+    scene.runStorm(16);
+    scene.steerPilot(16);
+    scene.stepShots(16);
+    bird.x += bird.body.velocity.x;
+    bird.y += bird.body.velocity.y;
+    places.add(Math.round(bird.x / 100));
+    scene.items = scene.items.filter(item => item.hp > 0);
+    scene.pigs = scene.pigs.filter(item => item.hp > 0);
+  }
+  assert.equal(scene.pigs.length, 0);
+  assert.equal(fired.length, 1);
+  assert.ok(new Set(weapons).size >= 2, `used only ${[...new Set(weapons)]}`);
+  assert.ok(places.size >= 3, 'he moves around, and moving the mouse does not steer him');
+});
+
+test('holding the button takes over and letting go hands control back', () => {
+  const { scene, bird, controller, key } = pilotHarness();
+  scene.beginPilot(bird);
+  scene.onDown({ worldX: 100, worldY: 100 });
+  scene.steerPilot(16);
+  assert.ok(bird.body.velocity.x < -5 && bird.body.velocity.y < -5);
+  key('keydown', 'ArrowRight');
+  scene.steerPilot(16);
+  assert.ok(bird.body.velocity.x < -5, 'arrow keys do not steer');
+  scene.onUp();
+  assert.equal(scene.pilot.manual, false);
+  controller.pickWeapon(3);
+  for (let i = 0; i < 3; i += 1) scene.steerPilot(400);
+  assert.equal(scene.weapon, 3, 'he keeps the weapon the player picked');
+});
+
+test('laser eyes hit the nearest boar and everything behind it, touching smashes blocks', () => {
+  const { scene, bird, pigs, blocks, fired, key } = pilotHarness();
+  scene.beginPilot(bird);
+  scene.onDown({ worldX: 300, worldY: 200 });
+  scene.steerPilot(16);
+  assert.deepEqual([pigs[0].hp <= 0, blocks[0].hp <= 0, pigs[1].hp > 0, blocks[1].hp > 0], [true, true, true, true]);
+  scene.onUp();
+  scene.steerPilot(500);
+  assert.ok(pigs[1].hp > 0);
+  scene.onCollision({ pairs: [{ bodyA: { gameObject: bird, velocity: { x: 0, y: 0 }, mass: 1 }, bodyB: { gameObject: blocks[1], velocity: { x: 0, y: 0 }, mass: 1 } }] });
+  assert.ok(blocks[1].hp <= 0);
+  key('keydown', ' ');
+  key('keydown', ' ');
+  assert.deepEqual(fired, [bird]);
+  assert.equal(scene.pilot, null);
+  assert.equal(bird.sensor, false);
+});
+
+test('each of the six weapons can be picked with its number and clears the level', () => {
+  for (const number of [1, 2, 3, 4, 5, 6]) {
+    const { scene, bird, controller, element, key } = pilotHarness();
+    scene.beginPilot(bird);
+    assert.equal(element('weapons').hidden, false);
+    key('keydown', String(number));
+    assert.equal(controller.weaponButtons.findIndex(button => button['aria-pressed'] === 'true'), number - 1);
+    scene.onDown({ worldX: 300, worldY: 200 });
+    const { items } = scene;
+    for (let i = 0; i < 700 && items.some(item => item.hp > 0); i += 1) {
+      scene.runStorm(16);
+      scene.steerPilot(16);
+      scene.stepShots(16);
+      items.forEach(item => { item.x += item.body.velocity.x; item.y += item.body.velocity.y; });
+    }
+    assert.ok(items.every(item => item.hp <= 0), `weapon ${number} left something standing`);
+    scene.endPilot();
+    assert.equal(element('weapons').hidden, true);
+  }
+});
+
+test('the storm starts by itself when nothing is left to hit', () => {
+  for (const manual of [false, true]) {
+    const { scene, bird, blocks, fired } = pilotHarness();
+    scene.beginPilot(bird);
+    if (manual) scene.onDown({ worldX: 300, worldY: 200 });
+    else scene.pilot.turns = 99;
+    scene.pigs = [];
+    scene.items = blocks;
+    scene.steerPilot(16);
+    assert.equal(fired.length, manual ? 0 : 1);
+    if (!manual) continue;
+    scene.items = [];
+    scene.steerPilot(16);
+    assert.equal(fired.length, 1);
+  }
 });
 
 test('all game files load with one version number', () => {
@@ -534,7 +628,7 @@ test('all game files load with one version number', () => {
   assert.equal(versions.size, 1);
 });
 
-test('the golden storm defeats every boar and block, even when the bird misses', () => {
+test('the golden storm defeats every boar and block', () => {
   const { scene, controller } = gameHarness({ reduced: false });
   scene.cameras = { main: { shake() {} } };
   const finale = [];
@@ -544,15 +638,16 @@ test('the golden storm defeats every boar and block, even when the bird misses',
   let timer = null;
   scene.time = { now: 0, delayedCall(ms, run) { timer = run; return { remove() {} }; } };
   ['flash', 'lightning', 'dropDiamond', 'addScore', 'puff', 'addTrail', 'retireBird'].forEach(name => { scene[name] = () => {}; });
-  ['sweepLight', 'openVoid', 'supernova'].forEach(name => { scene[name] = () => finale.push(name); });
+  ['summonGiant', 'sweepLight', 'openVoid', 'supernova'].forEach(name => { scene[name] = () => finale.push(name); });
   const body = () => ({ velocity: { x: 0, y: 0 }, speed: 0, angularSpeed: 0 });
   const item = (kind, x, hp, extra) => ({ kind, x, y: 440, hp, maxHp: hp, active: true, body: body(), setTint() {}, setTexture() {}, destroy() { this.active = false; }, ...extra });
   const pigs = [item('pig', 600, 25, { radius: 22, fallFrom: 440 }), item('pig', 800, 250, { radius: 48, fallFrom: 440, boss: 'king' })];
   const blocks = [550, 650, 750].map(x => item('block', x, 200, { material: 'stone', size: [40, 40], cracked: true }));
   const makeBird = (type, x, y) => ({ kind: 'bird', birdType: type, x, y, age: 0, still: 0, active: true, body: body(), setScale() {}, setVelocity() {}, destroy() {} });
   scene.spawnBird = makeBird;
-  Object.assign(scene, { items: [...pigs, ...blocks], pigs, blocks, state: 'flying', ending: false, flying: [makeBird('treasure', WORLD.width + 200, 100)] });
+  Object.assign(scene, { items: [...pigs, ...blocks], pigs, blocks, state: 'flying', ending: false, flying: [makeBird('treasure', 400, 100)] });
 
+  scene.useAbility();
   scene.advance(16);
   assert.ok(scene.storm.length > 0);
   scene.flying = [];
@@ -560,7 +655,7 @@ test('the golden storm defeats every boar and block, even when the bird misses',
   assert.equal(scene.pigs.length, 0);
   assert.equal(timer, null, 'the level waits for the storm to finish');
   for (let i = 0; i < 45; i += 1) scene.advance(50);
-  assert.deepEqual(finale, ['sweepLight', 'openVoid', 'supernova']);
+  assert.deepEqual(finale, ['summonGiant', 'sweepLight', 'openVoid', 'supernova']);
   assert.equal(scene.blocks.length, 0);
   assert.equal(scene.storm.length, 0);
   assert.equal(typeof timer, 'function');
@@ -568,15 +663,16 @@ test('the golden storm defeats every boar and block, even when the bird misses',
 
   let result;
   controller.onResult = value => { result = value; };
-  Object.assign(scene, { queue: [], aimBird: null, birdTotal: 5, score: 0 });
+  Object.assign(scene, { queue: [], aimBird: null, birdTotal: 5, score: 700 });
   timer();
+  assert.equal(result.score, 7000);
   assert.equal(result.stars, 3, 'the god always earns three stars');
 });
 
 test('M turns an ordinary bird in flight into the treasure bird and uses its powers', () => {
   const { scene, element, listeners } = gameHarness();
   element('overlay').hidden = true;
-  const makeBird = (birdType, x, y) => ({ birdType, x, y, active: true, body: { velocity: { x: 9, y: 1 } }, destroy() { this.active = false; } });
+  const makeBird = (birdType, x, y) => ({ birdType, x, y, active: true, body: { velocity: { x: 9, y: 1 } }, setScale() {}, setSensor() {}, setIgnoreGravity() {}, destroy() { this.active = false; } });
   scene.spawnBird = makeBird;
   const fired = [];
   scene.treasurePower = bird => fired.push([bird.birdType, bird.x, bird.y]);
@@ -671,4 +767,15 @@ test('special boars: bubbles, bombs, gold, balloons and doctors', () => {
   scene.healBoars();
   assert.equal(patient.hp, 25);
   assert.equal(boss.hp, 50);
+});
+
+test('a win with the treasure bird pays three times the coins', () => {
+  const { store, controller } = gameHarness();
+  const win = blessed => {
+    const before = store.data.coins;
+    controller.onResult({ win: true, stars: 3, pigs: 4, score: 0, level: 5, bonus: 20, blessed });
+    return store.data.coins - before;
+  };
+  win(false);
+  assert.equal(win(true), win(false) * 3);
 });

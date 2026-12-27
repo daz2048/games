@@ -1,4 +1,4 @@
-import { merge, roundedBox } from './shapes3d.js?v=7';
+import { merge, roundedBox } from './shapes3d.js?v=11';
 
 const HALF = Math.PI / 2;
 const list = (count, build) => Array.from({ length: count }, (_, i) => build(i));

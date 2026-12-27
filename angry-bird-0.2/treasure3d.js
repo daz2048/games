@@ -1,4 +1,4 @@
-import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=7';
+import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=11';
 
 const RUBY = 0xff1f4b;
 const EMERALD = 0x12c46b;

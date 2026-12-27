@@ -1,5 +1,5 @@
-import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=7';
-import { createTreasure } from './treasure3d.js?v=7';
+import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=11';
+import { createTreasure } from './treasure3d.js?v=11';
 
 const DEPTH = 40;
 const TEXTURE_SPAN = 128;
@@ -30,6 +30,14 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
   const jewel = new THREE.MeshPhysicalMaterial({ vertexColors: true, flatShading: true, roughness: 0.05, clearcoat: 1, envMapIntensity: 2.2, emissive: 0xffffff, emissiveIntensity: 0.07 });
 
   const gilded = new THREE.MeshPhysicalMaterial({ color: 0xffb822, metalness: 0.85, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 2, emissive: 0xa85c00, emissiveIntensity: 0.5 });
+
+  const iced = gilded.clone();
+  iced.color.set(0x8fdcff);
+  iced.metalness = 0.1;
+  iced.emissive.set(0x2a7fb8);
+  const frozenSkin = toy.clone();
+  frozenSkin.color.set(0x8fd8ff);
+  frozenSkin.emissive.set(0x1f5f90);
 
   function mesh(geometry, material, shadows = true) {
     const result = new THREE.Mesh(geometry, material);
@@ -218,7 +226,8 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
       root,
       update(object) {
         root.rotation.z = -object.rotation;
-        if (object.golden) body.material = gilded;
+        if (object.frozen) body.material = iced;
+        else if (object.golden) body.material = gilded;
         const stage = damageStage(object.hp, object.maxHp);
         crack.visible = stage > 0;
         if (stage) crack.material = cracks[material][stage - 1];
@@ -390,6 +399,8 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     const offset = Math.random() * 5;
     let squash = 0;
     let tilt = 0;
+    let face = 1;
+    let yaw = pose.rotation.y;
     return {
       root,
       hit(strength) { squash = Math.min(0.34, Math.max(squash, strength * 0.024)); },
@@ -399,7 +410,17 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
         const airborne = object.kind === 'bird' && object.body && object.body.frictionAir === 0;
         const aimed = !object.kind && queued < 0;
         let target = 0;
-        if (airborne && speed > 0.5) target = Math.atan2(-object.body.velocity.y, object.body.velocity.x);
+        if (object.pilot) {
+          const { x, y } = object.body.velocity;
+          face = object.flipX ? -1 : 1;
+          target = face * Math.atan2(-y, Math.max(8, Math.abs(x))) * 0.7;
+        } else {
+          face = 1;
+        }
+        // Turning round swings past the camera, so he never flies upside down.
+        yaw += ((face > 0 ? -0.62 : 0.62 - Math.PI) - yaw) * (1 - Math.exp(-step * 10));
+        pose.rotation.y = yaw;
+        if (!object.pilot && airborne && speed > 0.5) target = Math.atan2(-object.body.velocity.y, object.body.velocity.x);
         else if (aimed && dragging) target = Math.atan2(object.y - SLING.y, Math.max(8, SLING.x - object.x));
         tilt += (target - tilt) * (1 - Math.exp(-step * 14));
         squash *= Math.exp(-step * 9);
@@ -554,7 +575,7 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
         pupils.position.x += (lookX * 0.09 - pupils.position.x) * Math.min(1, step * 8);
         pupils.position.y += (lookY * 0.09 - pupils.position.y) * Math.min(1, step * 8);
         const hurt = damageStage(object.hp, object.maxHp) > 0;
-        body.material = hurt && !boss ? sore : healthy;
+        body.material = object.frozen ? frozenSkin : hurt && !boss ? sore : healthy;
         if (boss) {
           armour.visible = object.hp > object.maxHp / 2;
           bar.set(object.hp / object.maxHp);

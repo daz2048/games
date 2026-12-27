@@ -1,6 +1,6 @@
-import { BIOMES } from './biomes3d.js?v=7';
-import { createScenery } from './scenery3d.js?v=7';
-import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=7';
+import { BIOMES } from './biomes3d.js?v=11';
+import { createScenery } from './scenery3d.js?v=11';
+import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=11';
 
 export const LEVELS_PER_THEME = 5;
 export const themeIndex = level => Math.floor(level / LEVELS_PER_THEME) % THEMES.length;

@@ -1,9 +1,10 @@
-import { canvasTexture } from './shapes3d.js?v=7';
+import { canvasTexture } from './shapes3d.js?v=11';
 
 const DEBRIS = {
   wood: { colors: [0xc98a45, 0x9a6230, 0xe0ac68], shape: [9, 2.6, 3], bounce: 0.35 },
   stone: { colors: [0x9ba3a8, 0x737b83, 0xc2c9ce], shape: [5, 4, 4.5], bounce: 0.2 },
   glass: { colors: [0xc8f6ff, 0x8fe3f7, 0xffffff], shape: [6, 4.4, 0.7], bounce: 0.3 },
+  ice: { colors: [0xdff6ff, 0x9fdcff, 0xffffff, 0x6fc4f4], shape: [5, 6, 2.4], bounce: 0.3 },
   gold: { colors: [0xffc933, 0xffe07a, 0xe0921a, 0xffc933, 0xc8f6ff, 0xff3b5c, 0x35d07f], shape: [5, 5, 1.6], bounce: 0.5 },
 };
 const GEMS = [0xffc933, 0xffe07a, 0xc8f6ff, 0xff3b5c, 0x35d07f, 0x4c7dff, 0xb45cff];
@@ -68,8 +69,8 @@ export function createEffects(THREE, { scene, ground }) {
     };
   }
 
-  const smoke = particles(260, THREE.NormalBlending);
-  const glow = particles(200, THREE.AdditiveBlending);
+  const smoke = particles(340, THREE.NormalBlending);
+  const glow = particles(460, THREE.AdditiveBlending);
 
   // ---------- debris ----------
   const CHUNKS = 150;
@@ -203,6 +204,100 @@ export function createEffects(THREE, { scene, ground }) {
     slot.life = 0.42;
   }
 
+  const beamShape = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0);
+  const lasers = Array.from({ length: 6 }, () => {
+    const group = new THREE.Group();
+    [[15, 0xff3a1a, 0.55], [6, 0xffb03a, 0.8], [2.4, 0xffffff, 1]].forEach(([width, tone, opacity], layer) => [-5, 5].forEach(offset => {
+      const beam = new THREE.Mesh(beamShape, new THREE.MeshBasicMaterial({ color: tone, transparent: true, opacity, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }));
+      beam.scale.y = width;
+      beam.position.set(0, offset, layer);
+      beam.renderOrder = 9;
+      group.add(beam);
+    }));
+    group.visible = false;
+    scene.add(group);
+    return { group, life: 0 };
+  });
+  let nextLaser = 0;
+
+  // ---------- weapons ----------
+  const funnelTexture = canvasTexture(THREE, 256, 256, (g, w, h) => {
+    for (let i = 0; i < 150; i += 1) {
+      const y = Math.random() * h;
+      const length = 40 + Math.random() * 150;
+      g.strokeStyle = `rgba(${pick(['255,255,255', '205,216,230', '150,164,186'])},${0.25 + Math.random() * 0.5})`;
+      g.lineWidth = 2 + Math.random() * 7;
+      const x = Math.random() * w;
+      [x - w, x].forEach(start => { g.beginPath(); g.moveTo(start, y); g.lineTo(start + length, y - 14); g.stroke(); });
+    }
+  });
+  funnelTexture.wrapS = THREE.RepeatWrapping;
+  const weaponPool = (count, build) => Array.from({ length: count }, () => {
+    const object = build();
+    object.visible = false;
+    scene.add(object);
+    return object;
+  });
+  const coal = new THREE.MeshStandardMaterial({ color: 0x4a3a36, emissive: 0xc83208, emissiveIntensity: 0.3, flatShading: true, roughness: 0.95 });
+  const flame = new THREE.MeshBasicMaterial({ color: 0xffd668, toneMapped: false, fog: false });
+  const lump = new THREE.IcosahedronGeometry(1, 1);
+  const weaponMeshes = {
+    fire: weaponPool(12, () => new THREE.Mesh(lump, flame)),
+    meteor: weaponPool(8, () => {
+      const rock = new THREE.Group();
+      rock.add(new THREE.Mesh(lump, coal));
+      // Glowing cracks: small embers half sunk into the rock.
+      [[0.7, 0.5, 0.5], [-0.6, 0.65, 0.45], [0.2, -0.75, 0.6], [-0.75, -0.3, -0.55], [0.5, 0.2, -0.85], [0, 0.95, -0.3]].forEach(at => {
+        const ember = new THREE.Mesh(lump, flame);
+        ember.position.set(...at);
+        ember.scale.setScalar(0.26);
+        rock.add(ember);
+      });
+      return rock;
+    }),
+    tornado: weaponPool(3, () => {
+      const funnel = new THREE.Group();
+      [[1, 0.95], [0.66, 0.8]].forEach(([width, opacity]) => {
+        const map = funnelTexture.clone();
+        const cone = new THREE.Mesh(
+          new THREE.CylinderGeometry(92 * width, 13 * width, 300, 30, 8, true),
+          new THREE.MeshBasicMaterial({ map, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, fog: false, toneMapped: false }),
+        );
+        cone.position.y = 150;
+        cone.renderOrder = 4;
+        funnel.add(cone);
+      });
+      return funnel;
+    }),
+  };
+
+  function drawWeapons(shots, step) {
+    const used = { fire: 0, meteor: 0, tornado: 0 };
+    shots.forEach(({ kind, x, y, age, life }) => {
+      const object = weaponMeshes[kind] && weaponMeshes[kind][used[kind]];
+      if (!object) return;
+      used[kind] += 1;
+      object.position.set(x, y, kind === 'tornado' ? 6 : 26);
+      if (kind === 'tornado') {
+        const fade = Math.max(0.01, Math.min(1, age / 300, (life - age) / 350));
+        object.scale.set(fade, 0.4 + fade * 0.6, fade);
+        object.rotation.z = Math.sin(age * 0.004) * 0.09;
+        object.children.forEach((cone, i) => { cone.material.map.offset.x = -age * (i ? 0.0031 : 0.0021); });
+        if (step) smoke.emit({ x: x + between(-34, 34), y: y + between(2, 16), z: 30, vx: between(-130, 130), vy: between(20, 110), size: between(14, 26), grow: 34, life: between(0.3, 0.7), alpha: 0.5, color: pick([0xe6dcc6, 0xcfd6e0]) });
+        return;
+      }
+      const large = kind === 'meteor';
+      object.scale.setScalar(large ? 21 : 9.5);
+      object.rotation.set(age * 0.009, age * 0.012, 0);
+      if (!step) return;
+      for (let i = 0; i < 3; i += 1) {
+        glow.emit({ x: x + between(-7, 7), y: y + between(-7, 7), z: 22, vx: between(-30, 30), vy: between(-10, 50), size: large ? between(30, 54) : between(18, 32), grow: -50, life: between(0.16, 0.34), alpha: 0.85, color: pick([0xff7a1f, 0xffb52e, 0xff4a1a]) });
+      }
+      if (large) smoke.emit({ x, y, z: 8, vx: between(-20, 20), vy: between(10, 50), size: 24, grow: 44, life: 0.6, alpha: 0.5, color: 0x4a4240 });
+    });
+    Object.entries(weaponMeshes).forEach(([kind, pool]) => pool.forEach((object, i) => { object.visible = i < used[kind]; }));
+  }
+
   const gemShape = new THREE.OctahedronGeometry(1, 1);
   const falling = Array.from({ length: 6 }, (_, i) => {
     const mesh = new THREE.Mesh(gemShape, new THREE.MeshStandardMaterial({ color: [0xc8f6ff, 0xff2f55, 0xc8f6ff, 0x22c46f, 0xc8f6ff, 0x3f6dff][i], flatShading: true, roughness: 0.05, metalness: 0.3, envMapIntensity: 2.4, emissive: 0x334466 }));
@@ -316,12 +411,12 @@ export function createEffects(THREE, { scene, ground }) {
   hole.add(horizon, tilt, lens);
   hole.visible = false;
   scene.add(hole);
-  const abyss = { life: 0, max: 1, x: 0, y: 0 };
+  const abyss = { life: 0, max: 1, x: 0, y: 0, small: false };
 
   function updateHole(step) {
     abyss.life = Math.max(0, abyss.life - step);
     hole.visible = abyss.life > 0;
-    cosmosGlow += ((hole.visible ? 1 : 0) - cosmosGlow) * (1 - Math.exp(-step * (hole.visible ? 2.4 : 5)));
+    cosmosGlow += ((hole.visible && !abyss.small ? 1 : 0) - cosmosGlow) * (1 - Math.exp(-step * (hole.visible ? 2.4 : 5)));
     cosmos.visible = cosmosGlow > 0.01;
     cosmos.material.opacity = cosmosGlow * 0.96;
     if (!hole.visible) return;
@@ -340,7 +435,7 @@ export function createEffects(THREE, { scene, ground }) {
     }
   }
 
-  let titleTexture = null;
+  const titleTextures = new Map();
   const title = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
   title.position.set(0, 165, 80);
   title.renderOrder = 11;
@@ -424,12 +519,12 @@ export function createEffects(THREE, { scene, ground }) {
       duskLife = 2.7;
       ghostLife = GHOST_TIME;
     },
-    openVoid(x, y, time) { Object.assign(abyss, { x, y, life: time, max: time }); },
+    openVoid(x, y, time, small = false) { Object.assign(abyss, { x, y, small, life: time, max: time }); },
     inVoid: () => abyss.life > 0,
     title(text, still) {
-      if (!titleTexture) {
-        titleTexture = canvasTexture(THREE, 1024, 192, (g, w, h) => {
-          g.font = '900 128px system-ui, sans-serif';
+      if (!titleTextures.has(text)) {
+        titleTextures.set(text, canvasTexture(THREE, 1024, 192, (g, w, h) => {
+          g.font = '900 112px system-ui, sans-serif';
           g.textAlign = 'center';
           g.textBaseline = 'middle';
           g.lineJoin = 'round';
@@ -440,10 +535,10 @@ export function createEffects(THREE, { scene, ground }) {
           [[0, '#ffffff'], [0.45, '#ffe27a'], [0.55, '#ffb52e'], [1, '#ff8ae0']].forEach(([stop, tone]) => fill.addColorStop(stop, tone));
           g.fillStyle = fill;
           g.fillText(text, w / 2, h / 2);
-        });
-        title.material.map = titleTexture;
-        title.material.needsUpdate = true;
+        }));
       }
+      title.material.map = titleTextures.get(text);
+      title.material.needsUpdate = true;
       titleLife = TITLE_TIME;
       titleStill = still;
     },
@@ -473,6 +568,23 @@ export function createEffects(THREE, { scene, ground }) {
       for (let i = 0; i < 14; i += 1) glow.emit({ x, y, z: 30, vx: between(-190, 190), vy: between(-40, 230), gravity: 260, drag: 1.5, size: between(5, 12), life: between(0.3, 0.8), color: pick([0xffe26a, 0xffffff, 0xffb52e]) });
       ring(x, y, 72, 0xffe07a, 0.4);
     },
+    weapons: drawWeapons,
+    frost(x, y, angle) {
+      for (let i = 0; i < 12; i += 1) {
+        const turn = angle + between(-0.34, 0.34);
+        const speed = between(330, 640);
+        smoke.emit({ x, y, z: 34, vx: Math.cos(turn) * speed, vy: Math.sin(turn) * speed, drag: 0.8, size: between(9, 16), grow: 70, life: between(0.35, 0.6), alpha: 0.75, color: pick([0xffffff, 0xc4ecff, 0x86d2ff]) });
+      }
+    },
+    laser(x, y, endX, endY, hitX, hitY) {
+      const slot = lasers[nextLaser];
+      nextLaser = (nextLaser + 1) % lasers.length;
+      slot.life = 0.14;
+      slot.group.position.set(x, y, 40);
+      slot.group.rotation.z = Math.atan2(endY - y, endX - x);
+      slot.group.scale.x = Math.hypot(endX - x, endY - y);
+      for (let i = 0; i < 12; i += 1) glow.emit({ x: hitX, y: hitY, z: 34, vx: between(-210, 210), vy: between(-120, 260), gravity: 300, drag: 1.5, size: between(5, 13), life: between(0.2, 0.55), color: pick([0xff5a2a, 0xffc04a, 0xffffff]) });
+    },
     diamond(x, y, time) {
       const slot = falling[nextGem];
       nextGem = (nextGem + 1) % falling.length;
@@ -500,6 +612,7 @@ export function createEffects(THREE, { scene, ground }) {
     },
     shatter(x, y, rotation, material, [width, height]) {
       const spec = DEBRIS[material];
+      const icy = material === 'glass' || material === 'ice';
       const count = Math.min(26, 8 + Math.round((width * height) / 260));
       for (let i = 0; i < count; i += 1) {
         const px = between(-width / 2, width / 2);
@@ -510,11 +623,11 @@ export function createEffects(THREE, { scene, ground }) {
         );
       }
       for (let i = 0; i < 6; i += 1) {
-        const target = material === 'glass' ? glow : smoke;
+        const target = icy ? glow : smoke;
         target.emit({
           x: x + between(-width, width) * 0.35, y: y + between(-height, height) * 0.35, z: 20, vx: between(-50, 50), vy: between(0, 50),
-          size: material === 'glass' ? between(4, 10) : 24, grow: material === 'glass' ? -6 : 34, life: between(0.4, 0.8), alpha: material === 'glass' ? 0.9 : 0.4,
-          color: material === 'glass' ? 0xd6f8ff : material === 'stone' ? 0xc5cbd1 : 0xe0c49a,
+          size: icy ? between(4, 10) : 24, grow: icy ? -6 : 34, life: between(0.4, 0.8), alpha: icy ? 0.9 : 0.4,
+          color: icy ? 0xd6f8ff : material === 'stone' ? 0xc5cbd1 : 0xe0c49a,
         });
       }
     },
@@ -561,6 +674,7 @@ export function createEffects(THREE, { scene, ground }) {
       rings.forEach(item => { item.life = 0; });
       labels.forEach(label => { label.life = 0; });
       bolts.forEach(item => { item.life = 0; });
+      lasers.forEach(item => { item.life = 0; });
       falling.forEach(item => { item.life = 0; });
       flashLife = 0;
       duskLife = 0;
@@ -588,6 +702,11 @@ export function createEffects(THREE, { scene, ground }) {
         item.life -= step;
         item.mesh.visible = item.life > 0;
         item.mesh.material.opacity = Math.max(0, item.life / 0.42);
+      });
+      lasers.forEach(item => {
+        item.life -= step;
+        item.group.visible = item.life > 0;
+        item.group.scale.y = Math.max(0.01, item.life / 0.14);
       });
       falling.forEach(item => {
         item.life -= step;
