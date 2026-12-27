@@ -1,7 +1,7 @@
 import * as THREE from '../minecraft/shared/vendor/three/0.180.0/three.module.js';
-import { createEffects } from './effects3d.js?v=12';
-import { createModels } from './models3d.js?v=12';
-import { THEMES, createThemes, themeIndex } from './themes3d.js?v=12';
+import { createEffects } from './effects3d.js?v=14';
+import { createModels } from './models3d.js?v=14';
+import { THEMES, createThemes, themeIndex } from './themes3d.js?v=14';
 
 export { THEMES, themeIndex };
 
@@ -219,7 +219,8 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
   function prepare() {
     prepared = true;
     colossus = models.bird('treasure', 'classic');
-    const cast = [models.bird('treasure', 'classic').root, models.goldSample()];
+    const boars = [...Object.keys(levels.BOAR_TYPES).map(type => ({ type })), { boss: 'mega' }, { boss: 'mpig' }, { big: true }];
+    const cast = [models.bird('treasure', 'classic').root, models.goldSample(), ...boars.map(boar => models.pig(boar).root)];
     scene.add(colossus.root);
     scene.add(...cast);
     renderer.compile(scene, camera);

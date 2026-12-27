@@ -5,7 +5,7 @@
   const ui = Object.fromEntries(['game', 'overlay', 'sound', 'pause', 'restart', 'shop-open', 'shop-close', 'shop', 'shop-grid',
     'shop-wallet', 'shop-status', 'wallet', 'score', 'levelname', 'birdsleft', 'hint', 'notice', 'fatal',
     'panel-menu', 'panel-levels', 'panel-result', 'panel-paused', 'play', 'open-levels', 'level-grid', 'result-title',
-    'result-stars', 'result-detail', 'result-next', 'result-retry', 'result-levels', 'resume', 'paused-levels', 'levels-back', 'levels-prev', 'levels-next', 'levels-title', 'stage', 'playfield', 'tab-skins', 'tab-birds', 'weapons', 'combo',
+    'result-stars', 'result-detail', 'result-next', 'result-retry', 'result-levels', 'resume', 'paused-levels', 'levels-back', 'levels-prev', 'levels-next', 'levels-title', 'wasteland', 'stage', 'playfield', 'tab-skins', 'tab-birds', 'weapons', 'combo',
   ].map(id => [id, $(id)]));
 
   function fatal(error) {
@@ -30,6 +30,7 @@
     ['Savanna', '#fff4d0', '#e0b450'], ['Moon base', '#f2f4fa', '#a8aec4'], ['Mushroom valley', '#fff0e4', '#f08a78'],
     ['Misty swamp', '#f4f6d0', '#a4b464'], ['Northern lights', '#e0fff4', '#6ad8c0'], ['Neon city', '#ffe6fa', '#d47ae0'],
     ['Cloud kingdom', '#ffffff', '#b4d8ff'], ['Stormy hills', '#eaf0f4', '#94a8b8'], ['Golden kingdom', '#fffbe0', '#ffcc3a'],
+    ['Golden Wasteland', '#fff0a0', '#d08a10'],
   ];
   const LEVELS_PER_CHAPTER = 5;
   const LEVELS_PER_PAGE = 50;
@@ -57,7 +58,16 @@
   const POWER_TITLES = ['', '', 'POWER x2', 'POWER x3', 'MAX POWER'];
   const MAX_POWER = POWER_TITLES.length - 1;
   // Share of its health the Mega Boar loses per hit, and the shortest time between hits.
-  const MEGA = { hit: 1 / 40, guard: 75 };
+  // The M Pig's duel with the treasure bird in the last level. Times in milliseconds.
+  const DUEL = { hearts: 6, calm: 635, angry: 435, speed: 0.4, turn: 0.0005, reach: 38, heal: 0.03 };
+  // With 99,999,999 health a hit has to be worth millions, or nobody could ever win. `hits` is how many divine
+  // hits a boar takes, `grit` is the ordinary damage that would defeat it.
+  const WASTELAND = {
+    boar: { hits: 6, grit: 60 }, boss: { hits: 32, grit: 400 }, divine: { hits: 320, grit: 120 },
+    wave: 5, most: 26, guards: ['king', 'iron', 'crystal', 'dragon', 'robot', 'demon', 'viking', 'samurai', 'knight', 'pharaoh'],
+  };
+  const DUEL_HINT = 'The M PIG fights back! Every hit costs a heart. Hold click to steer and dodge.';
+  const MEGA = { x: 740, hit: 1 / 40, guard: 75 };
   const PILOT_HINT = 'Boars are attacking! He gets stronger with every KO. Hold click to take over. Space: Golden Storm!';
   // `fire` names the scene method, `every` is the time between shots in milliseconds, `burst` is how many he fires in one go.
   const WEAPONS = [
@@ -110,7 +120,7 @@
 
   async function startView(scene) {
     try {
-      const { createView } = await import('./view3d.js?v=12');
+      const { createView } = await import('./view3d.js?v=14');
       view = createView({ canvas: ui.stage, levels: window.AngryLevels, skins: SKINS, reducedMotion: () => reducedMotion.matches, onLost: dropView });
       scene.renderView = (renderer, time, delta) => {
         try {
@@ -172,7 +182,8 @@
       notify(`Progress cannot be saved in this browser (${error.name || 'storage error'}). The game still works.`);
     },
     unlocked(index) {
-      return index === 0 || Boolean(this.data.levels[index - 1]);
+      // The last level is a challenge anyone can try.
+      return index === 0 || index === LEVEL_COUNT - 1 || Boolean(this.data.levels[index - 1]);
     },
     firstOpenLevel() {
       for (let i = 0; i < LEVEL_COUNT; i += 1) if (!this.data.levels[i]) return i;
@@ -664,7 +675,10 @@
       this.ending = false;
       this.settleTime = 0;
       this.calmTime = 0;
-      data.blocks.forEach(block => this.addBlock(block));
+      this.levelHint = data.hint;
+      this.health = data.health || 0;
+      this.army = data.army || 0;
+      data.blocks.forEach(block => this.addBlock(block, data.golden));
       data.pigs.forEach(pig => this.addPig(pig));
       if (view) view.loadLevel(index);
       this.state = 'menu';
@@ -680,14 +694,15 @@
       return store.data.companion ? [store.data.companion, ...birds] : birds.slice();
     }
 
-    addBlock(spec) {
+    addBlock(spec, golden = false) {
       const material = MATERIALS[spec.m];
       const key = blockTexture(this, spec.m, spec.w, spec.h, false);
       const block = this.matter.add.image(spec.x, spec.y, key, undefined, {
         density: material.density, friction: material.friction, restitution: material.restitution, label: 'block',
       });
       block.setDepth(4);
-      Object.assign(block, { kind: 'block', material: spec.m, hp: material.hp, maxHp: material.hp, size: [spec.w, spec.h], cracked: false });
+      Object.assign(block, { kind: 'block', material: spec.m, hp: material.hp, maxHp: material.hp, size: [spec.w, spec.h], golden, cracked: false });
+      if (golden) block.setTint(0xffd24a);
       this.items.push(block);
       this.blocks.push(block);
     }
@@ -701,6 +716,15 @@
       pig.setDepth(5);
       const hp = spec.boss ? BOSSES[spec.boss].hp : spec.big ? PIG.bigHp : kind.hp || PIG.hp;
       Object.assign(pig, { kind: 'pig', type: spec.type, shield: Boolean(kind.shield), safe: 0, hp, maxHp: hp, big: spec.big, boss: spec.boss, radius: spec.r, fallFrom: spec.y, cracked: false });
+      if (this.health) {
+        const strength = spec.divine ? WASTELAND.divine : spec.boss ? WASTELAND.boss : WASTELAND.boar;
+        Object.assign(pig, { mighty: true, hp: this.health, maxHp: this.health, ...strength });
+      }
+      if (spec.divine) {
+        Object.assign(pig, { divine: true, tough: true, home: { x: spec.x, y: spec.y }, hover: spec.hover, clock: 0 });
+        pig.setFixedRotation();
+        if (spec.hover) pig.setIgnoreGravity(true);
+      }
       this.items.push(pig);
       this.pigs.push(pig);
     }
@@ -710,6 +734,7 @@
       this.queueIcons = [];
       const type = this.queue.shift();
       if (!type) return;
+      this.godShot = false;
       const skin = store.data.skin;
       const radius = BIRDS[type].radius;
       this.aimBird = this.add.image(SLING.x, SLING.y, birdTexture(this, type, skin, radius)).setDepth(6);
@@ -949,12 +974,14 @@
 
     // From here the treasure bird acts on his own until his powers are used.
     beginPilot(bird) {
+      this.godShot = true;
       bird.pilot = true;
       bird.setScale(PILOT.scale);
       bird.setSensor(true);
       bird.setIgnoreGravity(true);
-      this.pilot = { bird, target: null, manual: false, cooldown: 0, age: 0, lock: 0, wait: PILOT.travel, power: 1, ready: WEAPONS.map(() => 0), rush: { left: RUSH.total, wait: RUSH.first, mega: false }, turns: 0, shotsLeft: 0, prey: null, spot: null, last: -1, used: WEAPONS.map(() => 0) };
-      controller.showHint(PILOT_HINT);
+      this.pilot = { bird, target: null, manual: false, cooldown: 0, age: 0, lock: 0, wait: PILOT.travel, power: 1, ready: WEAPONS.map(() => 0), rush: { left: this.health ? this.army : RUSH.total, wait: RUSH.first, mega: this.health > 0 }, start: this.knockouts, hearts: this.rival() ? DUEL.hearts : 0, menace: 1200, turns: 0, shotsLeft: 0, prey: null, spot: null, last: -1, used: WEAPONS.map(() => 0) };
+      controller.showHint(this.pilot.hearts ? DUEL_HINT : PILOT_HINT);
+      if (this.pilot.hearts) controller.showCombo(this.knockouts, this.pilot.hearts);
       controller.showWeapons(true);
     }
 
@@ -988,6 +1015,7 @@
         if (pilot.cooldown <= 0) this.shoot();
       }
       const beaten = this.stepRush(delta);
+      this.duel(delta);
       const finished = beaten && !(pilot.manual ? this.items : this.pigs).length;
       if (finished || pilot.age > PILOT.maxTime) this.useAbility(bird);
     }
@@ -1011,24 +1039,34 @@
       const { rush } = this.pilot;
       rush.wait -= delta;
       if (rush.left > 0) {
-        if (rush.wait <= 0 && this.pigs.length < RUSH.most) {
+        if (rush.wait <= 0 && this.pigs.length < (this.health ? WASTELAND.most : RUSH.most)) {
           rush.left -= 1;
           rush.wait = RUSH.every;
+          if (this.health) {
+            this.dropSoldier();
+            return false;
+          }
           const big = Math.random() < 0.15;
-          // Golden boars would pay coins and balloon boars take too long to come down.
-          const kinds = Object.keys(BOAR_TYPES).filter(id => !BOAR_TYPES[id].coins && !BOAR_TYPES[id].floats);
-          const type = big || Math.random() < 0.45 ? undefined : kinds[Math.floor(Math.random() * kinds.length)];
+          const type = big || Math.random() < 0.45 ? undefined : this.attackerType();
           this.dropBoar({ x: 400 + Math.random() * 520, y: -40, r: big ? PIG.bigRadius : PIG.radius, big, type });
         }
         return false;
       }
       if (!rush.mega && this.pigs.length < 3) {
         rush.mega = true;
-        this.dropBoar({ x: 740, y: -150, r: BOSSES.mega.radius, big: false, boss: 'mega' }).tough = true;
+        const mega = this.dropBoar({ x: MEGA.x, y: -150, r: BOSSES.mega.radius, big: false, boss: 'mega' });
+        mega.tough = true;
+        mega.setFixedRotation();
         this.announce('MEGA BOAR!');
         audio.play('void');
       }
       return rush.mega && !this.pigs.some(standing);
+    }
+
+    // Golden boars would pay coins and balloon boars take too long to come down.
+    attackerType() {
+      const kinds = Object.keys(BOAR_TYPES).filter(id => !BOAR_TYPES[id].coins && !BOAR_TYPES[id].floats);
+      return kinds[Math.floor(Math.random() * kinds.length)];
     }
 
     dropBoar(spec) {
@@ -1041,14 +1079,14 @@
 
     knockout(item) {
       this.knockouts += 1;
-      controller.showCombo(this.knockouts);
+      controller.showCombo(this.knockouts, this.pilot ? this.pilot.hearts : 0);
       if (item.boss === 'mega') {
         this.announce('OBLITERATED!');
         if (view) view.treasure(item.x, item.y);
         this.blastAt(item.x, item.y, FIRE_BLAST);
       }
       const { pilot } = this;
-      if (!pilot || pilot.power === MAX_POWER || this.knockouts < pilot.power * RUSH.perLevel) return;
+      if (!pilot || pilot.power === MAX_POWER || this.knockouts - pilot.start < pilot.power * RUSH.perLevel) return;
       pilot.power += 1;
       pilot.bird.setScale(PILOT.scale + (pilot.power - 1) * PILOT.growth);
       this.announce(POWER_TITLES[pilot.power]);
@@ -1084,7 +1122,7 @@
         pilot.prey = swoop ? target : null;
         pilot.wait = swoop ? PILOT.swoop : PILOT.travel / pilot.power;
         if (!swoop) {
-          if (pilot.lock <= 0) controller.markWeapon(this.chooseWeapon(targets));
+          if (pilot.lock <= 0) this.weapon = this.chooseWeapon(targets);
           pilot.used[this.weapon] += 1;
           pilot.last = this.weapon;
           pilot.shotsLeft = WEAPONS[this.weapon].burst;
@@ -1092,7 +1130,13 @@
           pilot.spot = { x: clamp(target.x + side * (170 + Math.random() * 130), 90, WORLD.width - 90), y: 110 + Math.random() * 150 };
         }
       }
-      if (pilot.prey && standing(pilot.prey)) return pilot.prey;
+      const { prey } = pilot;
+      if (prey && standing(prey)) {
+        if (!prey.tough) return prey;
+        // The Mega Boar is big enough to hide him, so he rams its side instead of its middle.
+        const away = Math.atan2(bird.y - prey.y, bird.x - prey.x);
+        return { x: prey.x + Math.cos(away) * prey.radius, y: prey.y + Math.sin(away) * prey.radius };
+      }
       return pilot.spot && { x: pilot.spot.x, y: pilot.spot.y + Math.sin(pilot.age * 0.006) * 16 };
     }
 
@@ -1164,8 +1208,8 @@
         const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - aim), Math.cos(Math.atan2(dy, dx) - aim));
         if (item !== target && (Math.hypot(dx, dy) > ICE.reach || Math.abs(off) > ICE.spread)) return;
         item.frozen = true;
-        this.M.Body.setVelocity(item.body, { x: 0, y: 0 });
-        if (!view) item.setTint(0x9fe0ff);
+        if (!item.tough) this.M.Body.setVelocity(item.body, { x: 0, y: 0 });
+        if (!view && !item.tough) item.setTint(0x9fe0ff);
         this.storm.push({ wait: ICE.shatterAfter, run: () => {
           if (!standing(item)) return;
           this.defeat(item);
@@ -1222,7 +1266,9 @@
       this.shots.forEach(shot => {
         shot.age += delta;
         const done = shot.age >= shot.life;
-        if (shot.kind === 'fire') {
+        if (shot.kind === 'bolt') {
+          this.stepBolt(shot, delta);
+        } else if (shot.kind === 'fire') {
           if (!standing(shot.target)) [shot.target] = this.targetsFor(shot);
           if (!shot.target) shot.age = shot.life;
           else {
@@ -1275,7 +1321,7 @@
           }
           return;
         }
-        const [outer, inner, size] = { fire: [0xff6a1f, 0xffe27a, 13], meteor: [0xff5a1f, 0x5a3a30, 26], hole: [0xffc04a, 0x05030f, 44] }[kind];
+        const [outer, inner, size] = { fire: [0xff6a1f, 0xffe27a, 13], meteor: [0xff5a1f, 0x5a3a30, 26], bolt: [0xff2f6a, 0xffd0ff, 12], hole: [0xffc04a, 0x05030f, 44] }[kind];
         g.fillStyle(outer, 0.8);
         g.fillCircle(x, y, size);
         g.fillStyle(inner, 1);
@@ -1315,7 +1361,7 @@
     // A giant treasure bird then flies through everything on Judgement Day: a beam of light sweeps everything away, and the Big Bang remakes the world.
     // The steps run from advance(), so pausing the game holds the storm too.
     goldenStorm(bird) {
-      this.pigs.forEach(pig => { pig.tough = false; });
+      this.pigs.forEach(pig => { pig.tough = Boolean(pig.divine); });
       const blocks = this.nearestFirst(this.blocks, bird);
       const after = (wait, run) => this.storm.push({ wait, run });
       const alive = item => item.active && !item.dead;
@@ -1506,11 +1552,13 @@
         const falloff = 1 - Math.min(1, distance / (blast.radius + 20));
         const length = distance || 1;
         const body = item.body;
-        this.M.Sleeping.set(body, false);
-        this.M.Body.setVelocity(body, {
-          x: body.velocity.x + ((item.x - x) / length) * blast.push * falloff,
-          y: body.velocity.y + ((item.y - y) / length) * blast.push * falloff - 2 * falloff,
-        });
+        if (!item.tough) {
+          this.M.Sleeping.set(body, false);
+          this.M.Body.setVelocity(body, {
+            x: body.velocity.x + ((item.x - x) / length) * blast.push * falloff,
+            y: body.velocity.y + ((item.y - y) / length) * blast.push * falloff - 2 * falloff,
+          });
+        }
         this.hurt(item, blast.damage * falloff);
       });
     }
@@ -1599,9 +1647,10 @@
 
     // Ends an item whatever its health or bubble. Only the Mega Boar can take several of these.
     defeat(item) {
-      if (item.tough) {
+      if (item.mighty || item.tough) {
         if (item.safe > 0) return;
-        this.hurt(item, item.maxHp * MEGA.hit);
+        // A fatal fall or a crushing log costs a mighty boar half its health.
+        this.hurt(item, item.mighty ? item.grit / 2 : item.maxHp * MEGA.hit);
         item.safe = MEGA.guard;
         return;
       }
@@ -1619,7 +1668,17 @@
     tickBoars(delta) {
       this.pigs.forEach(pig => {
         if (pig.safe > 0) pig.safe -= delta;
-        if (pig.rush) pig.fallFrom = pig.y;
+        if (pig.rush || pig.tough) pig.fallFrom = pig.y;
+        // Nothing pushes the Mega Boar away: he always walks back to his place.
+        if (pig.hover) {
+          pig.clock += delta;
+          this.M.Sleeping.set(pig.body, false);
+          this.M.Body.setVelocity(pig.body, {
+            x: (pig.home.x + Math.sin(pig.clock * 0.0009) * 75 - pig.x) * 0.1, y: (pig.home.y + Math.sin(pig.clock * 0.0021) * 14 - pig.y) * 0.1,
+          });
+        } else if (pig.tough) {
+          this.M.Body.setVelocity(pig.body, { x: ((pig.home || MEGA).x - pig.x) * 0.08, y: pig.body.velocity.y });
+        }
         const kind = BOAR_TYPES[pig.type];
         if (!kind) return;
         if (kind.floats && pig.hp > pig.maxHp * 0.7) {
@@ -1629,6 +1688,74 @@
         }
         if (kind.restitution) pig.fallFrom = pig.y;
       });
+    }
+
+    // Whoever fights the treasure bird: the M Pig, and once he has fallen the Mega Boar.
+    rival() {
+      const divine = this.pigs.filter(pig => pig.divine && standing(pig));
+      return divine.find(pig => pig.boss === 'mpig') || divine[0];
+    }
+
+    // After every shot the M Pig recovers a little and calls the next wave of his army.
+    mPigTurn() {
+      const rival = this.rival();
+      if (!rival) return;
+      rival.hp = Math.min(rival.maxHp, rival.hp + rival.maxHp * DUEL.heal);
+      this.sparkleAt(rival.x, rival.y, 0xff2f6a);
+      for (let i = 0; i < WASTELAND.wave && this.army > 0 && this.pigs.length < WASTELAND.most; i += 1) this.dropSoldier(-40 - i * 70);
+    }
+
+    // Every tenth soldier of the army is one of the bosses.
+    dropSoldier(y = -40) {
+      const { guards } = WASTELAND;
+      const boss = this.army % 10 === 0 ? guards[(guards.length - this.army / 10) % guards.length] : undefined;
+      this.army -= 1;
+      const r = boss ? BOSSES[boss].radius : PIG.radius;
+      return this.dropBoar({ x: 430 + Math.random() * 470, y: y - r, r, big: false, boss, type: boss || Math.random() < 0.4 ? undefined : this.attackerType() });
+    }
+
+    // His bolts bend towards the treasure bird, slowly enough to dodge.
+    duel(delta) {
+      const { pilot } = this;
+      const rival = this.rival();
+      if (!rival) return;
+      pilot.menace -= delta;
+      if (pilot.menace > 0) return;
+      const angry = rival.hp < rival.maxHp / 2;
+      pilot.menace = angry ? DUEL.angry : DUEL.calm;
+      const aim = Math.atan2(pilot.bird.y - rival.y, pilot.bird.x - rival.x);
+      (angry ? [-0.3, 0.3] : [0]).forEach(spread => {
+        this.shots.push({ kind: 'bolt', x: rival.x, y: rival.y, vx: Math.cos(aim + spread) * DUEL.speed, vy: Math.sin(aim + spread) * DUEL.speed, age: 0, life: 2600 });
+      });
+      audio.play('laser');
+    }
+
+    stepBolt(shot, delta) {
+      const { pilot } = this;
+      if (!pilot) {
+        shot.age = shot.life;
+        return;
+      }
+      const { bird } = pilot;
+      const distance = Phaser.Math.Distance.Between(shot.x, shot.y, bird.x, bird.y) || 1;
+      const bend = Math.min(1, DUEL.turn * delta);
+      shot.vx += (((bird.x - shot.x) / distance) * DUEL.speed - shot.vx) * bend;
+      shot.vy += (((bird.y - shot.y) / distance) * DUEL.speed - shot.vy) * bend;
+      shot.x += shot.vx * delta;
+      shot.y += shot.vy * delta;
+      if (distance > DUEL.reach) return;
+      shot.age = shot.life;
+      pilot.hearts -= 1;
+      controller.showCombo(this.knockouts, pilot.hearts);
+      this.sparkleAt(bird.x, bird.y, 0xff2f6a);
+      audio.play('zap');
+      if (pilot.hearts > 0) return;
+      this.endPilot();
+      bird.used = true;
+      // His weapons vanish with him.
+      this.shots = [];
+      this.announce('M BIRD IS DOWN!');
+      this.retireBird(bird);
     }
 
     // Doctors treat the other boars between shots, but not bosses.
@@ -1651,6 +1778,12 @@
         this.sparkleAt(item.x, item.y, 0x9ae8ff);
         audio.play('ability');
         return;
+      }
+      if (item.mighty) {
+        // Against divine powers every hit counts the same, however big the explosion.
+        const share = this.godShot ? Math.min(amount / item.grit, 1 / item.hits) : amount / item.grit;
+        amount = item.maxHp * share;
+        if (this.godShot) item.safe = MEGA.guard;
       }
       item.hp -= amount;
       this.dirty.add(item);
@@ -1676,6 +1809,7 @@
         this.pigs = this.pigs.filter(pig => pig !== item);
         this.addScore(item.boss ? 30000 : item.big ? 10000 : 5000, x, y);
         if (this.pilot || this.blessed) this.knockout(item);
+        if (item.boss === 'mpig') this.announce('M PIG DEFEATED!');
         if (!view) this.puff(x, y, 0xc79a6c);
         audio.play('pig');
         const kind = BOAR_TYPES[item.type] || {};
@@ -1767,11 +1901,12 @@
         }
         if (this.state === 'settling' && !this.ending && !this.storm.length) {
           this.settleTime += delta;
-          const calm = this.items.every(item => item.body.speed < 0.2 && Math.abs(item.body.angularSpeed) < 0.02);
+          const calm = this.items.every(item => item.tough || (item.body.speed < 0.2 && Math.abs(item.body.angularSpeed) < 0.02));
           this.calmTime = calm ? this.calmTime + delta : 0;
           if (this.calmTime > 700 || this.settleTime > 5000) {
             if (this.queue.length) {
               this.healBoars();
+              this.mPigTurn();
               this.showNextBird();
             }
             else this.finish(false);
@@ -1838,10 +1973,11 @@
       this.scene.loadLevel(index);
       this.showPanel(null);
       const debut = Object.values(BOAR_TYPES).find(kind => kind.from === index + 1);
-      this.showHint(debut ? `New: ${debut.name}! Watch out, ${debut.about}.` : DEFAULT_HINT);
+      this.showHint(this.scene.levelHint ? this.scene.levelHint : debut ? `New: ${debut.name}! Watch out, ${debut.about}.` : DEFAULT_HINT);
       ui.pause.disabled = false;
       ui.pause.setAttribute('aria-pressed', 'false');
       this.scene.begin();
+      if (index === LEVEL_COUNT - 1) this.scene.announce('GOLDEN WASTELAND');
       ui.game.focus({ preventScroll: true });
     },
     buildWeapons() {
@@ -1862,9 +1998,9 @@
         return button;
       });
     },
-    showCombo(count) {
-      ui.combo.hidden = !count;
-      ui.combo.textContent = `${count} KO`;
+    showCombo(count, hearts = 0) {
+      ui.combo.hidden = !count && !hearts;
+      ui.combo.textContent = `${count} KO${hearts ? `\n${'\u2764\uFE0F'.repeat(hearts)}` : ''}`;
       // Restarts the pop animation.
       if (ui.combo.getAnimations) ui.combo.getAnimations().forEach(animation => { animation.currentTime = 0; animation.play(); });
     },
@@ -1911,7 +2047,7 @@
         store.save();
         this.updateWallet();
       }
-      ui['result-title'].textContent = result.win ? 'Level cleared!' : 'The boars survived';
+      ui['result-title'].textContent = result.win && result.level === LEVEL_COUNT - 1 ? 'You conquered the Golden Wasteland!' : result.win ? 'Level cleared!' : 'The boars survived';
       ui['result-stars'].textContent = '';
       for (let i = 0; result.win && i < 3; i += 1) {
         const star = document.createElement('span');
@@ -1937,10 +2073,13 @@
       ui['levels-title'].textContent = `Levels ${first + 1}\u2013${last}`;
       ui['levels-prev'].disabled = this.levelPage === 0;
       ui['levels-next'].disabled = this.levelPage === pages - 1;
+      ui.wasteland.hidden = this.levelPage === pages - 1;
       ui['level-grid'].textContent = '';
       this.nextLevelButton = null;
       for (let i = first; i < last; i += 1) {
-        const [chapter, light, dark] = CHAPTERS[Math.floor(i / LEVELS_PER_CHAPTER) % CHAPTERS.length];
+        // The last entry belongs to the last level only.
+        const [chapter, light, dark] = i === LEVEL_COUNT - 1 ? CHAPTERS[CHAPTERS.length - 1] : CHAPTERS[Math.floor(i / LEVELS_PER_CHAPTER) % (CHAPTERS.length - 1)];
+        const finale = i === LEVEL_COUNT - 1;
         if (i % LEVELS_PER_CHAPTER === 0) {
           const heading = document.createElement('h3');
           heading.className = 'chapter';
@@ -1951,12 +2090,12 @@
         const entry = store.data.levels[i];
         const boss = (i + 1) % LEVELS_PER_BOSS === 0;
         button.type = 'button';
-        button.className = boss ? 'level-btn boss' : 'level-btn';
+        button.className = finale ? 'level-btn boss finale' : boss ? 'level-btn boss' : 'level-btn';
         button.setAttribute('style', `background-image: linear-gradient(${light}, ${dark})`);
         button.disabled = !store.unlocked(i);
-        button.setAttribute('aria-label', `Level ${i + 1}${boss ? ', boss' : ''}${button.disabled ? ', locked' : `, ${entry ? entry.stars : 0} stars`}`);
+        button.setAttribute('aria-label', `Level ${i + 1}${finale ? ', Golden Wasteland' : ''}${boss ? ', boss' : ''}${button.disabled ? ', locked' : `, ${entry ? entry.stars : 0} stars`}`);
         const number = document.createElement('b');
-        number.textContent = boss ? `\u{1F451} ${i + 1}` : String(i + 1);
+        number.textContent = finale ? `\u{1F451} ${i + 1} \u00B7 GOLDEN WASTELAND` : boss ? `\u{1F451} ${i + 1}` : String(i + 1);
         const stars = document.createElement('span');
         stars.setAttribute('aria-hidden', 'true');
         stars.textContent = button.disabled ? '\u{1F512}' : '\u2605'.repeat(entry ? entry.stars : 0) + '\u2606'.repeat(3 - (entry ? entry.stars : 0));
@@ -2143,6 +2282,7 @@
     controller.buildWeapons();
     ui.play.addEventListener('click', () => controller.start(controller.level));
     ui['open-levels'].addEventListener('click', () => controller.openLevels());
+    ui.wasteland.addEventListener('click', () => controller.start(LEVEL_COUNT - 1));
     ui['levels-prev'].addEventListener('click', () => controller.turnLevelPage(-1));
     ui['levels-next'].addEventListener('click', () => controller.turnLevelPage(1));
     ui['levels-back'].addEventListener('click', () => controller.showPanel('menu'));
@@ -2197,7 +2337,8 @@
 
   store.load();
   wire();
-  controller.level = store.firstOpenLevel();
+  const asked = Number(new URLSearchParams(location.search).get('level')) - 1;
+  controller.level = Number.isInteger(asked) && asked >= 0 && asked < LEVEL_COUNT && store.unlocked(asked) ? asked : store.firstOpenLevel();
   ui.pause.disabled = true;
   ui['shop-open'].disabled = true;
   controller.showPanel('menu');

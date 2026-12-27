@@ -1,5 +1,5 @@
-import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=12';
-import { createTreasure } from './treasure3d.js?v=12';
+import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=14';
+import { createTreasure } from './treasure3d.js?v=14';
 
 const DEPTH = 40;
 const TEXTURE_SPAN = 128;
@@ -495,7 +495,7 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
   const blend = (from, to, share) => new THREE.Color(from).lerp(new THREE.Color(to), share).getHex();
   const bubbleSkin = new THREE.MeshPhysicalMaterial({ color: 0xb4f0ff, transparent: true, opacity: 0.3, roughness: 0.02, clearcoat: 1, iridescence: 1, envMapIntensity: 2.2, depthWrite: false });
 
-  function pig({ big, boss, type }) {
+  function pig({ big, boss, type, mighty }) {
     const kind = BOAR_TYPES[type];
     const radius = boss ? BOSSES[boss].radius : big ? PIG.bigRadius : PIG.radius;
     const root = new THREE.Group();
@@ -505,7 +505,7 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     pose.rotation.y = -0.3;
     root.add(spin);
     spin.add(pose);
-    const healthy = kind && kind.solid ? gold : toy;
+    const healthy = (kind || BOSSES[boss] || {}).solid ? gold : toy;
     const hide = boss && (HIDE[boss] || BOSSES[boss].hide);
     const coat = boss ? BOSSES[boss].coat || [hide, blend(hide, 0xffffff, 0.5)] : kind && kind.coat;
     const body = mesh(cached(`pig-${boss || type || 'plain'}`, () => (coat ? pigBody(coat[0], coat[1], blend(coat[0], coat[1], 0.4)) : pigBody())), healthy);
@@ -530,7 +530,9 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     if (boss) {
       armour = mesh(cached(`armour-${boss}`, () => merge(THREE, ARMOUR[boss] ? ARMOUR[boss]() : costume(BOSSES[boss].parts))), { gold, jewel, matte, toy }[FINISH[boss] || BOSSES[boss].finish]);
       pose.add(armour);
-      bar = healthBar(radius);
+    }
+    if (boss || mighty) {
+      bar = healthBar(radius, mighty);
       root.add(bar.root);
     }
     if (big) {
@@ -575,11 +577,11 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
         pupils.position.x += (lookX * 0.09 - pupils.position.x) * Math.min(1, step * 8);
         pupils.position.y += (lookY * 0.09 - pupils.position.y) * Math.min(1, step * 8);
         const hurt = damageStage(object.hp, object.maxHp) > 0;
-        body.material = object.frozen ? frozenSkin : hurt && !boss ? sore : healthy;
+        body.material = object.frozen && !object.tough ? frozenSkin : hurt && !boss ? sore : healthy;
         if (boss) {
-          armour.visible = object.hp > object.maxHp / 2;
-          bar.set(object.hp / object.maxHp);
+          armour.visible = Boolean(BOSSES[boss].keeps) || object.hp > object.maxHp / 2;
         }
+        if (bar) bar.set(object.hp / object.maxHp, object.maxHp);
         worry.visible = hurt;
         if (balloons) {
           balloons.visible = !hurt;
@@ -595,10 +597,29 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     };
   }
 
-  function healthBar(radius) {
+  // Remaining health as a number, in 50 steps so the pictures can be shared by all boars.
+  function healthLabel(step, maxHp) {
+    return cached(`hp-${maxHp}-${step}`, () => new THREE.MeshBasicMaterial({
+      transparent: true, toneMapped: false, fog: false, depthTest: false,
+      map: canvasTexture(THREE, 320, 64, (g, w, h) => {
+        g.font = '900 46px system-ui, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.lineJoin = 'round';
+        g.lineWidth = 12;
+        g.strokeStyle = '#2a0f10';
+        const text = Math.floor((maxHp * step) / 50).toLocaleString('en-GB');
+        g.strokeText(text, w / 2, h / 2);
+        g.fillStyle = step > 25 ? '#ffe9a0' : step > 10 ? '#ffb04a' : '#ff6a5a';
+        g.fillText(text, w / 2, h / 2);
+      }),
+    }));
+  }
+
+  function healthBar(radius, numbered) {
     const root = new THREE.Group();
     root.position.set(0, radius * 1.95, 30);
-    root.scale.setScalar(Math.max(1, radius / 50));
+    root.scale.setScalar(radius < 30 ? 0.74 : Math.max(1, radius / 50));
     const flat = color => new THREE.MeshBasicMaterial({ color, toneMapped: false, fog: false, depthTest: false });
     const plane = cached('bar', () => new THREE.PlaneGeometry(1, 1));
     const layer = (material, width, height, order) => {
@@ -610,9 +631,18 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     };
     layer(cached('bar-back', () => flat(0x1b1c26)), 84, 11, 7);
     const fill = layer(cached('bar-fill', () => flat(0xff4d3d)), 80, 7, 8);
+    let label = null;
     return {
       root,
-      set(share) {
+      set(share, maxHp) {
+        if (numbered) {
+          const material = healthLabel(Math.max(1, Math.ceil(share * 50)), maxHp);
+          if (!label) {
+            label = layer(material, 84, 17, 9);
+            label.position.y = 14;
+          }
+          label.material = material;
+        }
         const width = Math.max(0.01, 80 * share);
         fill.scale.x = width;
         fill.position.x = (width - 80) / 2;

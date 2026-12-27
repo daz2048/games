@@ -41,6 +41,22 @@
       ]),
       ['ring', [0, -0.46, 1.34], [0.18, 0.8, 0.18], 0xffd34d, [1.57, 0, 0]],
     ] },
+    // The treasure bird's rival, only in the last level.
+    mpig: { name: 'M Pig', radius: 46, hp: 3000, finish: 'gold', solid: 'gold', keeps: true, coat: [0xffb822, 0x5a1f86], parts: [
+      ...[1, -1].flatMap(side => Array.from({ length: 8 }, (_, i) => {
+        const lean = 0.35 + i * 0.2;
+        const length = 1.7 - Math.abs(i - 2) * 0.12;
+        const reach = length / 2 + 0.62;
+        return ['ball', [side * Math.sin(lean) * reach, Math.cos(lean) * reach, -0.4], [0.13, length / 2, 0.06], [0x9a2fe0, 0xff2f6a, 0x3a1060][i % 3], [0, 0, -side * lean]];
+      })),
+      ['tube', [0, 0.92, 0], [0.62, 0.26, 0.62], 0xffd34d], ['ball', [0, 1.1, 0], [0.42, 0.26, 0.42], 0x3a1060], ['ring', [0, 1.92, 0], [0.62, 1.2, 0.62], 0xff2f6a],
+      ...Array.from({ length: 8 }, (_, i) => (i / 8) * Math.PI * 2).flatMap((a, i) => [
+        ['cone', [Math.cos(a) * 0.57, 1.24, Math.sin(a) * 0.57], [0.15, i % 2 ? 0.4 : 0.6, 0.1], 0xffd34d], ['gem', [Math.cos(a) * 0.65, 0.93, Math.sin(a) * 0.65], [0.08, 0.1, 0.08], i % 2 ? 0xff2f55 : 0xc86aff],
+      ]),
+      ...[1, -1].flatMap(side => [['box', [side * 0.38, 0.3, 0.98], [0.56, 0.4, 0.14], 0x0c0814], ['box', [side * 0.36, 0.36, 1.06], [0.24, 0.06, 0.03], 0xff2f55, [0, 0, 0.4]]]), ['box', [0, 0.36, 1.02], [0.3, 0.08, 0.1], 0xffe08a],
+      ['ring', [0, -0.46, 0], [0.97, 1, 0.97], 0xffe08a], ['tube', [0, -0.72, 0.88], [0.34, 0.08, 0.34], 0xffe08a, [1.1, 0, 0]],
+      ...[1, -1].flatMap(side => [['box', [side * 0.17, -0.68, 0.97], [0.07, 0.32, 0.06], 0x3a1060, [0.45, 0, 0]], ['box', [side * 0.075, -0.65, 0.98], [0.06, 0.25, 0.06], 0x3a1060, [0.45, 0, side * -0.55]]]),
+    ] },
   };
 
   class Builder {
@@ -197,7 +213,7 @@
   ];
 
   // Seeds replaced after a layout proved unstable or too hard in simulated play.
-  const RESEEDED = { 25: 2, 28: 1, 44: 1, 51: 1, 62: 1, 71: 1, 82: 2, 87: 1, 90: 1, 91: 1, 92: 1, 101: 1, 117: 1, 122: 1, 125: 5, 146: 1, 169: 1, 173: 1, 175: 4, 187: 2, 189: 1, 196: 1, 199: 1, 200: 2, 221: 2, 222: 1, 225: 4, 238: 1, 244: 2, 250: 2, 264: 1, 267: 1, 275: 1, 278: 1, 281: 1, 285: 2, 286: 1, 292: 1, 300: 1, 304: 1, 317: 1, 332: 2, 337: 1, 340: 1, 346: 1, 347: 1, 375: 1, 383: 1, 385: 2, 388: 1, 398: 1, 421: 1, 427: 2, 431: 1, 434: 2, 472: 1, 474: 2, 475: 3, 478: 1, 479: 1, 488: 1, 489: 2, 493: 1, 498: 3, 500: 2, 502: 1, 521: 1, 523: 1, 525: 2, 528: 1, 531: 1, 535: 2, 546: 1, 547: 1, 550: 9, 571: 1, 581: 1, 587: 2, 588: 1, 592: 1, 594: 1, 596: 1, 600: 2, 606: 1, 612: 1, 628: 1, 643: 1, 647: 2, 648: 1, 650: 1, 675: 2, 682: 1, 688: 1, 692: 2, 696: 1, 700: 5, 706: 1, 722: 1, 725: 2, 726: 1, 744: 1, 748: 1, 750: 1, 757: 1, 771: 1, 777: 1, 788: 1, 799: 1, 800: 2, 823: 1, 825: 2, 827: 1, 835: 1, 840: 2, 844: 1, 850: 3, 859: 1, 884: 1, 887: 1, 888: 1, 900: 2, 913: 1, 923: 1, 925: 4, 928: 1, 936: 1, 940: 1, 942: 1, 944: 1, 947: 1, 948: 1, 950: 3, 970: 1, 975: 2, 984: 2, 993: 1, 995: 1, 997: 1, 1000: 4 };
+  const RESEEDED = { 25: 2, 28: 1, 44: 1, 51: 1, 62: 1, 71: 1, 82: 2, 87: 1, 90: 1, 91: 1, 92: 1, 101: 1, 117: 1, 122: 1, 125: 5, 146: 1, 169: 1, 173: 1, 175: 4, 187: 2, 189: 1, 196: 1, 199: 1, 200: 2, 221: 2, 222: 1, 225: 4, 238: 1, 244: 2, 250: 2, 264: 1, 267: 1, 275: 1, 278: 1, 281: 1, 285: 2, 286: 1, 292: 1, 300: 1, 304: 1, 317: 1, 332: 2, 337: 1, 340: 1, 346: 1, 347: 1, 375: 1, 383: 1, 385: 2, 388: 1, 398: 1, 421: 1, 427: 2, 431: 1, 434: 2, 472: 1, 474: 2, 475: 3, 478: 1, 479: 1, 488: 1, 489: 2, 493: 1, 498: 3, 500: 2, 502: 1, 521: 1, 523: 1, 525: 2, 528: 1, 531: 1, 535: 2, 546: 1, 547: 1, 550: 9, 571: 1, 581: 1, 587: 2, 588: 1, 592: 1, 594: 1, 596: 1, 600: 2, 606: 1, 612: 1, 628: 1, 643: 1, 647: 2, 648: 1, 650: 1, 675: 2, 682: 1, 688: 1, 692: 2, 696: 1, 700: 5, 706: 1, 722: 1, 725: 2, 726: 1, 744: 1, 748: 1, 750: 1, 757: 1, 771: 1, 777: 1, 788: 1, 799: 1, 800: 2, 823: 1, 825: 2, 827: 1, 835: 1, 840: 2, 844: 1, 850: 3, 859: 1, 884: 1, 887: 1, 888: 1, 900: 2, 913: 1, 923: 1, 925: 4, 928: 1, 936: 1, 940: 1, 942: 1, 944: 1, 947: 1, 948: 1, 950: 3, 970: 1, 975: 2, 984: 2, 993: 1, 995: 1, 997: 1 };
 
   // The same for which boars are special, used where the buildings must stay as they are.
   const BOAR_SEEDS = { 13: 2, 50: 1, 114: 7, 117: 4 };
@@ -433,6 +449,30 @@
   }
 
   const LEVEL_COUNT = 1000;
+
+  // Level 1000: every kind of boar, Titan, the Boar King, the Mega Boar and the hovering M Pig, among golden blocks.
+  // `health` is what every boar there has, `army` is how many more the M Pig can call.
+  function goldWasteland() {
+    const builder = new Builder();
+    const kinds = Object.keys(BOAR_TYPES);
+    [0, 1].forEach(storey => {
+      [412, 492, 572, 652, 725].forEach((x, i) => builder.post(i % 2 ? 'stone' : 'wood', x, 60));
+      [452, 532, 612, 688].forEach((x, i) => {
+        builder.pig(x);
+        builder.pigs[builder.pigs.length - 1].type = kinds[storey * 4 + i];
+      });
+      builder.beam('stone', 484, 168).beam('stone', 652, 166);
+    });
+    builder.cube('stone', 424).cube('stone', 568).cube('stone', 712).pig(424).pig(568).pig(712)
+      .boss('titan', 496).boss('king', 642).boss('mega', 850).boss('mpig', 600);
+    builder.pigs.filter(pig => ['mega', 'mpig'].includes(pig.boss)).forEach(pig => { pig.divine = true; });
+    Object.assign(builder.pigs[builder.pigs.length - 1], { y: 138, hover: true });
+    return {
+      index: LEVEL_COUNT - 1, name: 'Golden Wasteland', golden: true, health: 99999999, army: 100, blocks: builder.blocks, pigs: builder.pigs,
+      hint: 'GOLDEN WASTELAND: every boar has 99,999,999 HP and 100 more are coming. Press M, you will need him!',
+      birds: ['black', 'black', 'yellow', 'black', 'blue', 'black', 'red', 'black', 'yellow', 'black'],
+    };
+  }
   const BOSS_EVERY = 50;
   const isMidBoss = index => (index + 1) % BOSS_EVERY === BOSS_EVERY / 2;
   const LATER_START = LEVELS.length + MORE_NAMES.length;
@@ -493,7 +533,7 @@
     if (!known.length) return level;
     const random = seededRandom(31337 + level.index * 53 + (BOAR_SEEDS[number] || 0) * 101);
     let debut = known.find(id => BOAR_TYPES[id].from === number);
-    level.pigs.filter(pig => !pig.big && !pig.boss).forEach(pig => {
+    level.pigs.filter(pig => !pig.big && !pig.boss && !pig.type).forEach(pig => {
       const type = debut || (random() < 0.32 ? known[Math.floor(random() * known.length)] : null);
       debut = null;
       if (type && !(type === 'doctor' && level.pigs.some(other => other.type === type))) pig.type = type;
@@ -506,6 +546,7 @@
   }
 
   function layoutLevel(index) {
+    if (index === LEVEL_COUNT - 1) return goldWasteland();
     if (Number.isInteger(index) && index < LEVEL_COUNT && (index >= LATER_START || (index > 0 && isMidBoss(index)))) return { index, ...composeLater(index) };
     if (index >= LEVELS.length && index < LATER_START && !BOSS_LEVELS[index]) return { index, ...composeLevel(index - LEVELS.length) };
     const level = LEVELS[index] || BOSS_LEVELS[index];

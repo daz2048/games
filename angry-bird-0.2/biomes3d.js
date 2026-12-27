@@ -125,4 +125,10 @@ export const BIOMES = [
     grass: [0xe8b83a, 0xd09c2a, 0xffd866], hills: [0xe0a834, 0xd08c3c, 0xb47a68], tree: 'gemtree', leaves: [0x7fe9ff, 0xff6f9a, 0x6ff0a8, 0xb48cff], treeSize: [84, 44],
     bloom: 'crystal', flowers: [0xffffff, 0x7fe9ff, 0xff8ab8], clouds: 0xfff0cc, drift: { kind: 'firefly', color: 0xfff0a0 }, landmark: 'palace',
   }),
+  biome('goldwaste', {
+    sky: [0x120804, 0x5a2c0a, 0xf0a030], fog: [0xb8741c, 1000, 3900], exposure: 1.02,
+    sun: { color: 0xffdf9a, power: 3.2, at: [-420, 470, 520], disc: [420, 430, 0xffc040, 760] }, rim: [0xff6a2a, 2.2], hemisphere: [0xffe0a0, 0x4a2c10, 1.15],
+    grass: [0xc8922a, 0x9a6a18, 0xf0c04a], hills: [0xb07c20, 0x8a5a1a, 0x6e4418], tree: 'dead', goldTrees: true, leaves: [0xffc040, 0xe09a20, 0xffdc80], treeSize: [90, 70], treeCount: 60,
+    dryGrass: 0xd8a83a, tuft: 'pebble', bloom: 'crystal', flowers: [0xffe27a, 0xff5a6a, 0x9af4ff], clouds: 0x6a3c14, drift: { kind: 'ember', color: 0xffd24a, colors: [0xffd24a, 0xff9a2a, 0xfff0b0] }, landmark: 'goldruins',
+  }),
 ];

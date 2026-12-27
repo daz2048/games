@@ -509,7 +509,7 @@ function pilotHarness() {
   scene.announce = () => {};
   scene.knockouts = 0;
   scene.addPig = ({ x, y, boss }) => {
-    const pig = { ...item('pig', x, y, boss ? 4000 : 25), boss, setVelocity() {} };
+    const pig = { ...item('pig', x, y, boss ? 4000 : 25), boss, radius: boss ? 105 : 22, setVelocity() {}, setFixedRotation() {} };
     scene.pigs.push(pig);
     scene.items.push(pig);
   };
@@ -801,4 +801,142 @@ test('a win with the treasure bird pays three times the coins', () => {
   };
   win(false);
   assert.equal(win(true), win(false) * 3);
+});
+
+test('nothing pushes the Mega Boar out of the fight', () => {
+  const { scene } = pilotHarness();
+  const boar = tough => ({ kind: 'pig', tough, safe: 0, active: true, x: 760, y: 300, hp: 4000, maxHp: 4000, body: { velocity: { x: 0, y: 0 } } });
+  const [mega, ordinary] = [boar(true), boar(false)];
+  scene.pigs = [mega, ordinary];
+  scene.items = [mega, ordinary];
+  scene.blastAt(700, 300, { radius: 150, damage: 10, push: 11 });
+  scene.pull(mega, 9, -9);
+  assert.deepEqual(mega.body.velocity, { x: 0, y: 0 });
+  assert.ok(ordinary.body.velocity.x > 0);
+  mega.x = 940;
+  scene.tickBoars(16);
+  assert.ok(mega.body.velocity.x < 0, 'he walks back to his place');
+});
+
+test('the last level is the Golden Wasteland with every kind of boar, open from the start', () => {
+  const level = buildLevel(LEVEL_COUNT - 1);
+  assert.equal(level.name, 'Golden Wasteland');
+  assert.equal(level.health, 99999999);
+  assert.deepEqual(level.pigs.filter(pig => pig.boss).map(pig => pig.boss), ['titan', 'king', 'mega', 'mpig']);
+  assert.deepEqual(level.pigs.filter(pig => pig.type).map(pig => pig.type).sort(), Object.keys(BOAR_TYPES).sort());
+  const { store } = gameHarness();
+  assert.equal(store.unlocked(LEVEL_COUNT - 1), true);
+  assert.equal(store.unlocked(LEVEL_COUNT - 2), false);
+});
+
+function duelHarness() {
+  const game = pilotHarness();
+  const { scene } = game;
+  const rival = { kind: 'pig', boss: 'mpig', divine: true, tough: true, mighty: true, hits: 200, grit: 15, safe: 0, radius: 46, active: true, x: 700, y: 130, hp: 3000, maxHp: 3000, body: { velocity: { x: 0, y: 0 } } };
+  scene.pigs = [rival];
+  scene.items = [rival];
+  scene.retireBird = bird => { scene.retired = bird; };
+  return { ...game, rival };
+}
+
+test('the M Pig shoots the treasure bird down when it does not dodge', () => {
+  const { scene, bird, fired } = duelHarness();
+  scene.beginPilot(bird);
+  const { hearts } = scene.pilot;
+  assert.ok(hearts > 0);
+  for (let i = 0; i < 4000 && scene.pilot; i += 1) {
+    scene.duel(16);
+    scene.stepShots(16);
+  }
+  assert.equal(scene.pilot, null);
+  assert.equal(scene.retired, bird);
+  assert.equal(fired.length, 0, 'no Golden Storm after losing the duel');
+  assert.equal(scene.shots.length, 0);
+});
+
+test('a player who steps aside dodges most bolts', () => {
+  const { scene, bird } = duelHarness();
+  scene.beginPilot(bird);
+  const { hearts } = scene.pilot;
+  let fired = 0;
+  for (let i = 0; i < 1200 && scene.pilot; i += 1) {
+    const before = scene.shots.length;
+    scene.duel(16);
+    fired += scene.shots.length - before;
+    const distance = shot => Math.hypot(shot.x - bird.x, shot.y - bird.y);
+    const [bolt] = scene.shots.slice().sort((a, b) => distance(a) - distance(b));
+    const step = { x: (330 - bird.x) * 0.05, y: (240 - bird.y) * 0.05 };
+    if (bolt && distance(bolt) < 190) {
+      // Away from the line the bolt flies along.
+      const speed = Math.hypot(bolt.vx, bolt.vy);
+      const side = (bird.x - bolt.x) * bolt.vy - (bird.y - bolt.y) * bolt.vx > 0 ? 1 : -1;
+      Object.assign(step, { x: (bolt.vy / speed) * 13 * side, y: (-bolt.vx / speed) * 13 * side });
+    }
+    bird.x = Math.min(650, Math.max(40, bird.x + step.x));
+    bird.y = Math.min(430, Math.max(40, bird.y + step.y));
+    scene.stepShots(16);
+  }
+  const lost = hearts - (scene.pilot ? scene.pilot.hearts : 0);
+  assert.ok(fired > 20);
+  assert.ok(lost <= hearts / 2, `lost ${lost} of ${hearts} hearts to ${fired} bolts`);
+});
+
+test('divine powers wear the M Pig down slowly, ordinary birds hit it harder', () => {
+  const { scene, bird, rival } = duelHarness();
+  scene.beginPilot(bird);
+  scene.hurt(rival, 2900);
+  const loss = 3000 - rival.hp;
+  assert.ok(loss > 0 && loss < 100, `one hit took ${loss}`);
+  scene.hurt(rival, 2900);
+  assert.equal(3000 - rival.hp, loss, 'hits right after each other count once');
+  Object.assign(rival, { hp: 3000, safe: 0 });
+  scene.godShot = false;
+  scene.hurt(rival, 5);
+  assert.equal(rival.hp, 2000);
+  scene.dropBoar = () => {};
+  scene.sparkleAt = () => {};
+  scene.mPigTurn();
+  assert.ok(rival.hp > 2000 && rival.hp < 2200, 'it recovers a little after each shot');
+});
+
+test('in the last level the army has a boss in every ten boars and then runs out', () => {
+  const { scene } = duelHarness();
+  scene.health = 99999999;
+  scene.army = 100;
+  const called = [];
+  scene.dropBoar = spec => called.push(spec.boss || 'boar');
+  scene.beginPilot(scene.flying[0]);
+  for (let i = 0; i < 400; i += 1) scene.stepRush(200);
+  assert.equal(called.length, 100);
+  assert.equal(new Set(called.filter(name => name !== 'boar')).size, 10);
+  assert.equal(scene.army, 0);
+  assert.equal(scene.pilot.rush.mega, true, 'no second Mega Boar');
+});
+
+test('the level menu shows the Golden Wasteland on every page and it starts level 1000', () => {
+  const { controller, element } = gameHarness();
+  const started = [];
+  controller.start = index => started.push(index + 1);
+  controller.openLevels();
+  assert.equal(element('wasteland').hidden, false);
+  element('wasteland').listeners.click();
+  assert.deepEqual(started, [1000]);
+  const buttons = [];
+  element('level-grid').append = item => buttons.push(item);
+  controller.showLevelPage(19);
+  assert.equal(element('wasteland').hidden, true);
+  assert.match(buttons.at(-1)['aria-label'], /^Level 1000, Golden Wasteland, boss, 0 stars$/);
+});
+
+test('the Mega Boar takes over the shooting when the M Pig has fallen', () => {
+  const { scene, bird, rival } = duelHarness();
+  const mega = { ...rival, boss: 'mega', x: 850, y: 375, body: { velocity: { x: 0, y: 0 } } };
+  scene.pigs = [mega, rival];
+  assert.equal(scene.rival(), rival);
+  rival.hp = 0;
+  assert.equal(scene.rival(), mega);
+  scene.beginPilot(bird);
+  assert.ok(scene.pilot.hearts > 0);
+  scene.duel(2000);
+  assert.equal(scene.shots[0].x, mega.x);
 });

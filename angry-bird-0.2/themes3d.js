@@ -1,9 +1,11 @@
-import { BIOMES } from './biomes3d.js?v=12';
-import { createScenery } from './scenery3d.js?v=12';
-import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=12';
+import { BIOMES } from './biomes3d.js?v=14';
+import { createScenery } from './scenery3d.js?v=14';
+import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=14';
 
 export const LEVELS_PER_THEME = 5;
-export const themeIndex = level => Math.floor(level / LEVELS_PER_THEME) % THEMES.length;
+// The last setting belongs to the last level only; the others take turns.
+export const LAST_LEVEL = 999;
+export const themeIndex = level => (level === LAST_LEVEL ? THEMES.length - 1 : Math.floor(level / LEVELS_PER_THEME) % (THEMES.length - 1));
 
 export const THEMES = [
   {
@@ -663,7 +665,7 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
         tint: theme.leaves[Math.floor(rand() * theme.leaves.length)],
       });
     }
-    const trunk = theme.tree === 'crystal' || theme.tree === 'gemtree' ? gloss : foliage;
+    const trunk = theme.goldTrees ? gold : theme.tree === 'crystal' || theme.tree === 'gemtree' ? gloss : foliage;
     group.add(scatter(scenery.tree(theme.tree) || treeShape(theme.tree), trunk, trees));
     const lights = scenery.treeLights(theme.tree);
     if (lights) group.add(scatter(lights, glowing, trees.map(tree => ({ ...tree, tint: 0xffffff }))));

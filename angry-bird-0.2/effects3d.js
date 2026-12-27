@@ -1,4 +1,4 @@
-import { canvasTexture } from './shapes3d.js?v=12';
+import { canvasTexture } from './shapes3d.js?v=14';
 
 const DEBRIS = {
   wood: { colors: [0xc98a45, 0x9a6230, 0xe0ac68], shape: [9, 2.6, 3], bounce: 0.35 },
@@ -243,6 +243,7 @@ export function createEffects(THREE, { scene, ground }) {
   const lump = new THREE.IcosahedronGeometry(1, 1);
   const weaponMeshes = {
     fire: weaponPool(12, () => new THREE.Mesh(lump, flame)),
+    bolt: weaponPool(12, () => new THREE.Mesh(lump, new THREE.MeshBasicMaterial({ color: 0xffb0e8, toneMapped: false, fog: false }))),
     meteor: weaponPool(8, () => {
       const rock = new THREE.Group();
       rock.add(new THREE.Mesh(lump, coal));
@@ -272,7 +273,7 @@ export function createEffects(THREE, { scene, ground }) {
   };
 
   function drawWeapons(shots, step) {
-    const used = { fire: 0, meteor: 0, tornado: 0 };
+    const used = { fire: 0, bolt: 0, meteor: 0, tornado: 0 };
     shots.forEach(({ kind, x, y, age, life }) => {
       const object = weaponMeshes[kind] && weaponMeshes[kind][used[kind]];
       if (!object) return;
@@ -291,7 +292,7 @@ export function createEffects(THREE, { scene, ground }) {
       object.rotation.set(age * 0.009, age * 0.012, 0);
       if (!step) return;
       for (let i = 0; i < 3; i += 1) {
-        glow.emit({ x: x + between(-7, 7), y: y + between(-7, 7), z: 22, vx: between(-30, 30), vy: between(-10, 50), size: large ? between(30, 54) : between(18, 32), grow: -50, life: between(0.16, 0.34), alpha: 0.85, color: pick([0xff7a1f, 0xffb52e, 0xff4a1a]) });
+        glow.emit({ x: x + between(-7, 7), y: y + between(-7, 7), z: 22, vx: between(-30, 30), vy: between(-10, 50), size: large ? between(30, 54) : between(18, 32), grow: -50, life: between(0.16, 0.34), alpha: 0.85, color: pick(kind === 'bolt' ? [0xff2f6a, 0xb030ff, 0xff7ae0] : [0xff7a1f, 0xffb52e, 0xff4a1a]) });
       }
       if (large) smoke.emit({ x, y, z: 8, vx: between(-20, 20), vy: between(10, 50), size: 24, grow: 44, life: 0.6, alpha: 0.5, color: 0x4a4240 });
     });

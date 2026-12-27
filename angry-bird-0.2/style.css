@@ -27,7 +27,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #d45e42; outline-offs
 .is-3d #game canvas { opacity: 0; }
 #game, #game canvas { display: block; width: 100% !important; height: 100% !important; }
 #game:focus-visible { outline: 3px solid #d45e42; outline-offset: -3px; }
-.combo { position: absolute; top: 74px; right: 16px; font: 900 clamp(24px, 5vw, 46px) system-ui, sans-serif; color: #ffe27a; -webkit-text-stroke: 7px #2a0f4a; paint-order: stroke fill; pointer-events: none; animation: combo-pop .22s ease-out; }
+.combo { position: absolute; top: 74px; left: 16px; font: 900 clamp(12px, 2.2vw, 20px) system-ui, sans-serif; color: #ffe27a; -webkit-text-stroke: 7px #2a0f4a; paint-order: stroke fill; pointer-events: none; white-space: pre-line; text-align: left; line-height: 1.1; animation: combo-pop .22s ease-out; }
+.combo::first-line { font-size: clamp(24px, 5vw, 46px); }
 @keyframes combo-pop { from { transform: scale(1.7) rotate(-5deg); } }
 .weapons { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
 .weapons button { position: relative; width: 78px; padding: 5px 2px 4px; display: grid; justify-items: center; gap: 1px; border: 2px solid #ffffff55; border-radius: 10px; background: #14213ccc; color: #fff; font: 600 11px system-ui, sans-serif; cursor: pointer; }
@@ -59,7 +60,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid #d45e42; outline-offs
 .secondary { background: var(--paper); color: var(--ink); }
 .secondary:hover { background: #fff; }
 .level-grid { display: grid; grid-template-columns: 92px repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; align-items: center; }
-.pager { position: sticky; top: -12px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: -12px 0 12px; padding: 10px 12px; border-radius: 0 0 10px 10px; background: #14213c; }
+.level-head { position: sticky; top: -12px; z-index: 1; margin: -12px 0 12px; padding: 10px 12px; border-radius: 0 0 10px 10px; background: #14213c; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.wasteland { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 12px; width: 100%; margin-top: 8px; padding: 7px 12px; border: 2px solid #fff0a0; border-radius: 8px; background: linear-gradient(#ffe27a, #d08a10); color: #3a1c00; font: 600 13px system-ui, sans-serif; cursor: pointer; box-shadow: 0 0 16px #ffb52e88; }
+.wasteland b { font-size: 17px; letter-spacing: .06em; }
+.wasteland:hover { background: linear-gradient(#fff0a8, #e8a020); }
+.level-btn.finale { grid-column: 1 / -1; min-height: 58px; }
 .panel .pager h2 { margin: 0; }
 .level-btn.boss { border-color: #ffd23d; box-shadow: 0 0 12px #ffc93a; }
 #levels-back { position: sticky; bottom: 0; box-shadow: 0 0 18px #0008; }
@@ -105,7 +111,9 @@ dialog::backdrop { background: #182b36b8; }
   .weapons { gap: 3px; }
   .weapons button { width: 46px; }
   .weapons button small { display: none; }
-  .pager { padding: 6px 8px; }
+  .level-head { position: static; padding: 6px 8px; }
+  .wasteland b { font-size: 14px; }
+  .wasteland span { font-size: 11px; }
 }
 @media (max-width: 420px) {
   dialog { padding: 10px; }

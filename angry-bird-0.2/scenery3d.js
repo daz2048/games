@@ -1,4 +1,4 @@
-import { merge, roundedBox } from './shapes3d.js?v=12';
+import { merge, roundedBox } from './shapes3d.js?v=14';
 
 const HALF = Math.PI / 2;
 const list = (count, build) => Array.from({ length: count }, (_, i) => build(i));
@@ -297,6 +297,25 @@ export function createScenery(THREE, { ground, scatter, materials }) {
       place(group, [0xff5a6a, 0xffa04a, 0xffe25a, 0x6ade7a, 0x5ab8ff, 0xb07aff].map((color, i) => part(new THREE.TorusGeometry(760 - i * 30, 15.5, 8, 80, Math.PI), [0, 0, 0], [1, 1, 0.3], color)), [-60, -60, -1500], { material: materials.rainbow });
       const wall = 0xf4f0ff;
       place(group, [block(170, 74, 60, [0, 37, 0], wall), ...[[-88, 120, 0xff9ac8], [88, 134, 0x8fc6ff], [0, 180, 0xffd86a]].flatMap(([x, height, roof]) => [part(tube, [x, height / 2, 0], [27, height, 27], wall), part(cone, [x, height + 28, 0], [35, 58, 35], roof), part(ball, [x, height - 26, 26], [6, 10, 3], 0x6a8ad0)]), part(ball, [0, 22, 30], [16, 30, 5], 0xb48a5a)], [-160, 10, -560]);
+      return still;
+    },
+    goldruins(group) {
+      const gold = 0xffc02e;
+      const old = 0xc88a20;
+      const { gold: metal } = materials;
+      // A cracked monument with the letter M, sinking into the dunes.
+      place(group, [
+        block(44, 210, 40, [-84, 105, 0], gold), block(44, 210, 40, [84, 105, 0], gold), block(40, 150, 38, [-42, 148, 0], old, [0, 0, 0.55]), block(40, 150, 38, [42, 148, 0], old, [0, 0, -0.55]), block(260, 26, 80, [0, 8, 0], old),
+      ], [-150, -16, -560], { turn: 0.25, material: metal }).rotation.z = 0.09;
+      const column = (height, broken) => [part(tube, [0, height / 2, 0], [15, height, 15], gold), block(42, 10, 42, [0, 5, 0], old), broken ? part(rock, [3, height, 0], [16, 9, 15], old) : block(42, 11, 42, [0, height + 4, 0], old)];
+      [[-420, -330, 150, false], [-350, -360, 74, true], [40, -340, 128, true], [130, -420, 170, false], [330, -400, 90, true]].forEach(([x, z, height, broken]) => place(group, column(height, broken), [x, -5, z], { material: metal }));
+      place(group, [part(tube, [0, 13, 0], [14, 130, 14], old, [0, 0, HALF])], [-20, -4, -230], { turn: 0.4, material: metal });
+      // A giant fallen crown and heaps of coins.
+      place(group, [
+        part(new THREE.CylinderGeometry(70, 62, 34, 32, 1, true), [0, 17, 0], [1, 1, 1], gold), part(new THREE.CylinderGeometry(65, 58, 34, 32, 1, true), [0, 17, 0], [1, 1, 1], old), ...list(9, i => part(cone, [Math.cos(i * 0.698) * 66, 54, Math.sin(i * 0.698) * 66], [17, 48, 9], gold, [0, -i * 0.698, 0])),
+        ...list(9, i => part(gem, [Math.cos(i * 0.698) * 70, 17, Math.sin(i * 0.698) * 70], [8, 10, 8], i % 2 ? 0xff2f55 : 0x7ff0ff)),
+      ], [-300, -8, -210], { turn: 0.5, material: metal, scale: 0.75 }).rotation.z = -0.42;
+      [[70, -170, 1], [-90, -150, 0.7], [420, -180, 1.1], [-440, -160, 0.8]].forEach(([x, z, scale]) => place(group, list(16, i => part(tube, [Math.cos(i * 2.4) * (42 - i * 2.4), 2 + i * 1.7, Math.sin(i * 2.4) * (28 - i * 1.6)], [11, 3, 11], i % 3 ? gold : 0xffe07a, [Math.sin(i) * 0.3, 0, Math.cos(i * 1.7) * 0.3])), [x, -1, z], { material: metal, scale }));
       return still;
     },
     palace(group) {
