@@ -60,6 +60,7 @@ help() {
     help_section 'QUICK START'
     help_entry './start-here.sh' 'Start the server, open the games menu and follow the log.'
     help_entry './start-here.sh --no-open' 'Start and follow the log without opening a browser.'
+    help_entry 'game' 'Run start-here.sh from anywhere after opening a new terminal.'
     help_entry './scripts/game-server.sh s' 'Check whether the server is running.'
     help_section OPTIONS
     help_entry '--open / --no-open' 'Enable or disable opening the default browser.'
@@ -75,16 +76,19 @@ help() {
     fi
     help_section Aliases
     help_entry '--install-aliases' 'Install game-server in zsh/bash startup configuration.'
-    help_entry '--with-game' 'Also install game (only with --install-aliases).'
+    help_entry '--with-game' 'Also install game, which runs start-here.sh.'
     help_entry '--uninstall-aliases' 'Remove only the managed alias block.'
     help_section Server
     printf '  URL:        %s%s%s\n' "$GREEN" "$URL" "$RESET"
     printf '%s\n' \
         "  Root:       $ROOT" \
         "  Logs:       $HOME/Library/Application Support/games/ (active path shown on attach)" \
-        '  Platform:   macOS, Python 3, and a logged-in launchd GUI session'
+        '  Platform:   macOS, Python 3, and a logged-in launchd GUI session' \
+        '  Shortcuts:  Swift command-line tools for relocation-safe aliases'
     help_section Monitor
     printf '%s\n' \
+        '  Starting via start-here.sh installs game if the name is available.' \
+        '  Existing aliases and commands are not overwritten.' \
         '  Shows the last 10 log lines, then live requests and HTTP error counts.' \
         '  Counters cover requests observed since attaching, not the recent history.'
     printf '  HTTP status colors: %s2xx green%s, %s3xx cyan%s, %s4xx yellow%s, %s5xx red%s.\n' \
@@ -100,6 +104,7 @@ help() {
     help_section 'Troubleshooting and privacy'
     printf '%s\n' \
         '  If startup fails, retry with -debug; check the reported log if needed.' \
+        '  If a moved shortcut cannot resolve, run start-here.sh at the new location.' \
         '  If the browser fails to open, visit the printed URL manually.' \
         '  The server listens locally. Its request log records URLs, including query strings.' \
         '  Exit status: 0 on success, 2 for invalid options, nonzero on operational failure.'

@@ -211,6 +211,8 @@ Z katalogu repozytorium uruchom:
 
 Skrypt pokazuje gałąź i stan katalogu roboczego, uruchamia serwer i otwiera menu gier pod **http://localhost:8765/** w domyślnej przeglądarce. Użyj `./start-here.sh --no-open`, aby pominąć otwieranie. Dotychczasowy `./scripts/game-server.sh` nie otwiera przeglądarki bez flagi `--open`. Serwer działa w tle także po zamknięciu terminala, dopóki trwa sesja użytkownika macOS.
 
+Podczas uruchamiania `start-here.sh` instaluje skrót `game`, jeśli nazwa jest wolna. W nowym terminalu `game` uruchamia ten sam skrypt z dowolnego katalogu; istniejące aliasy, funkcje i polecenia nie są nadpisywane.
+
 Monitor pokazuje ostatnie i nowe żądania oraz liczbę żądań i błędów HTTP od momentu podłączenia. Kolory oznaczają klasy odpowiedzi HTTP; ustaw `NO_COLOR=1`, aby je wyłączyć. Ctrl+C zamyka monitor, ale nie zatrzymuje serwera. Ponowne uruchomienie monitora podłącza go do działającego serwera.
 
 W monitorze naciskaj pojedyncze klawisze (bez Enter):
@@ -251,11 +253,15 @@ Ponowna instalacja aktualizuje skróty utworzone przed zmianą nazwy repozytoriu
 ./scripts/game-server.sh --uninstall-aliases            # usuń zarządzany blok
 ```
 
-Instalacja jest wyłącznie na żądanie, dla zsh lub bash. Przed dodaniem każdego skrótu sprawdza aliasy, funkcje, polecenia wbudowane i programy w `PATH` w nowej interaktywnej sesji powłoki logowania. Zajęte nazwy są pomijane; `ga` nie jest instalowany. Lokalne aliasy zdefiniowane tylko w już otwartym terminalu nie są widoczne dla instalatora, ale blok sprawdza konflikty ponownie podczas ładowania i nie nadpisuje istniejących nazw.
+Skrót `game` jest instalowany automatycznie przez `start-here.sh`, a pozostałe opcje działają na żądanie, dla zsh lub bash. Pomoc, status i zatrzymanie nie instalują skrótów. Przed dodaniem każdego skrótu instalator sprawdza aliasy, funkcje, polecenia wbudowane i programy w `PATH` w nowej interaktywnej sesji powłoki logowania. Zajęte nazwy są pomijane; `ga` nie jest instalowany. Lokalne aliasy zdefiniowane tylko w już otwartym terminalu nie są widoczne dla instalatora, ale blok sprawdza konflikty ponownie podczas ładowania i nie nadpisuje istniejących nazw.
 
-Blok trafia do `.zshrc` (z uwzględnieniem `ZDOTDIR`) albo pierwszego używanego pliku startowego bash (`.bash_profile`, `.bash_login`, `.profile`). Przed zmianą istniejącego pliku powstaje kopia zapasowa; ponowna instalacja nie dodaje duplikatów. Aby zmienić wybór skrótów, najpierw je odinstaluj. Odinstalowanie usuwa tylko oznaczony blok, nie inne ustawienia.
+Blok trafia do `.zshrc` (z uwzględnieniem `ZDOTDIR`) albo pierwszego używanego pliku startowego bash (`.bash_profile`, `.bash_login`, `.profile`). Przed zmianą istniejącego pliku powstaje kopia zapasowa; ponowna instalacja nie dodaje duplikatów. Uruchomienie `start-here.sh` może dodać `game` do istniejącego zarządzanego bloku. Odinstalowanie usuwa tylko oznaczony blok, nie inne ustawienia.
 
-Po instalacji otwórz nowy terminal: `game-server`, `game-server s`, `game-server --restart` i opcjonalnie `game` działają z dowolnego katalogu. Skróty wskazują bezwzględną ścieżkę repozytorium; po jego przeniesieniu odinstaluj je i zainstaluj ponownie. Zmiany nie modyfikują aliasów w już otwartych terminalach; po odinstalowaniu zamknij je albo usuń odpowiednie aliasy ręcznie.
+Jeśli automatycznie zainstalowany jest tylko `game`, a potrzebny jest również `game-server`, najpierw użyj `--uninstall-aliases`, a następnie `--install-aliases --with-game`. Po odinstalowaniu kolejne uruchomienie `start-here.sh` ponownie zainstaluje `game`, jeśli nazwa będzie wolna.
+
+Po instalacji otwórz nowy terminal: `game-server`, `game-server s`, `game-server --restart` i opcjonalnie `game` działają z dowolnego katalogu. Skróty używają zakładki plikowej macOS, aby odnaleźć ten sam katalog po zmianie nazwy lub przeniesieniu w obrębie woluminu. Wymagają narzędzi Swift z wiersza poleceń. Sprawdzają tożsamość katalogu i nie uruchamiają innego repozytorium, które zajęło poprzednią ścieżkę.
+
+Jeśli macOS nie odnajdzie katalogu (np. po skopiowaniu na inny wolumin), uruchom `./start-here.sh` w nowej lokalizacji i otwórz nowy terminal. Jeśli pierwotny katalog nadal istnieje, usuń i zainstaluj skróty ponownie, aby wybrać nową kopię. Zmiany nie modyfikują aliasów w już otwartych terminalach; po odinstalowaniu zamknij je albo usuń odpowiednie aliasy ręcznie.
 
 ---
 
