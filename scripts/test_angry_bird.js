@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
-const levels = require('../angry-bird-0.1/levels.js');
+const levels = require('../angry-bird-0.2/levels.js');
 const { WORLD, LEVEL_COUNT, BIRDS, buildLevel, starsFor } = levels;
 
 const left = item => item.x - item.w / 2;
@@ -54,9 +54,9 @@ test('requesting a missing level throws', () => {
   assert.throws(() => buildLevel(LEVEL_COUNT), RangeError);
 });
 
-const gameSource = fs.readFileSync(path.join(__dirname, '../angry-bird-0.1/game.js'), 'utf8');
+const gameSource = fs.readFileSync(path.join(__dirname, '../angry-bird-0.2/game.js'), 'utf8');
 
-function gameHarness({ missing } = {}) {
+function gameHarness({ missing, storage = new Map() } = {}) {
   const elements = new Map();
   const listeners = {};
   const errors = [];
@@ -101,7 +101,8 @@ function gameHarness({ missing } = {}) {
   };
   const context = {
     window, document, Phaser: window.Phaser, location: { search: '?test' }, URLSearchParams,
-    localStorage: { getItem: () => null, setItem() {} }, console: { error: error => errors.push(error.message) },
+    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
+    console: { error: error => errors.push(error.message) },
   };
   vm.runInNewContext(gameSource, context);
   if (!Scene) return { element, errors };
@@ -117,9 +118,28 @@ function gameHarness({ missing } = {}) {
   });
   window.Phaser.Physics = { Matter: { Matter: {} } };
   scene.create();
-  window.angryBird.store.data.sound = false;
-  return { scene, controller: window.angryBird.controller, element, listeners, errors, active: () => active };
+  const { store, controller } = window.angryBird;
+  store.data.sound = false;
+  return { scene, controller, store, element, listeners, errors, active: () => active };
 }
+
+test('0.2 starts fresh and saves progress without changing the 0.1 save', () => {
+  const oldKey = 'gry_angry_bird_0_1';
+  const oldSave = JSON.stringify({ coins: 30, levels: { 0: { stars: 3, best: 1000 } } });
+  const storage = new Map([[oldKey, oldSave]]);
+  const { store } = gameHarness({ storage });
+  assert.equal(store.data.coins, 0);
+  assert.equal(store.unlocked(1), false);
+
+  store.data.coins = 19;
+  store.data.levels[0] = { stars: 1, best: 500 };
+  store.save();
+
+  const reloaded = gameHarness({ storage }).store;
+  assert.equal(reloaded.data.coins, 19);
+  assert.equal(reloaded.unlocked(1), true);
+  assert.equal(storage.get(oldKey), oldSave);
+});
 
 test('missing startup scripts show and report the fatal error', () => {
   for (const [missing, message] of [['levels', 'level data'], ['phaser', 'Phaser']]) {
