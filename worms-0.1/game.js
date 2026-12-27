@@ -265,14 +265,8 @@
     }
     if (paused) return;
     const subject = game.projectile || (game.phase === 'settling' && impact) || game.characters[game.active];
-    const blend = 1 - Math.exp(-elapsed * 5);
-    camera.zoom += (1.38 - camera.zoom) * blend;
-    const width = core.WIDTH / camera.zoom;
-    const height = core.HEIGHT / camera.zoom;
-    const x = Math.min(core.WIDTH - width, Math.max(0, subject.x - width / 2));
-    const y = Math.min(core.HEIGHT - height, Math.max(0, subject.y - height * 0.53));
-    camera.x += (x - camera.x) * blend;
-    camera.y += (y - camera.y) * blend;
+    const zoom = game.projectile ? 1.4 : 1.6;
+    window.WormsCamera.follow(camera, subject, core.WIDTH, core.HEIGHT, elapsed, zoom);
   }
 
   function draw(elapsed) {
@@ -343,7 +337,7 @@
         ctx.lineWidth = 3;
         ctx.strokeStyle = '#151725';
         ctx.fillStyle = '#ffe192';
-        const y = p.y - 60 - progress * 24;
+        const y = p.y - 28 - 38 * labelScale - progress * 24;
         ctx.strokeText(`-${p.damage}`, p.x, y);
         ctx.fillText(`-${p.damage}`, p.x, y);
       } else {
@@ -374,7 +368,7 @@
       else if (event === 'eliminated') tone(180, 0.2);
       else if (event.type === 'shotgun') {
         impact = event;
-        particles.push({ ...event, life: 1 });
+        if (!reducedMotion.matches) particles.push({ ...event, life: 1 });
       }
       else if (event.type === 'explosion') {
         impact = event;

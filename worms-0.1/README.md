@@ -29,8 +29,9 @@ bowls, rock overhangs and a gap above the water. Restart keeps the selected map.
   unaffected. Check the wind indicator before aiming.
 - Team health stays visible during play. The camera button defaults to a
   full-map view and can switch to following the active character, projectile
-  and impact. With reduced motion enabled, the camera stays on the full map
-  and animated damage and blast effects are suppressed.
+  and impact, zooming out slightly for projectiles. With reduced motion
+  enabled, the camera stays on the full map and animated damage, shotgun and
+  blast effects are suppressed.
 - Each character has a name and a health value above them; team colours and
   the turn marker help identify who is acting.
 - P or the Pause button pauses; returning to a hidden tab requires resuming.

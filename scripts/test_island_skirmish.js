@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const core = require('../worms-0.1/core.js');
 const terrainArt = require('../worms-0.1/terrain-art.js');
+const camera = require('../worms-0.1/camera.js');
 
 function advance(game, count, input) {
   for (let i = 0; i < count; i++) core.step(game, input);
@@ -25,6 +26,22 @@ test('terrain art follows the mask, including carved holes and waterline', () =>
     }
   }
   assert.equal(mask[5 * width + 5], 0);
+});
+
+test('follow camera keeps fast subjects in view and stays inside the battlefield', () => {
+  const view = { x: 0, y: 0, zoom: 1 };
+  for (let i = 0; i < 60; i++) camera.follow(view, { x: 125, y: 320 }, core.WIDTH, core.HEIGHT, core.DT, 1.6);
+  assert.ok(view.zoom > 1.5);
+  for (const subject of [{ x: 940, y: -100 }, { x: 10, y: 490 }]) {
+    camera.follow(view, subject, core.WIDTH, core.HEIGHT, core.DT, 1.4);
+    const width = core.WIDTH / view.zoom;
+    const height = core.HEIGHT / view.zoom;
+    assert.ok(view.x >= 0 && view.x + width <= core.WIDTH + 1e-9);
+    assert.ok(view.y >= 0 && view.y + height <= core.HEIGHT + 1e-9);
+    assert.ok(subject.x >= view.x && subject.x <= view.x + width);
+    const visibleY = Math.max(0, Math.min(core.HEIGHT, subject.y));
+    assert.ok(visibleY >= view.y && visibleY <= view.y + height);
+  }
 });
 
 test('spawns both teams safely and terrain blasts carve only the blast area', () => {
