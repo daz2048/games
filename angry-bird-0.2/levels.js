@@ -15,7 +15,7 @@
     blue: { name: 'Blue', radius: 12, density: 0.004, color: 0x3a8bd8, ability: 'Tap to split in three' },
     yellow: { name: 'Yellow', radius: 15, density: 0.004, color: 0xf2c230, ability: 'Tap for a speed boost' },
     black: { name: 'Black', radius: 19, density: 0.005, color: 0x2e2f36, ability: 'Tap to explode' },
-    treasure: { name: 'Treasure', radius: 17, density: 0.005, color: 0xffc933, ability: 'Every power at once and a Golden Storm that always wins' },
+    treasure: { name: 'Treasure', radius: 17, density: 0.005, color: 0xffc933, ability: 'Every power at once, then Judgement Day' },
   };
 
   const PIG = { hp: 25, bigHp: 100, density: 0.0012, radius: 22, bigRadius: 32 };

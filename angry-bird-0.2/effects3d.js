@@ -220,7 +220,7 @@ export function createEffects(THREE, { scene, ground }) {
   let duskLife = 0;
 
   // ---------- judgement day ----------
-  const lightTexture = canvasTexture(THREE, 256, 4, (g, w, h) => {
+  const lightTexture = canvasTexture(THREE, 256, 256, (g, w, h) => {
     const fill = g.createLinearGradient(0, 0, w, 0);
     [[0, 0], [0.3, 0.22], [0.44, 0.85], [0.5, 1], [0.56, 0.85], [0.7, 0.22], [1, 0]].forEach(([stop, light]) => {
       const tone = Math.round(light * 255);
@@ -228,10 +228,15 @@ export function createEffects(THREE, { scene, ground }) {
     });
     g.fillStyle = fill;
     g.fillRect(0, 0, w, h);
+    const foot = g.createLinearGradient(0, h * 0.88, 0, h);
+    foot.addColorStop(0, 'rgba(0,0,0,0)');
+    foot.addColorStop(1, '#000');
+    g.fillStyle = foot;
+    g.fillRect(0, h * 0.88, w, h * 0.12);
   });
   const column = () => {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 620), new THREE.MeshBasicMaterial({ map: lightTexture, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }));
-    mesh.position.set(0, ground + 310, 28);
+    mesh.position.set(0, ground + 288, 28);
     mesh.visible = false;
     mesh.renderOrder = 7;
     scene.add(mesh);
@@ -245,7 +250,7 @@ export function createEffects(THREE, { scene, ground }) {
   scene.add(ghost);
   const GHOST_TIME = 2.9;
   let ghostLife = 0;
-  const dawn = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1100), new THREE.MeshBasicMaterial({ color: 0xffb640, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }));
+  const dawn = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1100), new THREE.MeshBasicMaterial({ color: 0xffb640, alphaMap: duskFade, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }));
   dawn.position.z = -71;
   dawn.visible = false;
   scene.add(dawn);
@@ -485,7 +490,7 @@ export function createEffects(THREE, { scene, ground }) {
       ghost.scale.setScalar(620 + risen * 45);
       dawnLife = Math.max(0, dawnLife - step);
       dawn.visible = dawnLife > 0;
-      dawn.material.opacity = 0.42 * Math.min(1, dawnLife, (1.6 - dawnLife) * 4);
+      dawn.material.opacity = 0.3 * Math.min(1, dawnLife, (1.6 - dawnLife) * 4);
       flashLife = Math.max(0, flashLife - step * 3.2);
       flash.intensity = flashLife * 2600;
       labels.forEach(label => {
