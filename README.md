@@ -314,8 +314,9 @@ i sterowania dotykowego.
 - [Plan wydania i wyniki weryfikacji](backlog/voxel-sandbox-backlog.md)
 
 ### Angry Bird 0.2
-Gra fizyczna z procą w grafice 3D: naciągnij ptaka, wystrzel i zburz wieże dzików. 20 poziomów w 4 sceneriach (łąka, jesienny las, zachód słońca, noc), 4 leśne ptaki (dudek, zimorodek, jaskółka, puchacz), drewno, kamień i szkło oraz sklep ze skórkami. Interfejs po angielsku, grafika i dźwięki własne.
+Gra fizyczna z procą w grafice 3D: naciągnij ptaka, wystrzel i zburz wieże dzików. 150 poziomów i 3 bossów w 24 sceneriach (m.in. mroczny las, wulkan, dno morza, baza na Księżycu), 4 leśne ptaki (dudek, zimorodek, jaskółka, puchacz), drewno, kamień i szkło oraz sklep z 38 skórkami i 6 dodatkowymi ptakami. Interfejs po angielsku, grafika i dźwięki własne.
 - **Sterowanie:** przeciągnij ptaka i puść albo naciągnij strzałkami i wystrzel spacją; dotyk/klik lub spacja w locie używa zdolności; P: pauza; R: restart; S: dźwięk; B: sklep; H / Esc: menu gier.
+- **Skarbowy ptak:** klawisz M ładuje złotego głuszca z klejnotami; ma moce wszystkich ptaków naraz (spacja w locie) i wywołuje Złotą Burzę, która zawsze wygrywa poziom.
 - Wersja 0.2 zachowuje rozgrywkę z 0.1, ale ma nową grafikę 3D i osobny zapis. Bez WebGL działa w prostszym widoku 2D. Brak zapisu nie blokuje gry.
 - [Zagraj »](angry-bird-0.2/)
 - [Szczegóły](angry-bird-0.2/README.md)

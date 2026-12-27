@@ -4,6 +4,8 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 const levels = require('../angry-bird-0.2/levels.js');
+const { SKINS } = require('../angry-bird-0.2/skins.js');
+const flock = require('../angry-bird-0.2/flock.js');
 const { WORLD, LEVEL_COUNT, BIRDS, buildLevel, starsFor } = levels;
 
 const left = item => item.x - item.w / 2;
@@ -11,8 +13,8 @@ const right = item => item.x + item.w / 2;
 const top = item => item.y - item.h / 2;
 const bottom = item => item.y + item.h / 2;
 
-test('the game ships 20 levels', () => {
-  assert.equal(LEVEL_COUNT, 20);
+test('the game ships 150 levels', () => {
+  assert.equal(LEVEL_COUNT, 150);
 });
 
 test('every level has pigs, known birds and objects inside the world', () => {
@@ -67,6 +69,7 @@ function gameHarness({ missing, storage = new Map() } = {}) {
         id, hidden: false, disabled: false, children: [], listeners: {},
         focus() { active = this.id; },
         classList: { add() {}, remove() {} },
+        scrollIntoView() {},
         setAttribute(name, value) { this[name] = value; },
         addEventListener(name, fn) { this.listeners[name] = fn; },
         append(...children) { this.children.push(...children); },
@@ -97,6 +100,8 @@ function gameHarness({ missing, storage = new Map() } = {}) {
   };
   const window = {
     AngryLevels: missing === 'levels' ? undefined : levels,
+    AngrySkins: missing === 'skins' ? undefined : { SKINS },
+    AngryFlock: missing === 'flock' ? undefined : flock,
     Phaser: missing === 'phaser' ? undefined : Phaser,
     matchMedia: () => ({ matches: true }),
   };
@@ -144,7 +149,7 @@ test('0.2 starts fresh and saves progress without changing the 0.1 save', () => 
 });
 
 test('missing startup scripts show and report the fatal error', () => {
-  for (const [missing, message] of [['levels', 'level data'], ['phaser', 'Phaser']]) {
+  for (const [missing, message] of [['levels', 'level data'], ['skins', 'skins'], ['flock', 'shop birds'], ['phaser', 'Phaser']]) {
     const app = gameHarness({ missing });
     assert.equal(app.element('fatal').hidden, false);
     assert.match(app.errors[0], new RegExp(message));
@@ -256,6 +261,10 @@ test('every five levels use the next 3D setting', async () => {
   const { THEMES, themeIndex } = await import('../angry-bird-0.2/themes3d.js');
   assert.deepEqual([0, 4, 5, 9, 10, 15, 19].map(level => THEMES[themeIndex(level)].id),
     ['meadow', 'meadow', 'autumn', 'autumn', 'sunset', 'night', 'night']);
+  assert.equal(THEMES[themeIndex(20)].id, 'darkforest');
+  const used = new Set(Array.from({ length: LEVEL_COUNT }, (_, level) => themeIndex(level)));
+  assert.equal(used.size, THEMES.length);
+  assert.equal(gameHarness().debug.CHAPTERS.length, THEMES.length);
 });
 
 test('3D models follow removed objects and changed skins', async () => {
@@ -274,4 +283,307 @@ test('3D models follow removed objects and changed skins', async () => {
   syncModels(models, [bird], create, model => removed.push(model.name));
   assert.equal(models.get(bird).skinId, 'crown');
   assert.equal(models.size, 1);
+});
+
+test('M loads the treasure bird, which defeats any boar it touches', () => {
+  const { scene, element, listeners } = gameHarness();
+  element('overlay').hidden = true;
+  const press = () => listeners.keydown({ key: 'm', target: { closest: () => false }, preventDefault() {} });
+  scene.textures = { exists: () => true };
+  scene.time = { now: 0 };
+  scene.flash = () => {};
+  scene.ending = false;
+  scene.score = 0;
+  scene.aimBird = { birdType: 'blue', skinId: 'classic', setTexture() {} };
+  scene.state = 'flying';
+  press();
+  assert.equal(scene.aimBird.birdType, 'blue');
+  scene.state = 'aiming';
+  press();
+  assert.equal(scene.aimBird.birdType, 'treasure');
+  press();
+  assert.equal(scene.aimBird.birdType, 'blue');
+
+  const pigs = [25, 100].map(hp => ({ kind: 'pig', active: true, hp, maxHp: hp }));
+  const block = { kind: 'block', active: true, hp: 70, maxHp: 70 };
+  const bird = { kind: 'bird', birdType: 'treasure', body: {} };
+  scene.pigs = pigs;
+  scene.flying = [bird];
+  const body = gameObject => ({ gameObject, velocity: { x: 0, y: 0 }, mass: 1 });
+  scene.onCollision({ pairs: [{ bodyA: body(block), bodyB: body(bird) }] });
+  assert.ok(pigs.every(pig => pig.hp > 0));
+  scene.onCollision({ pairs: [{ bodyA: body(pigs[0]), bodyB: body(bird) }] });
+  assert.ok(pigs[0].hp <= 0);
+  assert.equal(block.hp, 70);
+});
+
+test('landing does not hurt boars, but birds, moving blocks and long logs do', () => {
+  const { scene } = gameHarness();
+  scene.time = { now: 0 };
+  scene.flying = [];
+  const still = { x: 0, y: 0 };
+  const fast = { x: 0, y: 12 };
+  const damage = (other, pigVelocity, extra = {}) => {
+    const pig = { kind: 'pig', active: true, hp: 100, maxHp: 100, x: 0, y: 50, ...extra };
+    scene.onCollision({ pairs: [{ bodyA: { gameObject: pig, velocity: pigVelocity, mass: 2 }, bodyB: other, collision: { supports: [{ x: 0, y: 30 }] } }] });
+    return 100 - pig.hp;
+  };
+  const thing = (kind, velocity, size = [40, 40]) => ({ gameObject: { kind, material: 'wood', active: true, size, x: 0, y: 20, body: {} }, velocity, mass: 3 });
+  assert.equal(damage({ isStatic: true, velocity: still }, fast), 0);
+  assert.equal(damage(thing('block', still), fast), 0);
+  assert.equal(damage(thing('pig', fast), still), 0);
+  assert.ok(damage(thing('block', fast), still) > 0);
+  assert.ok(damage(thing('bird', fast), still) > 0);
+
+  const slow = { x: 0, y: 3 };
+  assert.ok(damage(thing('block', slow), still) < 100);
+  assert.ok(damage(thing('block', slow, [140, 20]), still) >= 100);
+  assert.equal(damage(thing('block', still, [140, 20]), still), 0);
+  const bossDamage = damage(thing('block', slow, [140, 20]), still, { boss: 'iron' });
+  assert.ok(bossDamage > 0 && bossDamage < 100);
+});
+
+test('a fall of three boar heights is fatal on landing, a shorter one is not', () => {
+  const { scene } = gameHarness();
+  const drop = height => {
+    const pig = { kind: 'pig', active: true, hp: 25, maxHp: 25, radius: 22, y: 100, fallFrom: 100, body: { velocity: { y: 5 } } };
+    scene.pigs = [pig];
+    scene.checkFalls();
+    pig.y = 100 + height;
+    scene.checkFalls();
+    assert.equal(pig.hp, 25);
+    pig.body.velocity.y = 0;
+    scene.checkFalls();
+    return pig.hp > 0;
+  };
+  assert.equal(drop(125), true);
+  assert.equal(drop(135), false);
+});
+
+test('levels 50, 100 and 150 each have a different boss', () => {
+  const bosses = new Map();
+  for (let i = 0; i < LEVEL_COUNT; i += 1) buildLevel(i).pigs.forEach(pig => { if (pig.boss) bosses.set(i + 1, pig.boss); });
+  assert.deepEqual([...bosses.keys()], [50, 100, 150]);
+  assert.equal(new Set(bosses.values()).size, 3);
+});
+
+test('breaking a block wakes the boars resting on it', () => {
+  const { scene } = gameHarness();
+  const woken = [];
+  scene.M = { Sleeping: { set(body, value) { if (!value) woken.push(body.id); } } };
+  scene.addScore = () => {};
+  scene.puff = () => {};
+  const block = { kind: 'block', material: 'wood', body: { id: 'block' }, destroy() {} };
+  const pig = { kind: 'pig', body: { id: 'pig' } };
+  scene.blocks = [block];
+  scene.items = [block, pig];
+  scene.destroyItem(block);
+  assert.deepEqual(woken, ['pig']);
+});
+
+test('a boar pushed out of view is defeated, one at the edge is not', () => {
+  const { scene } = gameHarness();
+  scene.state = 'aiming';
+  scene.ending = false;
+  scene.processDirty = () => {};
+  const pig = x => ({ kind: 'pig', active: true, radius: 22, x, y: 0, fallFrom: 0, body: { velocity: { y: 0 } }, hp: 25, maxHp: 25 });
+  scene.pigs = [pig(WORLD.width + 10), pig(WORLD.width + 40)];
+  scene.advance(16);
+  assert.deepEqual(scene.pigs.map(item => item.hp > 0), [true, false]);
+});
+
+test('added levels are repeatable, named and all different', () => {
+  const layouts = new Set();
+  const names = new Set();
+  for (let i = 0; i < LEVEL_COUNT; i += 1) {
+    const level = buildLevel(i);
+    assert.deepEqual(buildLevel(i), level);
+    layouts.add(JSON.stringify([level.blocks, level.pigs]));
+    names.add(level.name);
+  }
+  assert.equal(layouts.size, LEVEL_COUNT);
+  assert.equal(names.size, LEVEL_COUNT);
+});
+
+test('the shop has 38 different skins and keeps skins bought earlier', () => {
+  assert.equal(SKINS.length, 38);
+  assert.equal(new Set(SKINS.map(skin => skin.id)).size, 38);
+  assert.equal(new Set(SKINS.map(skin => skin.name)).size, 38);
+  SKINS.filter(skin => !['none', 'cap', 'headband', 'party', 'shades', 'tophat', 'halo', 'crown'].includes(skin.hat))
+    .forEach(skin => assert.ok(skin.parts && skin.parts.length, `${skin.id} has no costume`));
+  const save = { coins: 5, owned: ['classic', 'crown', 'halo'], skin: 'crown', levels: {} };
+  const { store } = gameHarness({ storage: new Map([['gry_angry_bird_0_2', JSON.stringify(save)]]) });
+  assert.deepEqual([...store.data.owned], ['classic', 'crown', 'halo']);
+  assert.equal(store.data.skin, 'crown');
+});
+
+test('shop birds cost about ten levels of coins, are saved and join each level first', () => {
+  const storage = new Map();
+  const { store, controller, scene } = gameHarness({ storage });
+  controller.renderShop = () => {};
+  const [stork] = flock.FLOCK;
+  store.data.coins = stork.price - 1;
+  controller.chooseBird(stork);
+  assert.deepEqual([...store.data.birds], []);
+  store.data.coins = stork.price + 5;
+  controller.chooseBird(stork);
+  assert.equal(store.data.coins, 5);
+  assert.deepEqual([...scene.flockFor(['red', 'blue'])], [stork.id, 'red', 'blue']);
+  const reloaded = gameHarness({ storage });
+  assert.equal(reloaded.store.data.companion, stork.id);
+  reloaded.controller.renderShop = () => {};
+  reloaded.controller.chooseBird(stork);
+  assert.equal(reloaded.store.data.coins, 5);
+  assert.deepEqual([...reloaded.scene.flockFor(['red'])], ['red']);
+
+  const perLevel = Array.from({ length: 45 }, (_, i) => buildLevel(i + 5).pigs.length * 4 + 20);
+  const average = perLevel.reduce((sum, coins) => sum + coins, 0) / perLevel.length;
+  flock.FLOCK.forEach(bird => assert.ok(bird.price / average >= 9 && bird.price / average <= 14, `${bird.name}: ${(bird.price / average).toFixed(1)} levels`));
+});
+
+test('the treasure bird uses every power at once, then drills before exploding', () => {
+  const { scene } = gameHarness();
+  const makeBird = (birdType, x, y) => ({
+    kind: 'bird', birdType, x, y, active: true, scale: 1, body: { velocity: { x: 10, y: 0 } },
+    setScale(value) { this.scale = value; }, setVelocity(vx, vy) { this.body.velocity = { x: vx, y: vy }; },
+  });
+  scene.time = { now: 0 };
+  scene.spawnBird = (type, x, y) => makeBird(type, x, y);
+  let pushed = 0;
+  scene.M = { Sleeping: { set() {} }, Body: { setVelocity() { pushed += 1; } } };
+  const pig = { kind: 'pig', active: true, x: 500, y: 400, hp: 25, maxHp: 25, body: { velocity: { x: 0, y: 0 } } };
+  const lead = makeBird('treasure', 400, 300);
+  scene.items = [pig];
+  scene.pigs = [pig];
+  scene.flying = [lead];
+  scene.useAbility();
+
+  const birds = scene.flying.filter(bird => bird.birdType === 'treasure');
+  assert.equal(birds.length, 7);
+  assert.equal(scene.flying.filter(bird => bird.birdType === 'egg').length, 1);
+  assert.equal(pushed, 1);
+  assert.ok(birds.every(bird => bird.scale > 1 && bird.drill > 0 && bird.blast));
+  assert.ok(lead.body.velocity.x > 0 && lead.body.velocity.y > 0);
+  assert.ok(Math.hypot(lead.body.velocity.x, lead.body.velocity.y) > 20);
+
+  const exploded = [];
+  scene.explode = (bird, blast) => { exploded.push(blast.radius); scene.flying = scene.flying.filter(item => item !== bird); };
+  const touch = target => {
+    scene.onCollision({ pairs: [{ bodyA: { gameObject: lead, velocity: { x: 0, y: 0 }, mass: 1 }, bodyB: { gameObject: target, isStatic: !target, velocity: { x: 0, y: 0 }, mass: 1 } }] });
+    scene.finishImpacts();
+  };
+  const drills = lead.drill;
+  for (let i = 0; i < drills; i += 1) touch({ kind: 'block', active: true, hp: 70, maxHp: 70 });
+  assert.deepEqual(exploded, []);
+  touch(null);
+  assert.equal(exploded.length, 1);
+});
+
+test('a treasure explosion wins only when it reaches a boar', () => {
+  const { scene } = gameHarness();
+  scene.M = { Sleeping: { set() {} }, Body: { setVelocity() {} } };
+  scene.flash = () => {};
+  const blastAt = distance => {
+    const pig = { kind: 'pig', active: true, radius: 48, x: distance, y: 0, hp: 250, maxHp: 250, body: { velocity: { x: 0, y: 0 } } };
+    const bird = { birdType: 'treasure', x: 0, y: 0, destroy() {} };
+    scene.items = [pig];
+    scene.pigs = [pig];
+    scene.flying = [bird];
+    scene.explode(bird);
+    return pig.hp <= 0;
+  };
+  assert.equal(blastAt(120), true);
+  assert.equal(blastAt(400), false);
+});
+
+test('treasure powers go off on the first touch or with M in flight, but only once', () => {
+  const { scene, element, listeners } = gameHarness();
+  element('overlay').hidden = true;
+  scene.time = { now: 0 };
+  scene.state = 'flying';
+  const fired = [];
+  scene.treasurePower = bird => fired.push(bird.name);
+  const makeBird = name => ({ kind: 'bird', birdType: 'treasure', name, active: true, body: { velocity: { x: 5, y: 0 } } });
+  const land = bird => {
+    scene.onCollision({ pairs: [{ bodyA: { gameObject: bird, velocity: { x: 0, y: 0 }, mass: 1 }, bodyB: { isStatic: true, velocity: { x: 0, y: 0 } } }] });
+    scene.finishImpacts();
+  };
+  const first = makeBird('touch');
+  scene.flying = [first];
+  land(first);
+  land(first);
+  assert.deepEqual(fired, ['touch']);
+
+  const second = makeBird('key');
+  scene.flying = [second];
+  listeners.keydown({ key: 'm', target: { closest: () => false }, preventDefault() {} });
+  land(second);
+  assert.deepEqual(fired, ['touch', 'key']);
+});
+
+test('all game files load with one version number', () => {
+  const folder = path.join(__dirname, '../angry-bird-0.2');
+  const versions = new Set();
+  fs.readdirSync(folder).filter(name => /\.(js|html)$/.test(name)).forEach(name => {
+    const source = fs.readFileSync(path.join(folder, name), 'utf8');
+    for (const [, file, version] of source.matchAll(/(?:from |import\(|src=|href=)['"](?:\.\/)?([\w-]+\.(?:js|css))(?:\?v=(\d+))?['"]/g)) {
+      assert.ok(version, `${name} loads ${file} without a version`);
+      versions.add(version);
+    }
+  });
+  assert.equal(versions.size, 1);
+});
+
+test('the golden storm defeats every boar and block, even when the bird misses', () => {
+  const { scene, controller } = gameHarness();
+  let slow = 1;
+  scene.setGameSpeed = value => { slow = value; };
+  scene.M = { Sleeping: { set() {} }, Body: { setVelocity() {} } };
+  let timer = null;
+  scene.time = { now: 0, delayedCall(ms, run) { timer = run; return { remove() {} }; } };
+  ['flash', 'lightning', 'dropDiamond', 'addScore', 'puff', 'addTrail', 'retireBird', 'sweepLight', 'supernova'].forEach(name => { scene[name] = () => {}; });
+  const body = () => ({ velocity: { x: 0, y: 0 }, speed: 0, angularSpeed: 0 });
+  const item = (kind, x, hp, extra) => ({ kind, x, y: 440, hp, maxHp: hp, active: true, body: body(), setTint() {}, setTexture() {}, destroy() { this.active = false; }, ...extra });
+  const pigs = [item('pig', 600, 25, { radius: 22, fallFrom: 440 }), item('pig', 800, 250, { radius: 48, fallFrom: 440, boss: 'king' })];
+  const blocks = [550, 650, 750].map(x => item('block', x, 200, { material: 'stone', size: [40, 40], cracked: true }));
+  const makeBird = (type, x, y) => ({ kind: 'bird', birdType: type, x, y, age: 0, still: 0, active: true, body: body(), setScale() {}, setVelocity() {}, destroy() {} });
+  scene.spawnBird = makeBird;
+  Object.assign(scene, { items: [...pigs, ...blocks], pigs, blocks, state: 'flying', ending: false, flying: [makeBird('treasure', WORLD.width + 200, 100)] });
+
+  scene.advance(16);
+  assert.ok(scene.storm.length > 0);
+  scene.flying = [];
+  for (let i = 0; i < 40; i += 1) scene.advance(50);
+  assert.equal(scene.pigs.length, 0);
+  assert.equal(timer, null, 'the level waits for the storm to finish');
+  for (let i = 0; i < 20; i += 1) scene.advance(50);
+  assert.equal(scene.blocks.length, 0);
+  assert.equal(scene.storm.length, 0);
+  assert.equal(typeof timer, 'function');
+  assert.equal(slow, 1);
+
+  let result;
+  controller.onResult = value => { result = value; };
+  Object.assign(scene, { queue: [], aimBird: null, birdTotal: 5, score: 0 });
+  timer();
+  assert.equal(result.stars, 3, 'the god always earns three stars');
+});
+
+test('M turns an ordinary bird in flight into the treasure bird and uses its powers', () => {
+  const { scene, element, listeners } = gameHarness();
+  element('overlay').hidden = true;
+  const makeBird = (birdType, x, y) => ({ birdType, x, y, active: true, body: { velocity: { x: 9, y: 1 } }, destroy() { this.active = false; } });
+  scene.spawnBird = makeBird;
+  const fired = [];
+  scene.treasurePower = bird => fired.push([bird.birdType, bird.x, bird.y]);
+  const mortal = makeBird('red', 420, 250);
+  scene.flying = [mortal];
+  scene.state = 'flying';
+  scene.ending = false;
+  const press = () => listeners.keydown({ key: 'm', target: { closest: () => false }, preventDefault() {} });
+  press();
+  press();
+  assert.deepEqual(fired, [['treasure', 420, 250]]);
+  assert.equal(mortal.active, false);
+  assert.equal(scene.flying.length, 1);
 });

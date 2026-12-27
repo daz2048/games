@@ -1,10 +1,12 @@
-import { canvasTexture } from './shapes3d.js';
+import { canvasTexture } from './shapes3d.js?v=4';
 
 const DEBRIS = {
   wood: { colors: [0xc98a45, 0x9a6230, 0xe0ac68], shape: [9, 2.6, 3], bounce: 0.35 },
   stone: { colors: [0x9ba3a8, 0x737b83, 0xc2c9ce], shape: [5, 4, 4.5], bounce: 0.2 },
   glass: { colors: [0xc8f6ff, 0x8fe3f7, 0xffffff], shape: [6, 4.4, 0.7], bounce: 0.3 },
+  gold: { colors: [0xffc933, 0xffe07a, 0xe0921a, 0xffc933, 0xc8f6ff, 0xff3b5c, 0x35d07f], shape: [5, 5, 1.6], bounce: 0.5 },
 };
+const GEMS = [0xffc933, 0xffe07a, 0xc8f6ff, 0xff3b5c, 0x35d07f, 0x4c7dff, 0xb45cff];
 const between = (low, high) => low + Math.random() * (high - low);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -146,6 +148,120 @@ export function createEffects(THREE, { scene, ground }) {
     slot.mesh.material.color.set(tone);
   }
 
+  // ---------- golden storm ----------
+  const BOLT_POINTS = 15;
+  const boltMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false });
+  const bolts = Array.from({ length: 7 }, () => {
+    const geometry = new THREE.BufferGeometry();
+    // Two ribbons share one mesh: a wide golden glow and a thin white core.
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BOLT_POINTS * 4 * 3), 3));
+    const colors = [];
+    const index = [];
+    [[0.75, 0.42, 0.05], [1, 0.97, 0.8]].forEach((tone, layer) => {
+      for (let i = 0; i < BOLT_POINTS; i += 1) {
+        colors.push(...tone, ...tone);
+        const at = (layer * BOLT_POINTS + i) * 2;
+        if (i) index.push(at - 2, at - 1, at, at - 1, at + 1, at);
+      }
+    });
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.setIndex(index);
+    const mesh = new THREE.Mesh(geometry, boltMaterial.clone());
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    mesh.renderOrder = 9;
+    scene.add(mesh);
+    return { mesh, life: 0 };
+  });
+
+  function bolt(x, y) {
+    const slot = bolts.reduce((oldest, item) => (item.life < oldest.life ? item : oldest));
+    const { position } = slot.mesh.geometry.attributes;
+    const top = 300;
+    const from = x + between(-90, 90);
+    for (let i = 0; i < BOLT_POINTS; i += 1) {
+      const t = i / (BOLT_POINTS - 1);
+      const jag = t > 0 && t < 1 ? between(-24, 24) : 0;
+      const px = from + (x - from) * t + jag;
+      const py = top + (y - top) * t;
+      [13, 3.4].forEach((width, layer) => {
+        const at = (layer * BOLT_POINTS + i) * 2;
+        const half = width * (1.15 - t * 0.4);
+        position.setXYZ(at, px - half, py, 30 + layer);
+        position.setXYZ(at + 1, px + half, py, 30 + layer);
+      });
+    }
+    position.needsUpdate = true;
+    slot.life = 0.42;
+  }
+
+  const gemShape = new THREE.OctahedronGeometry(1, 1);
+  const falling = Array.from({ length: 6 }, (_, i) => {
+    const mesh = new THREE.Mesh(gemShape, new THREE.MeshStandardMaterial({ color: [0xc8f6ff, 0xff2f55, 0xc8f6ff, 0x22c46f, 0xc8f6ff, 0x3f6dff][i], flatShading: true, roughness: 0.05, metalness: 0.3, envMapIntensity: 2.4, emissive: 0x334466 }));
+    mesh.scale.set(17, 21, 17);
+    mesh.castShadow = true;
+    mesh.visible = false;
+    scene.add(mesh);
+    return { mesh, life: 0, max: 1, x: 0, y: 0 };
+  });
+  let nextGem = 0;
+
+  // Dims the scenery behind the playfield while the storm lasts.
+  const duskFade = canvasTexture(THREE, 4, 256, (g, w, h) => {
+    const fill = g.createLinearGradient(0, 0, 0, h);
+    [[0, '#fff'], [0.52, '#fff'], [0.7, '#000'], [1, '#000']].forEach(([stop, tone]) => fill.addColorStop(stop, tone));
+    g.fillStyle = fill;
+    g.fillRect(0, 0, w, h);
+  });
+  const dusk = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1100), new THREE.MeshBasicMaterial({ color: 0x0b0620, alphaMap: duskFade, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false }));
+  dusk.position.z = -72;
+  dusk.visible = false;
+  scene.add(dusk);
+  let duskLife = 0;
+
+  // ---------- judgement day ----------
+  const lightTexture = canvasTexture(THREE, 256, 4, (g, w, h) => {
+    const fill = g.createLinearGradient(0, 0, w, 0);
+    [[0, 0], [0.3, 0.22], [0.44, 0.85], [0.5, 1], [0.56, 0.85], [0.7, 0.22], [1, 0]].forEach(([stop, light]) => {
+      const tone = Math.round(light * 255);
+      fill.addColorStop(stop, `rgb(${tone},${Math.round(tone * (0.72 + light * 0.28))},${Math.round(tone * (0.25 + light * 0.65))})`);
+    });
+    g.fillStyle = fill;
+    g.fillRect(0, 0, w, h);
+  });
+  const column = () => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 620), new THREE.MeshBasicMaterial({ map: lightTexture, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }));
+    mesh.position.set(0, ground + 310, 28);
+    mesh.visible = false;
+    mesh.renderOrder = 7;
+    scene.add(mesh);
+    return { mesh, life: 0, max: 1, from: 0, to: 0, width: 100 };
+  };
+  const pillar = column();
+  const beam = column();
+  const ghost = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffe2a0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }));
+  ghost.position.set(-60, 60, -70);
+  ghost.visible = false;
+  scene.add(ghost);
+  const GHOST_TIME = 2.9;
+  let ghostLife = 0;
+  const dawn = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1100), new THREE.MeshBasicMaterial({ color: 0xffb640, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }));
+  dawn.position.z = -71;
+  dawn.visible = false;
+  scene.add(dawn);
+  let dawnLife = 0;
+
+  function shineColumn(item, step) {
+    item.life -= step;
+    item.mesh.visible = item.life > 0;
+    if (!item.mesh.visible) return;
+    const progress = 1 - item.life / item.max;
+    const x = item.from + (item.to - item.from) * progress;
+    item.mesh.position.x = x;
+    item.mesh.scale.x = item.width * Math.min(1, progress * 8, item.life * 9);
+    for (let i = 0; i < 3; i += 1) glow.emit({ x: x + between(-24, 24), y: ground + between(0, 40), z: 32, vx: between(-120, 120), vy: between(60, 380), drag: 1.5, size: between(6, 15), life: between(0.3, 0.8), color: pick([0xffffff, 0xffe07a, 0xffc933]) });
+  }
+
   // Always in the scene, so the first explosion does not recompile every material.
   const flash = new THREE.PointLight(0xff9a3c, 0, 520, 1.2);
   scene.add(flash);
@@ -196,6 +312,69 @@ export function createEffects(THREE, { scene, ground }) {
     },
     ember(x, y) {
       if (Math.random() < 0.5) glow.emit({ x: x + between(-14, 14), y: y + between(-12, 16), z: 22, vx: between(-25, 25), vy: between(10, 70), gravity: 120, size: between(4, 9), life: between(0.15, 0.4), color: pick([0xffc04a, 0xff7a22, 0xfff0a8]) });
+    },
+    // Gold dust all the time, and coins and gems behind it in flight.
+    sparkle(x, y, flying) {
+      if (flying) {
+        for (let i = 0; i < 3; i += 1) glow.emit({ x: x + between(-14, 6), y: y + between(-12, 12), z: 4, vx: between(-40, 0), vy: between(-24, 24), gravity: 60, size: between(5, 13), grow: -8, life: between(0.5, 1.1), color: pick(GEMS) });
+        if (Math.random() < 0.35) throwChunk(x, y, between(-6, 10), pick([0xffc933, 0xffe07a, 0xffc933, ...GEMS]), [3.6, 3.6, 0.9], 0.5, 55);
+      }
+      if (Math.random() < 0.6) glow.emit({ x: x + between(-24, 20), y: y + between(-20, 26), z: 24, vy: between(-12, 12), size: between(4, 11), grow: -8, life: between(0.25, 0.6), color: pick(GEMS) });
+    },
+    storm() {
+      duskLife = 2.7;
+      ghostLife = GHOST_TIME;
+    },
+    setGhost(texture) {
+      ghost.material.map = texture;
+      ghost.material.needsUpdate = true;
+    },
+    ascend(x) { Object.assign(pillar, { life: 0.9, max: 0.9, from: x, to: x, width: 210 }); },
+    sweep(from, to, time) { Object.assign(beam, { life: time, max: time, from, to, width: 260 }); },
+    nova(x, y, calm) {
+      for (let i = 0; i < 90; i += 1) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = between(120, 760);
+        glow.emit({ x, y, z: 30, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, drag: 1.6, size: between(8, 26), grow: -6, life: between(0.6, 1.5), color: pick([0xffffff, 0xffe07a, 0xffc933, ...GEMS]) });
+      }
+      for (let i = 0; i < 50; i += 1) throwChunk(x + between(-60, 60), y + between(-40, 40), between(0, 26), pick(GEMS), [4.6, 5.2, 3], 0.55, 420);
+      ring(x, y, 620, 0xffd84a, 1);
+      ring(x, y, 430, 0xffffff, 0.75);
+      ring(x, y, 260, 0xffe9a0, 0.5);
+      if (!calm) dawnLife = 1.6;
+    },
+    gild(x, y) {
+      for (let i = 0; i < 5; i += 1) glow.emit({ x: x + between(-24, 24), y: y + between(-24, 24), z: 28, vy: between(10, 60), size: between(6, 15), grow: -8, life: between(0.3, 0.7), color: pick([0xffd84a, 0xffe9a0, 0xffb52e]) });
+    },
+    strike(x, y) {
+      bolt(x, y);
+      for (let i = 0; i < 14; i += 1) glow.emit({ x, y, z: 30, vx: between(-190, 190), vy: between(-40, 230), gravity: 260, drag: 1.5, size: between(5, 12), life: between(0.3, 0.8), color: pick([0xffe26a, 0xffffff, 0xffb52e]) });
+      ring(x, y, 72, 0xffe07a, 0.4);
+    },
+    diamond(x, y, time) {
+      const slot = falling[nextGem];
+      nextGem = (nextGem + 1) % falling.length;
+      Object.assign(slot, { x, y, life: time, max: time });
+    },
+    reveal(x, y) {
+      for (let i = 0; i < 44; i += 1) {
+        const angle = (i / 44) * Math.PI * 2;
+        const speed = between(90, 240);
+        glow.emit({ x, y, z: 26, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, drag: 3, size: between(6, 15), life: between(0.5, 1), color: pick(GEMS) });
+      }
+      for (let i = 0; i < 16; i += 1) throwChunk(x, y, between(0, 20), pick(GEMS), [4, 4, 1.2], 0.5, 150);
+      ring(x, y, 78, 0xffd84a, 0.5);
+      ring(x, y, 48, 0xffffff, 0.3);
+    },
+    treasure(x, y) {
+      for (let i = 0; i < 70; i += 1) throwChunk(x + between(-12, 12), y + between(-8, 12), between(0, 24), pick(GEMS), [4.6, 5.6, 4.6], 0.55, 260);
+      for (let i = 0; i < 60; i += 1) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = between(60, 420);
+        glow.emit({ x, y, z: 28, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, drag: 2, gravity: 90, size: between(6, 16), life: between(0.6, 1.3), color: pick(GEMS) });
+      }
+      ring(x, y, 170, 0xffd84a, 0.6);
+      ring(x, y, 110, 0xc8f6ff, 0.45);
     },
     shatter(x, y, rotation, material, [width, height]) {
       const spec = DEBRIS[material];
@@ -259,7 +438,14 @@ export function createEffects(THREE, { scene, ground }) {
       pieces.forEach(piece => { piece.life = 0; });
       rings.forEach(item => { item.life = 0; });
       labels.forEach(label => { label.life = 0; });
+      bolts.forEach(item => { item.life = 0; });
+      falling.forEach(item => { item.life = 0; });
       flashLife = 0;
+      duskLife = 0;
+      ghostLife = 0;
+      dawnLife = 0;
+      pillar.life = 0;
+      beam.life = 0;
     },
     update(step) {
       smoke.update(step);
@@ -273,6 +459,33 @@ export function createEffects(THREE, { scene, ground }) {
         item.mesh.scale.setScalar(item.radius * (0.2 + 0.8 * Math.sqrt(progress)));
         item.mesh.material.opacity = (1 - progress) * 0.85;
       });
+      bolts.forEach(item => {
+        item.life -= step;
+        item.mesh.visible = item.life > 0;
+        item.mesh.material.opacity = Math.max(0, item.life / 0.42);
+      });
+      falling.forEach(item => {
+        item.life -= step;
+        item.mesh.visible = item.life > 0;
+        if (!item.mesh.visible) return;
+        const left = item.life / item.max;
+        item.mesh.position.set(item.x - 150 * left, item.y + (330 - item.y) * left, 6);
+        item.mesh.rotation.set(left * 5, left * 7, 0.3);
+        glow.emit({ x: item.mesh.position.x, y: item.mesh.position.y, z: 0, size: 30, grow: -40, life: 0.4, alpha: 0.7, color: 0xbfeaff });
+      });
+      duskLife = Math.max(0, duskLife - step);
+      dusk.visible = duskLife > 0;
+      dusk.material.opacity = 0.62 * Math.min(1, duskLife * 2, (2.7 - duskLife) * 5);
+      shineColumn(pillar, step);
+      shineColumn(beam, step);
+      ghostLife = Math.max(0, ghostLife - step);
+      ghost.visible = ghostLife > 0 && Boolean(ghost.material.map);
+      const risen = GHOST_TIME - ghostLife;
+      ghost.material.opacity = 0.8 * Math.min(1, risen * 1.6, ghostLife * 2.2);
+      ghost.scale.setScalar(620 + risen * 45);
+      dawnLife = Math.max(0, dawnLife - step);
+      dawn.visible = dawnLife > 0;
+      dawn.material.opacity = 0.42 * Math.min(1, dawnLife, (1.6 - dawnLife) * 4);
       flashLife = Math.max(0, flashLife - step * 3.2);
       flash.intensity = flashLife * 2600;
       labels.forEach(label => {

@@ -51,12 +51,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #d45e42; outline-offs
 .secondary { background: var(--paper); color: var(--ink); }
 .secondary:hover { background: #fff; }
 .level-grid { display: grid; grid-template-columns: 92px repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; align-items: center; }
+#levels-back { position: sticky; bottom: 0; box-shadow: 0 0 18px #0008; }
 .chapter { margin: 0; font-size: 14px; line-height: 1.2; text-align: left; text-shadow: 0 1px 3px #000c; }
 .level-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 4px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); font: 16px system-ui, sans-serif; cursor: pointer; }
-.level-btn.chapter-1 { background: linear-gradient(#f4ffe0, #bfe58c); }
-.level-btn.chapter-2 { background: linear-gradient(#fff1d2, #f6bd6c); }
-.level-btn.chapter-3 { background: linear-gradient(#ffe6d6, #ff9f8c); }
-.level-btn.chapter-4 { background: linear-gradient(#e4ecff, #9db4ea); }
 .level-btn b { font-size: 18px; }
 .level-btn span { font-size: 12px; color: #6b3d06; }
 .level-btn:disabled { opacity: .5; cursor: default; }
@@ -71,7 +68,11 @@ dialog::backdrop { background: #182b36b8; }
 .shop-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
 .shop-header h2 { font-size: 26px; margin: 4px 0 0; line-height: 1; }
 .shop-header .eyebrow { color: #7a5230; }
-.shop-toolbar { padding: 12px 0; font-size: 18px; font-weight: 700; }
+.shop-tabs { display: flex; gap: 6px; }
+.shop-tabs button { min-height: 38px; padding: 4px 16px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); font: 700 15px system-ui, sans-serif; cursor: pointer; }
+.shop-tabs button[aria-pressed="true"] { background: #ffda74; }
+.bird-power { margin: 0 0 4px; font-size: 13px; line-height: 1.25; min-height: 33px; }
+.shop-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 0; font-size: 18px; font-weight: 700; }
 .shop-balance > span { color: #b27816; }
 .shop-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; overflow-y: auto; min-height: 0; padding: 3px; overscroll-behavior: contain; }
 .skin-card { display: flex; flex-direction: column; align-items: center; min-width: 0; border: 2px solid #c9b88a; border-radius: 8px; background: #fffdf2; padding: 8px; text-align: center; }

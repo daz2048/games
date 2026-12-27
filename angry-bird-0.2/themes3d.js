@@ -1,4 +1,6 @@
-import { canvasTexture, merge, random, roundedBox } from './shapes3d.js';
+import { BIOMES } from './biomes3d.js?v=4';
+import { createScenery } from './scenery3d.js?v=4';
+import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=4';
 
 export const LEVELS_PER_THEME = 5;
 export const themeIndex = level => Math.floor(level / LEVELS_PER_THEME) % THEMES.length;
@@ -14,7 +16,7 @@ export const THEMES = [
     id: 'autumn', sky: [0x5b9bc9, 0xb9d3d6, 0xffe6bd], fog: [0xf4dcb6, 1300, 4600], exposure: 0.98, environment: 0.45,
     sun: { color: 0xffdca6, power: 3.1, at: [-420, 430, 500], disc: [-760, 600, 0xffc97a, 520] }, rim: [0xffcf8a, 1.1], hemisphere: [0xffeacb, 0x7a5a2c, 1],
     grass: [0xa9973a, 0x8c7a2c, 0xd0a63e], hills: [0xb98a35, 0xa8673a, 0x9a8478], tree: 'round', leaves: [0xe07b22, 0xc9452a, 0xeeb12f], flowers: [0xe8542e, 0xffb52e],
-    clouds: 0xfff4e2, drift: { kind: 'leaf', color: 0xe8842a }, landmark: 'pumpkins',
+    clouds: 0xfff4e2, drift: { kind: 'leaf', colors: [0xe8842a, 0xd9482a, 0xf0b52e] }, landmark: 'pumpkins',
   },
   {
     id: 'sunset', sky: [0x3b2a78, 0xd9567a, 0xffb765], fog: [0xf39a6d, 1100, 4300], exposure: 1.02, environment: 0.45,
@@ -28,13 +30,31 @@ export const THEMES = [
     grass: [0x2f6a5a, 0x245348, 0x4a8f72], hills: [0x28566a, 0x234a72, 0x2c4a86], tree: 'pine', leaves: [0x1f5a50, 0x2a6a5a, 0x1c4a52], flowers: [0x9fd0ff, 0xe8f0ff],
     clouds: 0x6d86c0, drift: { kind: 'firefly', color: 0xf4ff8a }, landmark: 'castle', stars: true,
   },
+  ...BIOMES,
 ];
+
+const KEEP_BUILT = 3;
+const DRIFTS = {
+  seed: { size: 1.5, count: 26, rise: 8, span: 340, wind: 24, sway: 22, opacity: 0.8 },
+  firefly: { size: 2.3, count: 26 },
+  leaf: { count: 34, rise: -34, span: 440, wind: 24, sway: 22 },
+  snow: { size: 2, count: 110, rise: -46, span: 470, wind: 14, sway: 16, opacity: 0.95 },
+  bubble: { size: 3.6, count: 46, rise: 44, span: 460, wind: 0, sway: 9, opacity: 0.5 },
+  ember: { size: 1.9, count: 60, rise: 40, span: 420, wind: 18, sway: 16, opacity: 1 },
+  rain: { count: 150, rise: -640, span: 520, wind: -60, sway: 0, opacity: 0.45, upright: true },
+};
 
 export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, ground }) {
   const matte = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
   const prop = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
   const foliage = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
   const lit = new THREE.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false });
+  const glowing = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  const gloss = new THREE.MeshPhysicalMaterial({ vertexColors: true, flatShading: true, roughness: 0.12, clearcoat: 1, envMapIntensity: 1.6, emissive: 0xffffff, emissiveIntensity: 0.06 });
+  const gold = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.45 });
+  const space = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, fog: false });
+  const rainbow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false, transparent: true, opacity: 0.6, depthWrite: false });
+  const aurora = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const dummy = new THREE.Object3D();
   const built = new Map();
   let active = null;
@@ -45,20 +65,92 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
     g.fillStyle = fill;
     g.fillRect(0, 0, 256, 256);
   });
-  const speckle = canvasTexture(THREE, 512, 512, (g, w, h) => {
+  // Neutral ground detail: soft patches, blades, specks and small stones. Every setting tints it.
+  const speckle = canvasTexture(THREE, 1024, 1024, (g, w, h) => {
     const rand = random(5);
-    g.fillStyle = '#e4e4e4';
+    const wrapped = (x, y, reach, draw) => {
+      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) if (x + dx > -reach && x + dx < w + reach && y + dy > -reach && y + dy < h + reach) draw(x + dx, y + dy);
+    };
+    g.fillStyle = '#dcdcdc';
     g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 5200; i += 1) {
-      g.fillStyle = rand() > 0.5 ? `rgba(255,255,255,${rand() * 0.5})` : `rgba(60,70,40,${rand() * 0.22})`;
-      g.fillRect(rand() * w, rand() * h, 1 + rand() * 3, 2 + rand() * 9);
+    for (let i = 0; i < 70; i += 1) {
+      const radius = 50 + rand() * 120;
+      const tone = rand() > 0.5 ? '255,255,255' : '70,78,60';
+      const strength = 0.1 + rand() * 0.16;
+      wrapped(rand() * w, rand() * h, radius, (x, y) => {
+        const fill = g.createRadialGradient(x, y, 0, x, y, radius);
+        fill.addColorStop(0, `rgba(${tone},${strength})`);
+        fill.addColorStop(1, `rgba(${tone},0)`);
+        g.fillStyle = fill;
+        g.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+      });
+    }
+    g.lineCap = 'round';
+    for (let i = 0; i < 9000; i += 1) {
+      const x = rand() * w;
+      const y = rand() * h;
+      g.strokeStyle = rand() > 0.5 ? `rgba(255,255,255,${0.1 + rand() * 0.4})` : `rgba(50,60,38,${0.08 + rand() * 0.26})`;
+      g.lineWidth = 1 + rand() * 1.8;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + (rand() - 0.5) * 8, y - 4 - rand() * 12);
+      g.stroke();
+    }
+    for (let i = 0; i < 130; i += 1) {
+      const x = rand() * w;
+      const y = rand() * h;
+      const size = 2 + rand() * 4;
+      g.fillStyle = 'rgba(60,60,56,.35)';
+      g.beginPath(); g.ellipse(x + 1, y + 1.5, size * 1.2, size * 0.8, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(246,244,238,.75)';
+      g.beginPath(); g.ellipse(x, y, size, size * 0.65, 0, 0, Math.PI * 2); g.fill();
     }
   });
-  speckle.wrapS = THREE.RepeatWrapping;
-  speckle.wrapT = THREE.RepeatWrapping;
-  speckle.repeat.set(16, 9);
-  speckle.anisotropy = 8;
-  const turf = new THREE.MeshStandardMaterial({ map: speckle, vertexColors: true, roughness: 0.95 });
+  const tiled = (across, along) => {
+    const texture = speckle.clone();
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(across, along);
+    texture.anisotropy = 8;
+    return texture;
+  };
+  const turfMap = tiled(13, 6);
+  const slopeMap = tiled(12, 2.5);
+  const turf = new THREE.MeshStandardMaterial({ map: turfMap, bumpMap: turfMap, bumpScale: 2.2, vertexColors: true, roughness: 0.95 });
+  const slope = new THREE.MeshStandardMaterial({ map: slopeMap, bumpMap: slopeMap, bumpScale: 3, vertexColors: true, roughness: 0.95 });
+
+  const breeze = { value: 0 };
+  const grass = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
+  grass.onBeforeCompile = shader => {
+    shader.uniforms.breeze = breeze;
+    shader.vertexShader = `uniform float breeze;\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 rooted = instanceMatrix[3].xyz;
+      transformed.x += (sin(breeze * 1.6 + rooted.x * 0.018 + rooted.z * 0.03) * 0.16 + sin(breeze * 3.7 + rooted.x * 0.07) * 0.05) * position.y * position.y;`);
+  };
+
+  // A clump of curved blades, dark at the root and bright at the tip. Blades face the camera.
+  function grassClump() {
+    const blades = [[-0.5, 0.75, -0.42], [-0.26, 1, -0.18], [0, 1.15, 0.06], [0.24, 0.95, 0.24], [0.48, 0.7, 0.46], [0.1, 0.62, -0.34], [-0.12, 0.66, 0.36]];
+    const position = [];
+    const normal = [];
+    const colors = [];
+    blades.forEach(([x, height, lean], blade) => {
+      const rows = [0, 0.4, 0.75, 1].map(k => ({ x: x + lean * k * k, y: height * k, half: 0.085 * (1 - k * k), light: 0.5 + k * 0.62 }));
+      const vertex = (row, side) => {
+        position.push(row.x + side * row.half, row.y, blade * 0.03);
+        normal.push(side * 0.25, 0.8, 0.55);
+        colors.push(row.light, row.light, row.light * 0.92);
+      };
+      for (let i = 0; i < 3; i += 1) {
+        const [low, high] = [rows[i], rows[i + 1]];
+        vertex(low, -1); vertex(low, 1); vertex(high, 1);
+        if (i < 2) { vertex(low, -1); vertex(high, 1); vertex(high, -1); }
+      }
+    });
+    const geometry = new THREE.BufferGeometry();
+    Object.entries({ position, normal, color: colors }).forEach(([name, values]) => geometry.setAttribute(name, new THREE.Float32BufferAttribute(values, 3)));
+    return geometry;
+  }
 
   function skyDome([top, middle, horizon]) {
     const geometry = new THREE.SphereGeometry(6000, 32, 48);
@@ -88,7 +180,7 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
     const target = generator.fromScene(studio, 0.02, 10, 9000);
     generator.dispose();
     studio.traverse(node => { if (node.isMesh) { node.geometry.dispose(); node.material.dispose(); } });
-    return target.texture;
+    return target;
   }
 
   function field(theme, rand) {
@@ -134,7 +226,7 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
     }
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geometry.computeVertexNormals();
-    const mesh = new THREE.Mesh(geometry, matte);
+    const mesh = new THREE.Mesh(geometry, slope);
     mesh.position.z = z - depth / 2;
     return { mesh, at: (x, t) => [x, surface(x, t), z - t * depth] };
   }
@@ -182,10 +274,11 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
     ]);
   }
 
-  function plants(theme, rand, group) {
-    const tuft = merge(THREE, [[-0.35, 0.3, 0.8], [0, 0, 1], [0.35, -0.3, 0.75]].map(([x, tilt, height]) => ({
-      geo: new THREE.ConeGeometry(0.16, 1, 4), at: [x, height / 2, 0], rot: [0, 0, tilt], scale: [1, height, 1],
-    })));
+  const shared = new Set([matte, prop, foliage, lit, turf, slope, grass, glowing, gloss, gold, space, rainbow, aurora]);
+  const scenery = createScenery(THREE, { ground, scatter, materials: { prop, foliage, glowing, gloss, gold, space, rainbow, aurora } });
+
+  function plants(theme, rand, group, hill) {
+    const pebbles = theme.tuft === 'pebble';
     const place = () => {
       for (;;) {
         const x = (rand() - 0.5) * 1500;
@@ -193,20 +286,37 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
         if (Math.abs(z) > 34) return [x, ground - 1, z];
       }
     };
-    group.add(scatter(tuft, matte, Array.from({ length: 950 }, () => ({
-      at: place(), scale: 5 + rand() * 7, turn: (rand() - 0.5) * 1.2, tint: theme.grass[Math.floor(rand() * 3)],
-    }))));
-    const flower = merge(THREE, [
+    const tone = () => theme.grass[Math.floor(rand() * 3)];
+    if (pebbles) {
+      group.add(scatter(scenery.pebble(), matte, Array.from({ length: 240 }, () => ({ at: place(), scale: 3 + rand() * 6, turn: (rand() - 0.5) * 1.2, tint: tone() }))));
+    }
+    if (!pebbles || theme.dryGrass) {
+      const clump = grassClump();
+      const tint = () => (theme.dryGrass ? theme.dryGrass : tone());
+      // Low in front of the playfield, taller towards the hills.
+      const field = Array.from({ length: pebbles ? 260 : 2300 }, () => {
+        const at = place();
+        return { at, scale: (at[2] > 0 ? 6 : 8) + rand() * (at[2] > 0 ? 5 : 8 - at[2] * 0.012), turn: (rand() - 0.5) * 1.1, tint: tint() };
+      });
+      const slopes = pebbles || !hill || theme.sea ? [] : Array.from({ length: 900 }, () => ({
+        at: hill.at((rand() - 0.5) * 1900, rand() * 0.75), scale: 13 + rand() * 13, turn: (rand() - 0.5) * 1.1, tint: rand() > 0.4 ? theme.hills[0] : tone(),
+      }));
+      group.add(scatter(clump, grass, [...field, ...slopes]));
+    }
+    if (!theme.flowers) return;
+    const flower = scenery.bloom(theme.bloom) || merge(THREE, [
       { geo: new THREE.CylinderGeometry(0.05, 0.05, 1, 5), at: [0, 0.5, 0], color: 0x7fae5a },
       ...[0, 1, 2, 3, 4].map(i => ({ geo: new THREE.SphereGeometry(0.2, 8, 6), at: [Math.cos(i * 1.257) * 0.22, 1.05 + Math.sin(i * 1.257) * 0.22, 0], scale: [1, 1, 0.5] })),
       { geo: new THREE.SphereGeometry(0.15, 8, 6), at: [0, 1.05, 0.1], color: 0xffcf3a },
     ]);
-    group.add(scatter(flower, matte, Array.from({ length: 90 }, () => ({
+    const bloom = { glowshroom: glowing, crystal: gloss }[theme.bloom] || matte;
+    group.add(scatter(flower, bloom, Array.from({ length: 90 }, () => ({
       at: place(), scale: 7 + rand() * 4, turn: (rand() - 0.5) * 0.8, tint: theme.flowers[Math.floor(rand() * theme.flowers.length)],
     }))));
   }
 
   const LANDMARKS = {
+    ...scenery.landmarks,
     windmill(group) {
       const tower = new THREE.Mesh(merge(THREE, [
         { geo: new THREE.CylinderGeometry(32, 48, 150, 10), at: [0, 75, 0], color: 0xf4ead6 },
@@ -302,17 +412,68 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
   };
 
   function clouds(theme, rand, group) {
-    const puff = merge(THREE, [[0, 0, 1], [0.95, -0.12, 0.72], [-0.95, -0.15, 0.7], [0.42, 0.42, 0.68], [-0.4, 0.34, 0.62], [1.6, -0.3, 0.42], [-1.6, -0.3, 0.44]].map(([x, y, size]) => ({
-      geo: new THREE.SphereGeometry(1, 20, 14), at: [x, y, 0], scale: [size, size * 0.72, size * 0.8],
-    })));
-    const material = new THREE.MeshStandardMaterial({ color: theme.clouds, roughness: 1, emissive: theme.clouds, emissiveIntensity: 0.32, fog: false });
-    return Array.from({ length: 8 }, (_, i) => {
-      const cloud = new THREE.Mesh(puff, material);
-      cloud.position.set(-1500 + i * 410 + rand() * 140, 300 + rand() * 270, -1500 - rand() * 500);
-      cloud.scale.setScalar(52 + rand() * 46);
+    if (!theme.clouds) return [];
+    const material = new THREE.MeshStandardMaterial({ color: theme.clouds, vertexColors: true, roughness: 1, emissive: theme.clouds, emissiveIntensity: 0.3, fog: false });
+    const shapes = [21, 34, 55].map(seed => cloudShape(random(seed)));
+    group.add(wisps(theme, rand));
+    return Array.from({ length: 9 }, (_, i) => {
+      const cloud = new THREE.Mesh(shapes[i % 3], material);
+      cloud.position.set(-1650 + i * 400 + rand() * 150, 310 + rand() * 270, -1500 - rand() * 600);
+      const size = 58 + rand() * 48;
+      cloud.scale.set(size * (rand() > 0.5 ? 1 : 1.18), size, size);
       group.add(cloud);
       return cloud;
     });
+  }
+
+  // Many small bumpy puffs on a flat base, bright on top and shaded underneath.
+  function cloudShape(rand) {
+    const puffs = [];
+    for (let i = 0; i < 24; i += 1) {
+      const along = (rand() - 0.5) * 2;
+      const crown = 1 - along * along;
+      const size = 0.24 + crown * 0.34 * (0.6 + rand() * 0.6);
+      puffs.push({ geo: lumpy(3, i * 1.7), at: [along * 1.75, crown * rand() * 0.72 + size * 0.35, (rand() - 0.5) * 0.8], scale: [size * 1.15, size, size] });
+    }
+    const geometry = merge(THREE, puffs);
+    const { position, color } = geometry.attributes;
+    for (let i = 0; i < position.count; i += 1) {
+      const y = position.getY(i);
+      const light = 0.66 + 0.34 * Math.min(1, Math.max(0, (y + 0.1) / 0.8));
+      color.setXYZ(i, light, light, Math.min(1, light + 0.05));
+      if (y < 0) position.setY(i, y * 0.3);
+    }
+    return geometry;
+  }
+
+  const wispTexture = canvasTexture(THREE, 512, 128, (g, w, h) => {
+    const rand = random(77);
+    for (let i = 0; i < 60; i += 1) {
+      const x = 60 + rand() * (w - 120);
+      const y = h / 2 + (rand() - 0.5) * h * 0.45;
+      const reach = 30 + rand() * 60;
+      g.save();
+      g.translate(x, y);
+      g.scale(1, 0.16);
+      const fill = g.createRadialGradient(0, 0, 0, 0, 0, reach);
+      fill.addColorStop(0, 'rgba(255,255,255,.2)');
+      fill.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = fill;
+      g.fillRect(-reach, -reach, reach * 2, reach * 2);
+      g.restore();
+    }
+  });
+
+  function wisps(theme, rand) {
+    const veil = new THREE.Group();
+    const material = new THREE.SpriteMaterial({ map: wispTexture, color: theme.clouds, transparent: true, opacity: 0.7, depthWrite: false, fog: false, toneMapped: false });
+    for (let i = 0; i < 6; i += 1) {
+      const wisp = new THREE.Sprite(material);
+      wisp.position.set(-2100 + i * 850 + rand() * 300, 640 + rand() * 560, -3300);
+      wisp.scale.set(1500 + rand() * 700, 230 + rand() * 120, 1);
+      veil.add(wisp);
+    }
+    return veil;
   }
 
   function stars(rand) {
@@ -323,16 +484,17 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
     return new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xe8f0ff, size: 2.2, sizeAttenuation: false, fog: false, toneMapped: false, transparent: true, opacity: 0.85 }));
   }
 
-  function drifters({ kind, color }, rand) {
-    const shape = kind === 'leaf' ? new THREE.CircleGeometry(4.6, 5) : new THREE.SphereGeometry(kind === 'firefly' ? 2.3 : 1.5, 8, 6);
+  function drifters({ kind, color, colors }, rand) {
+    const motion = DRIFTS[kind];
+    const shape = kind === 'leaf' ? new THREE.CircleGeometry(4.6, 5) : kind === 'rain' ? new THREE.BoxGeometry(0.7, 20, 0.7) : new THREE.SphereGeometry(motion.size, 8, 6);
     const material = kind === 'leaf'
       ? new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 })
-      : new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, transparent: true, opacity: kind === 'firefly' ? 1 : 0.8 });
-    const items = Array.from({ length: kind === 'leaf' ? 34 : 26 }, () => ({
+      : new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, transparent: true, opacity: motion.opacity || 1 });
+    const items = Array.from({ length: motion.count }, () => ({
       x: (rand() - 0.5) * 1200, y: rand(), z: -60 - rand() * 260, speed: 0.6 + rand() * 0.8, phase: rand() * 6.3,
     }));
     const mesh = scatter(shape, material, items.map(() => ({
-      at: [0, 0, 0], scale: 1, tint: kind === 'leaf' ? [color, 0xd9482a, 0xf0b52e][Math.floor(rand() * 3)] : color,
+      at: [0, 0, 0], scale: 1, tint: colors ? colors[Math.floor(rand() * colors.length)] : color,
     })));
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     return {
@@ -347,11 +509,12 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
             dummy.position.set(item.x + Math.sin(travel * 0.6 + item.phase) * 50, ground + 24 + item.y * 130 + Math.sin(travel + item.phase) * 16, item.z);
             dummy.scale.setScalar(Math.max(0.05, Math.sin(travel * 2.2 + item.phase)));
           } else {
-            const fall = kind === 'leaf' ? wrap(item.y * 440 - travel * 34, 440) : wrap(item.y * 340 + travel * 8, 340);
-            dummy.position.set(wrap(item.x + 600 + travel * 24, 1200) - 600 + Math.sin(travel + item.phase) * 22, ground + fall, item.z);
+            const height = wrap(item.y * motion.span + travel * motion.rise, motion.span);
+            dummy.position.set(wrap(item.x + 600 + travel * motion.wind, 1200) - 600 + Math.sin(travel + item.phase) * motion.sway, ground + height, item.z);
             dummy.scale.setScalar(1);
           }
-          dummy.rotation.set(travel * 1.4 + item.phase, travel, item.phase);
+          if (motion.upright) dummy.rotation.set(0, 0, -0.09);
+          else dummy.rotation.set(travel * 1.4 + item.phase, travel, item.phase);
           dummy.updateMatrix();
           mesh.setMatrixAt(i, dummy.matrix);
         });
@@ -360,42 +523,71 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
     };
   }
 
+  function sunDisc([x, y, color, size]) {
+    const disc = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
+    disc.position.set(x, y, -4000);
+    disc.scale.setScalar(size * 2.2);
+    return disc;
+  }
+
   function build(theme, seed) {
     const rand = random(100 + seed);
     const group = new THREE.Group();
     group.add(skyDome(theme.sky), field(theme, rand));
-    const [discX, discY, discColor, discSize] = theme.sun.disc;
-    const disc = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color: discColor, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
-    disc.position.set(discX, discY, -4000);
-    disc.scale.setScalar(discSize * 2.2);
-    group.add(disc);
+    if (theme.sun.disc) group.add(sunDisc(theme.sun.disc));
     if (theme.stars) group.add(stars(rand));
+    if (theme.sea) {
+      const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 5200), new THREE.MeshStandardMaterial({ color: theme.sea, roughness: 0.22 }));
+      sea.rotation.x = -Math.PI / 2;
+      sea.position.set(0, ground + 14, -3150);
+      group.add(sea);
+    }
 
-    const ridges = [ridge(theme.hills[0], -430, 120, seed + 0.4), ridge(theme.hills[1], -950, 270, seed + 2.1), ridge(theme.hills[2], -1700, 560, seed + 4.4)];
-    ridges.forEach(item => group.add(item.mesh));
+    const heights = theme.heights || [120, 270, 560];
+    const ridges = [[-430, 0.4], [-950, 2.1], [-1700, 4.4]].map(([z, phase], i) => (heights[i] ? ridge(theme.hills[i], z, heights[i], seed + phase) : null));
+    ridges.forEach(item => { if (item) group.add(item.mesh); });
     const trees = [];
-    for (let i = 0; i < 88; i += 1) {
-      const back = i >= 42;
+    const [treeSize, treeSpread] = theme.treeSize || [theme.tree === 'pine' ? 74 : 68, 52];
+    const treeCount = theme.treeCount || 88;
+    const front = Math.round(treeCount * 0.48);
+    for (let i = 0; i < treeCount; i += 1) {
+      const back = i >= front;
       const x = (rand() - 0.5) * (back ? 2700 : 1900);
       const near = !back && Math.abs(x + 150) < 130;
-      if (near) continue;
+      const row = ridges[back ? 1 : 0];
+      const depth = rand();
+      if (near || !row || (theme.sea && back)) continue;
       trees.push({
-        at: ridges[back ? 1 : 0].at(x, 0.12 + rand() * 0.8), scale: (theme.tree === 'pine' ? 74 : 68) + rand() * 52, turn: rand() * 6,
+        at: row.at(x, theme.sea ? depth * 0.22 : 0.12 + depth * 0.8), scale: treeSize + rand() * treeSpread, turn: theme.tree === 'tower' ? 0 : rand() * 6,
         tint: theme.leaves[Math.floor(rand() * theme.leaves.length)],
       });
     }
-    group.add(scatter(treeShape(theme.tree), foliage, trees));
-    plants(theme, rand, group);
+    const trunk = theme.tree === 'crystal' || theme.tree === 'gemtree' ? gloss : foliage;
+    group.add(scatter(scenery.tree(theme.tree) || treeShape(theme.tree), trunk, trees));
+    const lights = scenery.treeLights(theme.tree);
+    if (lights) group.add(scatter(lights, glowing, trees.map(tree => ({ ...tree, tint: 0xffffff }))));
+    plants(theme, rand, group, ridges[0]);
     const landmark = LANDMARKS[theme.landmark](group, rand);
     const sky = clouds(theme, rand, group);
     const drift = drifters(theme.drift, rand);
     group.add(drift.mesh);
     scene.add(group);
+    const reflections = environment(theme);
     return {
-      group, environment: environment(theme),
+      group, environment: reflections.texture,
+      dispose() {
+        scene.remove(group);
+        reflections.dispose();
+        group.traverse(node => {
+          if (node.geometry && !node.isSprite) node.geometry.dispose();
+          if (node.isInstancedMesh) node.dispose();
+          if (node.material && !shared.has(node.material)) node.material.dispose();
+        });
+      },
       update(context) {
         landmark(context);
         drift.update(context);
+        if (!context.calm) breeze.value = context.time;
         if (context.calm) return;
         sky.forEach((cloud, i) => {
           cloud.position.x += context.step * (7 + i);
@@ -408,9 +600,16 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
   return {
     show(index) {
       const theme = THEMES[index];
-      if (!built.has(index)) built.set(index, build(theme, index));
+      // The most recently shown settings stay in memory; older ones are rebuilt when needed.
+      const current = built.get(index) || build(theme, index);
+      built.delete(index);
+      built.set(index, current);
+      [...built.keys()].slice(0, -KEEP_BUILT).forEach(key => {
+        built.get(key).dispose();
+        built.delete(key);
+      });
       built.forEach((item, key) => { item.group.visible = key === index; });
-      active = built.get(index);
+      active = current;
       sun.color.set(theme.sun.color);
       sun.intensity = theme.sun.power;
       sun.position.set(...theme.sun.at);

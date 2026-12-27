@@ -5,7 +5,7 @@
   const ui = Object.fromEntries(['game', 'overlay', 'sound', 'pause', 'restart', 'shop-open', 'shop-close', 'shop', 'shop-grid',
     'shop-wallet', 'shop-status', 'wallet', 'score', 'levelname', 'birdsleft', 'hint', 'notice', 'fatal',
     'panel-menu', 'panel-levels', 'panel-result', 'panel-paused', 'play', 'open-levels', 'level-grid', 'result-title',
-    'result-stars', 'result-detail', 'result-next', 'result-retry', 'result-levels', 'resume', 'paused-levels', 'levels-back', 'stage', 'playfield',
+    'result-stars', 'result-detail', 'result-next', 'result-retry', 'result-levels', 'resume', 'paused-levels', 'levels-back', 'stage', 'playfield', 'tab-skins', 'tab-birds',
   ].map(id => [id, $(id)]));
 
   function fatal(error) {
@@ -13,31 +13,48 @@
     if (error) console.error(error);
   }
 
-  if (!window.AngryLevels || !window.Phaser) {
-    fatal(new Error(!window.AngryLevels ? 'Angry Bird level data failed to load' : 'Phaser failed to load'));
+  if (!window.AngryLevels || !window.AngrySkins || !window.AngryFlock || !window.Phaser) {
+    fatal(new Error(!window.AngryLevels ? 'Angry Bird level data failed to load' : !window.AngrySkins ? 'Angry Bird skins failed to load' : !window.AngryFlock ? 'Angry Bird shop birds failed to load' : 'Phaser failed to load'));
     return;
   }
-  const { WORLD, SLING, MATERIALS, BIRDS, PIG, LEVEL_COUNT, buildLevel, starsFor } = window.AngryLevels;
+  const { WORLD, SLING, MATERIALS, BIRDS, PIG, BOSSES, LEVEL_COUNT, buildLevel, starsFor } = window.AngryLevels;
 
   const STORAGE_KEY = 'gry_angry_bird_0_2';
-  const CHAPTERS = ['Meadow', 'Autumn forest', 'Sunset hills', 'Moonlit night'];
+  // Name and level button colours for each setting, in the same order as THEMES in themes3d.js.
+  const CHAPTERS = [
+    ['Meadow', '#f4ffe0', '#bfe58c'], ['Autumn forest', '#fff1d2', '#f6bd6c'], ['Sunset hills', '#ffe6d6', '#ff9f8c'],
+    ['Moonlit night', '#e4ecff', '#9db4ea'], ['Dark forest', '#d4f2df', '#6fb48c'], ['Snowy valley', '#ffffff', '#c4def0'],
+    ['Sunny beach', '#fff6d8', '#7fd6e4'], ['Golden desert', '#fff2d0', '#e8bd70'], ['Candy land', '#fff0fa', '#ffa8dc'],
+    ['Haunted woods', '#eee2ff', '#b48ad0'], ['Wild jungle', '#eaffd0', '#74c46a'], ['Volcano', '#ffe2d0', '#f07a4a'],
+    ['Under the sea', '#e0fbff', '#5fc0e0'], ['Cherry blossom', '#fff4f8', '#ffb0d0'], ['Crystal cave', '#ece4ff', '#9a84e0'],
+    ['Savanna', '#fff4d0', '#e0b450'], ['Moon base', '#f2f4fa', '#a8aec4'], ['Mushroom valley', '#fff0e4', '#f08a78'],
+    ['Misty swamp', '#f4f6d0', '#a4b464'], ['Northern lights', '#e0fff4', '#6ad8c0'], ['Neon city', '#ffe6fa', '#d47ae0'],
+    ['Cloud kingdom', '#ffffff', '#b4d8ff'], ['Stormy hills', '#eaf0f4', '#94a8b8'], ['Golden kingdom', '#fffbe0', '#ffcc3a'],
+  ];
+  const LEVELS_PER_CHAPTER = 5;
   const DAMAGE = { threshold: 3, scale: 3 };
+  const FATAL_FALL = 3; // boar heights
+  const CRUSH = { length: 100, speed: 2.5, bossDamage: 90 };
   const BOOST_SPEED = 20;
   const BLAST = { radius: 100, damage: 140, push: 9 };
+  const EGG_BLAST = { radius: 80, damage: 120, push: 8 };
+  const FIRE_BLAST = { radius: 150, damage: 180, push: 11 };
+  const GUST = { reach: 280, push: 9 };
+  const DIVE_SPEED = 22;
+  const DRILL_BLOCKS = 4;
+  const GOLDEN_DRILL = 8;
+  // Times in milliseconds from the moment the treasure bird uses its power.
+  const STORM = { slowMotion: 0.35, slowFor: 750, lightning: 170, rain: 750, diamonds: 12, diamondFall: 420, finale: 1950, judgement: 750 };
+  const BEAM = { from: 330, to: 1000, steps: 18 };
+  const BOSS_COINS = 100;
   const GRAVITY_STEP = 0.001 * (1000 / 60) ** 2;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const debugMode = new URLSearchParams(location.search).has('test');
 
-  const SKINS = [
-    { id: 'classic', name: 'Classic', price: 0, hat: 'none', trail: 0xffffff },
-    { id: 'cap', name: 'Blue Cap', price: 15, hat: 'cap', trail: 0x6bb3ff },
-    { id: 'headband', name: 'Headband', price: 20, hat: 'headband', trail: 0xff7a7a },
-    { id: 'party', name: 'Party Hat', price: 30, hat: 'party', trail: 0xff7ad9 },
-    { id: 'shades', name: 'Cool Shades', price: 40, hat: 'shades', trail: 0x9be37a },
-    { id: 'tophat', name: 'Top Hat', price: 60, hat: 'tophat', trail: 0xc9c9c9 },
-    { id: 'halo', name: 'Halo', price: 80, hat: 'halo', trail: 0xfff2a0 },
-    { id: 'crown', name: 'Crown', price: 120, hat: 'crown', trail: 0xffd34d },
-  ];
+  const { SKINS } = window.AngrySkins;
+  const { FLOCK, EGG } = window.AngryFlock;
+  FLOCK.forEach(bird => { BIRDS[bird.id] = bird; });
+  BIRDS.egg = EGG;
 
   const clamp = Phaser.Math.Clamp;
 
@@ -60,7 +77,7 @@
 
   async function startView(scene) {
     try {
-      const { createView } = await import('./view3d.js');
+      const { createView } = await import('./view3d.js?v=4');
       view = createView({ canvas: ui.stage, levels: window.AngryLevels, skins: SKINS, reducedMotion: () => reducedMotion.matches, onLost: dropView });
       scene.renderView = (renderer, time, delta) => {
         try {
@@ -83,7 +100,7 @@
 
   // ---------- persistence ----------
   const store = {
-    data: { coins: 0, owned: ['classic'], skin: 'classic', sound: true, levels: {} },
+    data: { coins: 0, owned: ['classic'], skin: 'classic', birds: [], companion: null, sound: true, levels: {} },
     warned: false,
     load() {
       try {
@@ -94,6 +111,8 @@
         if (Number.isFinite(saved.coins) && saved.coins >= 0) d.coins = Math.floor(saved.coins);
         if (Array.isArray(saved.owned)) d.owned = ['classic', ...saved.owned.filter(id => ids.includes(id) && id !== 'classic')];
         if (d.owned.includes(saved.skin)) d.skin = saved.skin;
+        if (Array.isArray(saved.birds)) d.birds = FLOCK.map(bird => bird.id).filter(id => saved.birds.includes(id));
+        if (d.birds.includes(saved.companion)) d.companion = saved.companion;
         if (typeof saved.sound === 'boolean') d.sound = saved.sound;
         if (saved.levels && typeof saved.levels === 'object') {
           for (let i = 0; i < LEVEL_COUNT; i += 1) {
@@ -184,6 +203,9 @@
       else if (name === 'break') { this.noise(ctx, 0.18, 0.14); this.tone(ctx, 320, 90, 0.16, 'sawtooth', 0.05); }
       else if (name === 'pig') { this.tone(ctx, 420, 120, 0.22, 'square', 0.08); this.noise(ctx, 0.1, 0.06); }
       else if (name === 'boom') { this.noise(ctx, 0.45, 0.22); this.tone(ctx, 120, 35, 0.4, 'sine', 0.2); }
+      else if (name === 'treasure') [784, 988, 1319, 1568, 2093].forEach((f, i) => this.tone(ctx, f, f, 0.16, 'triangle', 0.07, i * 0.06));
+      else if (name === 'god') [131, 196, 262, 330, 392, 523, 784].forEach((f, i) => this.tone(ctx, f, f * 1.01, 1.5, 'triangle', 0.05, i * 0.05));
+      else if (name === 'zap') { this.tone(ctx, 1500, 90, 0.2, 'sawtooth', 0.05); this.noise(ctx, 0.12, 0.07); }
       else if (name === 'win') [523, 659, 784, 1047].forEach((f, i) => this.tone(ctx, f, f, 0.2, 'square', 0.06, i * 0.12));
       else if (name === 'lose') [392, 330, 262].forEach((f, i) => this.tone(ctx, f, f * 0.97, 0.28, 'triangle', 0.1, i * 0.2));
     },
@@ -245,19 +267,54 @@
     }
   }
 
+  // Flat side view of the 3D costume parts from skins.js.
+  const OUTLINES = {
+    ball: Array.from({ length: 20 }, (_, i) => [Math.cos(i * 0.314), Math.sin(i * 0.314)]),
+    ring: Array.from({ length: 20 }, (_, i) => [Math.cos(i * 0.314) * 1.1, Math.sin(i * 0.314) * 0.14]),
+    dome: Array.from({ length: 11 }, (_, i) => [Math.cos(i * 0.314), Math.sin(i * 0.314)]),
+    cone: [[-1, -0.5], [1, -0.5], [0, 0.5]],
+    tube: [[-1, -0.5], [1, -0.5], [1, 0.5], [-1, 0.5]],
+    box: [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]],
+    gem: [[-1, 0], [0, -1], [1, 0], [0, 1]],
+  };
+
+  function drawCostume(g, parts, cx, cy, r) {
+    parts.filter(([shape, position, , , turn]) => position[2] >= 0 && !(shape === 'ring' && turn && turn[2] > 1 && position[1] > 0.3)).sort((a, b) => a[1][2] - b[1][2]).forEach(([shape, [x, y], [width, height], color, turn = [0, 0, 0]]) => {
+      // Hoods wrap around the back of the head, so only their top shows from the side.
+      if (shape === 'ball' && width >= 0.75 && height >= 0.75) {
+        shape = 'dome';
+        height = y + height - 0.5;
+        y = 0.5;
+      }
+      const cos = Math.cos(turn[2]);
+      const sin = Math.sin(turn[2]);
+      g.fillStyle(color, 1);
+      g.fillPoints(OUTLINES[shape].map(([px, py]) => new Phaser.Geom.Point(
+        cx + (x + px * width * cos - py * height * sin) * r, cy - (y + px * width * sin + py * height * cos) * r,
+      )), true);
+    });
+  }
+
   // Same forest cast as models3d.js: hoopoe, kingfisher, swallow and eagle-owl.
   const FOREST = {
     red: { body: 0xe39a5c, belly: 0xf8dfc2, wing: 0x2d2a33 },
     blue: { body: 0x0f9ea6, belly: 0xf28b3a, wing: 0x0b6f8c },
     yellow: { body: 0x323c78, belly: 0xfff0da, wing: 0x222a58 },
     black: { body: 0x71506f, belly: 0xdcbd94, wing: 0x4f3650 },
+    treasure: { body: 0xffc933, belly: 0xffeeb0, wing: 0xc98a14 },
   };
 
   function drawBird(g, type, skin, r) {
     const cx = r * 2;
     const cy = r * 2;
-    const look = FOREST[type];
-    const covered = !['none', 'shades', 'headband', 'halo'].includes(skin.hat);
+    if (type === 'egg') {
+      g.fillStyle(EGG.color, 1);
+      g.fillEllipse(cx, cy, r * 1.7, r * 2.1);
+      return;
+    }
+    const shopBird = BIRDS[type].look && BIRDS[type];
+    const look = shopBird ? shopBird.look : FOREST[type];
+    const covered = !skin.open && !['none', 'shades', 'headband', 'halo'].includes(skin.hat);
     g.fillStyle(look.wing, 1);
     if (type === 'yellow') {
       g.fillTriangle(cx - r * 0.7, cy - r * 0.2, cx - r * 1.9, cy - r * 0.45, cx - r * 0.8, cy + r * 0.1);
@@ -278,6 +335,30 @@
       g.fillTriangle(cx - r * 0.75, cy - r * 0.6, cx - r * 0.6, cy - r * 1.4, cx - r * 0.1, cy - r * 0.9);
       g.fillTriangle(cx + r * 0.75, cy - r * 0.6, cx + r * 0.65, cy - r * 1.4, cx + r * 0.15, cy - r * 0.9);
     }
+    if (type === 'treasure') {
+      const [ax, ay] = [cx - r * 0.35, cy];
+      [0x2f62ff, 0xe6fbff, 0xff1f4b, 0xe6fbff, 0x12c46b, 0xe6fbff, 0xa844ff].forEach((gem, i) => {
+        const angle = Math.PI * (0.5 + i * 0.105);
+        const tip = reach => [ax + Math.cos(angle) * r * reach, ay - Math.sin(angle) * r * reach];
+        g.lineStyle(r * 0.34, i % 2 ? 0xffe08a : 0xffb822, 1);
+        g.lineBetween(ax, ay, ...tip(1.42));
+        g.lineStyle(r * 0.12, i % 2 ? 0x7a1fd0 : 0x1236c8, 1);
+        g.lineBetween(ax, ay, ...tip(1.2));
+        g.fillStyle(0xffe08a, 1);
+        g.fillCircle(...tip(1.45), r * 0.2);
+        g.fillStyle(gem, 1);
+        g.fillCircle(...tip(1.45), r * 0.14);
+      });
+      for (let i = 0; i < 6; i += 1) {
+        const angle = Math.PI * (0.42 + i * 0.12);
+        g.lineStyle(r * 0.13, i % 2 ? 0xfff3c4 : 0xffffff, 0.9);
+        g.lineBetween(cx - r * 0.2, cy, cx - r * 0.2 + Math.cos(angle) * r * 1.75, cy - Math.sin(angle) * r * 1.85);
+      }
+      g.fillStyle(0x7a16c4, 1);
+      g.fillTriangle(cx - r * 0.4, cy - r * 0.5, cx - r * 1.65, cy + r * 0.95, cx + r * 0.1, cy + r * 0.95);
+      g.fillStyle(0xffffff, 1);
+      for (let i = 0; i < 7; i += 1) g.fillCircle(cx - r * 1.65 + i * r * 0.29, cy + r * 0.95, r * 0.13);
+    }
     g.fillStyle(look.body, 1);
     g.fillCircle(cx, cy, r);
     g.fillStyle(look.belly, 1);
@@ -295,15 +376,39 @@
       g.fillStyle(0x3a2f35, 1);
       g.fillTriangle(cx + r * 0.12, cy, cx + r * 0.36, cy, cx + r * 0.26, cy + r * 0.32);
     } else {
-      const length = { red: 1.85, blue: 1.95, yellow: 1.3 }[type];
+      const length = { red: 1.85, blue: 1.95, yellow: 1.3, treasure: 1.35 }[type];
+      if (shopBird) drawCostume(g, [...shopBird.parts, ...(covered ? [] : shopBird.crest)], cx, cy, r);
       g.fillStyle(0x2f2b33, 1);
-      g.fillTriangle(cx + r * 0.88, cy - r * 0.2, cx + r * length, cy + (type === 'red' ? r * 0.3 : 0), cx + r * 0.9, cy + r * 0.12);
+      if (length) g.fillTriangle(cx + r * 0.88, cy - r * 0.2, cx + r * length, cy + (type === 'red' ? r * 0.3 : 0), cx + r * 0.9, cy + r * 0.12);
       g.fillStyle(0xffffff, 1);
       g.fillCircle(cx + r * 0.46, cy - r * 0.25, r * 0.22);
       g.fillStyle(0x14121a, 1);
       g.fillCircle(cx + r * 0.5, cy - r * 0.25, r * 0.15);
     }
+    if (type === 'treasure') {
+      g.fillStyle(0xfff4c4, 0.9);
+      g.fillEllipse(cx - r * 0.3, cy - r * 0.55, r * 0.5, r * 0.22);
+      for (let i = 0; i < 9; i += 1) {
+        const angle = Math.PI * (0.06 + i * 0.105);
+        g.fillStyle(i % 2 ? 0xffe08a : 0xe0921a, 1);
+        g.fillCircle(cx + Math.cos(angle) * r * 0.85, cy + r * 0.18 + Math.sin(angle) * r * 0.5, r * 0.11);
+      }
+      g.fillStyle(0xffe08a, 1);
+      g.fillCircle(cx + r * 0.25, cy + r * 0.78, r * 0.27);
+      g.fillStyle(0xd8f8ff, 1);
+      g.fillTriangle(cx + r * 0.05, cy + r * 0.7, cx + r * 0.45, cy + r * 0.7, cx + r * 0.25, cy + r * 1.02);
+      g.fillStyle(0xffc02e, 1);
+      g.fillRect(cx - r * 0.75, cy - r * 0.38, r * 1.75, r * 0.1);
+      g.fillRect(cx + r * 0.1, cy - r * 0.45, r * 0.86, r * 0.46);
+      g.fillStyle(0x1a0f33, 1);
+      g.fillRect(cx + r * 0.17, cy - r * 0.38, r * 0.34, r * 0.32);
+      g.fillRect(cx + r * 0.57, cy - r * 0.38, r * 0.34, r * 0.32);
+      if (!covered && !['halo'].includes(skin.hat)) drawHat(g, 'crown', cx, cy, r);
+      g.lineStyle(r * 0.12, 0xfff0a8, 1);
+      g.strokeEllipse(cx, cy - r * 1.8, r * 1.3, r * 0.3);
+    }
     drawHat(g, skin.hat, cx, cy, r);
+    drawCostume(g, skin.parts || [], cx, cy, r);
   }
 
   function birdTexture(scene, type, skinId, r) {
@@ -311,10 +416,10 @@
     return withGraphics(scene, `bird-${type}-${skin.id}-${r}`, r * 4, r * 4, g => drawBird(g, type, skin, r));
   }
 
-  function pigTexture(scene, big, hurt) {
-    const r = big ? PIG.bigRadius : PIG.radius;
+  function pigTexture(scene, { big, boss }, hurt) {
+    const r = boss ? BOSSES[boss].radius : big ? PIG.bigRadius : PIG.radius;
     const size = r * 3;
-    return withGraphics(scene, `pig-${big ? 'big' : 'small'}-${hurt ? 'hurt' : 'ok'}`, size, size, g => {
+    return withGraphics(scene, `pig-${boss || (big ? 'big' : 'small')}-${hurt ? 'hurt' : 'ok'}`, size, size, g => {
       const c = size / 2;
       const fur = hurt ? 0x9b7768 : 0x8a5c3c;
       const dark = 0x4a2f22;
@@ -351,6 +456,13 @@
         g.beginPath(); g.arc(c, c - r * 0.55, r * 0.85, Math.PI, 0, false); g.closePath(); g.fillPath();
         g.fillStyle(0xc08a40, 1);
         g.fillRect(c - r * 0.92, c - r * 0.68, r * 1.84, r * 0.2);
+      } else if (boss) {
+        const [plate, trim] = { iron: [0x8a94a6, 0xc9922e], crystal: [0x6ae8ff, 0xc88aff], king: [0xffc933, 0xd8322f] }[boss];
+        g.fillStyle(plate, 1);
+        g.fillRect(c - r * 0.8, c - r * 0.85, r * 1.6, r * 0.32);
+        [-0.6, 0, 0.6].forEach(dx => g.fillTriangle(c + r * (dx - 0.22), c - r * 0.8, c + r * (dx + 0.22), c - r * 0.8, c + r * dx, c - r * 1.4));
+        g.fillStyle(trim, 1);
+        [-0.6, 0, 0.6].forEach(dx => g.fillCircle(c + r * dx, c - r * 0.69, r * 0.1));
       }
     });
   }
@@ -401,6 +513,9 @@
       this.dirty = new Set();
       this.queueIcons = [];
       this.effects = [];
+      this.pendingBlasts = [];
+      this.wakePower = null;
+      this.storm = [];
       this.lastThud = 0;
       this.trailClock = 0;
       this.buildBackdrop();
@@ -458,6 +573,9 @@
       this.dragging = false;
       this.aim.clear();
       this.aimDots = [];
+      this.storm = [];
+      this.wakePower = null;
+      this.setGameSpeed(1);
       if (this.endTimer) this.endTimer.remove(false);
       this.endTimer = null;
     }
@@ -467,10 +585,13 @@
       const data = buildLevel(index);
       this.levelIndex = index;
       this.levelName = data.name;
-      this.queue = data.birds.slice();
-      this.birdTotal = data.birds.length;
+      this.queue = this.flockFor(data.birds);
+      this.birdTotal = this.queue.length;
+      this.blessed = false;
+      this.pendingBlasts = [];
       this.score = 0;
       this.pigsTotal = data.pigs.length;
+      this.hasBoss = data.pigs.some(pig => pig.boss);
       this.ending = false;
       this.settleTime = 0;
       this.calmTime = 0;
@@ -483,6 +604,11 @@
       this.showNextBird();
       this.state = 'menu';
       controller.updateHud(this);
+    }
+
+    // A bird chosen in the shop joins every level as an extra first bird.
+    flockFor(birds) {
+      return store.data.companion ? [store.data.companion, ...birds] : birds.slice();
     }
 
     addBlock(spec) {
@@ -498,13 +624,13 @@
     }
 
     addPig(spec) {
-      const key = pigTexture(this, spec.big, false);
+      const key = pigTexture(this, spec, false);
       const pig = this.matter.add.image(spec.x, spec.y, key, undefined, {
         shape: { type: 'circle', radius: spec.r }, density: PIG.density, friction: 0.6, restitution: 0.1, label: 'pig',
       });
       pig.setDepth(5);
-      const hp = spec.big ? PIG.bigHp : PIG.hp;
-      Object.assign(pig, { kind: 'pig', hp, maxHp: hp, big: spec.big, cracked: false });
+      const hp = spec.boss ? BOSSES[spec.boss].hp : spec.big ? PIG.bigHp : PIG.hp;
+      Object.assign(pig, { kind: 'pig', hp, maxHp: hp, big: spec.big, boss: spec.boss, radius: spec.r, fallFrom: spec.y, cracked: false });
       this.items.push(pig);
       this.pigs.push(pig);
     }
@@ -519,12 +645,38 @@
       this.aimBird = this.add.image(SLING.x, SLING.y, birdTexture(this, type, skin, radius)).setDepth(6);
       Object.assign(this.aimBird, { birdType: type, skinId: skin });
       this.state = 'aiming';
+      const spacing = Math.min(34, 170 / this.queue.length);
       this.queue.forEach((next, slot) => {
         const r = BIRDS[next].radius;
-        const icon = this.add.image(60 + slot * 34, WORLD.ground - r, birdTexture(this, next, skin, r)).setDepth(3);
+        const icon = this.add.image(60 + slot * spacing, WORLD.ground - r, birdTexture(this, next, skin, r)).setDepth(3);
         this.queueIcons.push(Object.assign(icon, { birdType: next, skinId: skin }));
       });
       controller.updateHud(this);
+    }
+
+    // Loads the treasure bird in place of the current one, or puts the original back.
+    swapTreasure() {
+      const bird = this.aimBird;
+      if (this.state !== 'aiming' || this.paused || this.ending || !bird) return false;
+      if (bird.birdType === 'treasure') {
+        bird.birdType = bird.ordinaryType;
+      } else {
+        bird.ordinaryType = bird.birdType;
+        bird.birdType = 'treasure';
+        audio.play('god');
+        if (view) view.reveal(bird.x, bird.y);
+      }
+      bird.setTexture(birdTexture(this, bird.birdType, bird.skinId, BIRDS[bird.birdType].radius));
+      controller.updateHud(this);
+      return true;
+    }
+
+    treasureHit(bird, pig) {
+      if (!this.flying.includes(bird) || this.ending) return;
+      audio.play('treasure');
+      if (view) view.treasure(pig.x, pig.y);
+      else this.flash(pig.x, pig.y, 120, 0xffd84a);
+      this.hurt(pig, pig.maxHp * 2);
     }
 
     begin() {
@@ -606,6 +758,7 @@
       this.calmTime = 0;
       audio.play('launch');
       controller.hideHint();
+      controller.updateHud(this);
     }
 
     spawnBird(type, x, y, vx, vy, used = false) {
@@ -621,12 +774,11 @@
       return bird;
     }
 
-    useAbility() {
-      const lead = this.flying.find(bird => !bird.used && bird.active);
+    useAbility(lead = this.flying.find(bird => !bird.used && bird.active)) {
       if (!lead) return;
       lead.used = true;
       const { x: vx, y: vy } = lead.body.velocity;
-      if (view && lead.birdType !== 'black') view.ability(lead.x, lead.y, lead.birdType === 'blue' ? 0x8fd0ff : 0xffe680);
+      if (view && !['black', 'firebird'].includes(lead.birdType)) view.ability(lead.x, lead.y, lead.birdType === 'blue' ? 0x8fd0ff : 0xffe680);
       if (lead.birdType === 'blue') {
         [-0.24, 0.24].forEach(angle => {
           const cos = Math.cos(angle);
@@ -641,29 +793,261 @@
         audio.play('ability');
       } else if (lead.birdType === 'black') {
         this.explode(lead);
+      } else if (lead.birdType === 'firebird') {
+        this.explode(lead, FIRE_BLAST);
+      } else if (lead.birdType === 'treasure') {
+        this.treasurePower(lead, vx, vy);
+        audio.play('god');
+      } else {
+        this.shopPower(lead, vx, vy);
+        audio.play('ability');
       }
     }
 
-    explode(bird) {
+    shopPower(lead, vx, vy) {
+      const speed = Math.hypot(vx, vy) || 1;
+      if (lead.birdType === 'stork') {
+        this.dropEgg(lead, vx, vy);
+        lead.setVelocity(vx, vy - 5);
+      } else if (lead.birdType === 'woodpecker') {
+        lead.drill = DRILL_BLOCKS;
+        lead.setVelocity((vx / speed) * 18, (vy / speed) * 18);
+      } else if (lead.birdType === 'bullfinch') {
+        lead.setScale(2);
+        lead.setVelocity(vx, vy);
+      } else if (lead.birdType === 'falcon') {
+        const dive = this.diveFrom(lead, vx, vy);
+        lead.setVelocity(dive.x, dive.y);
+      } else if (lead.birdType === 'raven') {
+        this.gust(lead);
+      }
+    }
+
+    // Every power at once, times five, and then the Golden Storm.
+    treasurePower(lead, vx, vy) {
+      this.gust(lead);
+      this.dropEgg(lead, vx, vy);
+      const prey = this.nearestFirst(this.pigs, lead);
+      const dive = this.diveFrom(lead, vx, vy);
+      const twins = [-0.6, -0.4, -0.2, 0.2, 0.4, 0.6].map(angle => {
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const twin = this.spawnBird('treasure', lead.x, lead.y, 0, 0, true);
+        twin.setScale(1.4);
+        twin.blast = BLAST;
+        twin.heading = { x: dive.x * cos - dive.y * sin, y: dive.x * sin + dive.y * cos };
+        this.flying.push(twin);
+        return twin;
+      });
+      lead.setScale(2);
+      lead.blast = FIRE_BLAST;
+      lead.heading = dive;
+      [lead, ...twins].forEach((bird, i) => {
+        bird.drill = GOLDEN_DRILL;
+        bird.prey = prey[i % prey.length] || null;
+        bird.setVelocity(bird.heading.x, bird.heading.y);
+      });
+      this.blessed = true;
+      this.goldenStorm(lead);
+    }
+
+    // Turns an ordinary bird in flight into the treasure bird, powers and all.
+    ascend(bird) {
       const { x, y } = bird;
+      const { x: vx, y: vy } = bird.body.velocity;
+      const risen = this.spawnBird('treasure', x, y, vx, vy);
+      this.flying = this.flying.map(item => (item === bird ? risen : item));
+      bird.destroy();
+      if (view) view.reveal(x, y);
+      this.useAbility(risen);
+    }
+
+    nearestFirst(list, { x, y }) {
+      const distance = item => Phaser.Math.Distance.Between(x, y, item.x, item.y);
+      return list.slice().sort((a, b) => distance(a) - distance(b));
+    }
+
+    // Golden birds curve towards their own boar, then pick another one.
+    chase(bird) {
+      if (!bird.heading) return;
+      if (!bird.prey || !this.pigs.includes(bird.prey)) [bird.prey] = this.nearestFirst(this.pigs, bird);
+      if (!bird.prey) return;
+      const aim = Math.atan2(bird.prey.y - bird.y, bird.prey.x - bird.x);
+      bird.heading.x += (Math.cos(aim) * DIVE_SPEED - bird.heading.x) * 0.14;
+      bird.heading.y += (Math.sin(aim) * DIVE_SPEED - bird.heading.y) * 0.14;
+      bird.setVelocity(bird.heading.x, bird.heading.y);
+    }
+
+    // Everything turns to gold, lightning strikes every boar and diamonds rain down.
+    // Then Judgement Day: a beam of light sweeps everything away and ends in a supernova.
+    // The steps run from advance(), so pausing the game holds the storm too.
+    goldenStorm(bird) {
+      const blocks = this.nearestFirst(this.blocks, bird);
+      const after = (wait, run) => this.storm.push({ wait, run });
+      const alive = item => item.active && !item.dead;
+      if (view) view.storm();
+      if (!reducedMotion.matches) {
+        this.setGameSpeed(STORM.slowMotion);
+        after(STORM.slowFor, () => this.setGameSpeed(1));
+      }
+      blocks.forEach((block, i) => after(80 + i * 22, () => { if (alive(block)) this.gild(block); }));
+      this.nearestFirst(this.pigs, bird).forEach((pig, i) => after(STORM.lightning + i * 140, () => { if (alive(pig)) this.strike(pig); }));
+      const middle = this.nearestFirst([...this.blocks, ...this.pigs], bird).map(item => item.x);
+      for (let i = 0; i < STORM.diamonds; i += 1) {
+        const x = middle.length ? middle[Math.floor(((i + 0.5) / STORM.diamonds) * middle.length)] : 700;
+        const y = WORLD.ground - 30 - (i % 3) * 45;
+        after(STORM.rain + i * 95, () => this.dropDiamond(x, y));
+        after(STORM.rain + i * 95 + STORM.diamondFall, () => this.blastAt(x, y, EGG_BLAST));
+      }
+      after(STORM.finale, () => this.sweepLight());
+      for (let i = 1; i <= BEAM.steps; i += 1) {
+        const reach = i === BEAM.steps ? Infinity : BEAM.from + ((BEAM.to - BEAM.from) * i) / BEAM.steps;
+        after(STORM.finale + (STORM.judgement * i) / BEAM.steps, () => {
+          this.items.filter(item => alive(item) && item.x < reach).forEach(item => this.hurt(item, item.maxHp * 2));
+        });
+      }
+      const centre = middle.length ? middle[Math.floor(middle.length / 2)] : 700;
+      after(STORM.finale + STORM.judgement, () => this.supernova(centre, WORLD.ground - 110));
+    }
+
+    sweepLight() {
+      audio.play('god');
+      if (view) {
+        view.sweep(BEAM.from, BEAM.to, STORM.judgement / 1000);
+        return;
+      }
+      const light = this.add.rectangle(BEAM.from, WORLD.height / 2, 90, WORLD.height, 0xfff0b0, 0.7).setDepth(9);
+      this.effects.push(light);
+      this.tweens.add({ targets: light, x: BEAM.to, duration: STORM.judgement, onComplete: () => this.dropEffect(light) });
+    }
+
+    supernova(x, y) {
+      audio.play('boom');
+      if (view) view.nova(x, y);
+      else [420, 260].forEach(radius => this.flash(x, y, radius, 0xffd84a));
+    }
+
+    runStorm(delta) {
+      this.storm.forEach(step => { step.wait -= delta; });
+      const due = this.storm.filter(step => step.wait <= 0).sort((a, b) => a.wait - b.wait);
+      this.storm = this.storm.filter(step => step.wait > 0);
+      due.forEach(step => step.run());
+    }
+
+    setGameSpeed(value) {
+      const { engine } = this.matter.world;
+      if (engine) engine.timing.timeScale = value;
+    }
+
+    gild(block) {
+      block.golden = true;
+      if (view) view.gild(block.x, block.y);
+      else block.setTint(0xffd24a);
+    }
+
+    strike(item) {
+      audio.play('zap');
+      if (view) view.strike(item.x, item.y);
+      else this.lightning(item.x, item.y);
+      this.hurt(item, item.maxHp * 2);
+    }
+
+    lightning(x, y) {
+      const bolt = this.add.graphics().setDepth(9);
+      [[12, 0xffc02e, 0.6], [4, 0xffffff, 1]].forEach(([width, color, alpha]) => {
+        bolt.lineStyle(width, color, alpha);
+        bolt.beginPath();
+        bolt.moveTo(x + 30, 0);
+        for (let i = 1; i < 7; i += 1) bolt.lineTo(x + (i % 2 ? -22 : 24), (y * i) / 7);
+        bolt.lineTo(x, y);
+        bolt.strokePath();
+      });
+      this.effects.push(bolt);
+      this.tweens.add({ targets: bolt, alpha: 0, duration: 380, onComplete: () => this.dropEffect(bolt) });
+    }
+
+    dropDiamond(x, y) {
+      if (view) {
+        view.diamond(x, y, STORM.diamondFall / 1000);
+        return;
+      }
+      const diamond = this.add.triangle(x - 90, -30, 0, 0, 36, 0, 18, 30, 0xc8f6ff).setDepth(9);
+      this.effects.push(diamond);
+      this.tweens.add({ targets: diamond, x, y, duration: STORM.diamondFall, onComplete: () => this.dropEffect(diamond) });
+    }
+
+    dropEgg(bird, vx, vy) {
+      this.flying.push(this.spawnBird('egg', bird.x, bird.y + 14, vx * 0.35, Math.max(6, vy), true));
+    }
+
+    // Velocity towards the nearest boar, or the current one when none are left.
+    diveFrom(bird, vx, vy) {
+      const target = this.pigs.reduce((best, pig) => {
+        const distance = Phaser.Math.Distance.Between(bird.x, bird.y, pig.x, pig.y);
+        return !best || distance < best.distance ? { pig, distance } : best;
+      }, null);
+      if (!target) return { x: vx, y: vy };
+      const length = target.distance || 1;
+      return { x: ((target.pig.x - bird.x) / length) * DIVE_SPEED, y: ((target.pig.y - bird.y) / length) * DIVE_SPEED };
+    }
+
+    gust(bird) {
+      this.items.forEach(({ x, y, body }) => {
+        const distance = Phaser.Math.Distance.Between(bird.x, bird.y, x, y);
+        if (x < bird.x - 20 || distance > GUST.reach) return;
+        const force = GUST.push * (1 - distance / GUST.reach);
+        this.M.Sleeping.set(body, false);
+        this.M.Body.setVelocity(body, { x: body.velocity.x + force, y: body.velocity.y - force * 0.25 });
+      });
+    }
+
+    // A drilling bird breaks a few blocks and keeps most of its speed.
+    drillInto(bird, block) {
+      bird.drill -= 1;
+      bird.keepVelocity = { x: bird.body.velocity.x * 0.85, y: bird.body.velocity.y * 0.85 };
+      this.hurt(block, block.maxHp);
+    }
+
+    finishImpacts() {
+      // Its powers go off on the first touch if the player has not used them yet.
+      const waiting = this.wakePower;
+      this.wakePower = null;
+      if (waiting && !waiting.used && this.flying.includes(waiting)) this.useAbility(waiting);
+      this.pendingBlasts.splice(0).forEach(bird => { if (this.flying.includes(bird)) this.explode(bird, bird.blast || EGG_BLAST); });
+      this.flying.forEach(bird => {
+        if (bird.keepVelocity) bird.setVelocity(bird.keepVelocity.x, bird.keepVelocity.y);
+        bird.keepVelocity = null;
+      });
+    }
+
+    explode(bird, blast = BLAST) {
+      const { x, y } = bird;
+      // Puffed up, the treasure bird can land just short of a boar, so its explosion counts as a hit too.
+      if (bird.birdType === 'treasure') {
+        this.pigs.forEach(pig => { if (Phaser.Math.Distance.Between(x, y, pig.x, pig.y) < blast.radius + pig.radius) this.treasureHit(bird, pig); });
+      }
       this.flying = this.flying.filter(item => item !== bird);
       bird.destroy();
+      this.blastAt(x, y, blast);
+    }
+
+    blastAt(x, y, blast) {
       audio.play('boom');
-      if (view) view.explode(x, y, BLAST.radius);
-      else this.flash(x, y, BLAST.radius, 0xffb347);
+      if (view) view.explode(x, y, blast.radius);
+      else this.flash(x, y, blast.radius, 0xffb347);
       if (!view && !reducedMotion.matches) this.cameras.main.shake(180, 0.006);
       this.items.slice().forEach(item => {
         const distance = Phaser.Math.Distance.Between(x, y, item.x, item.y);
-        if (distance > BLAST.radius + 20) return;
-        const falloff = 1 - Math.min(1, distance / (BLAST.radius + 20));
+        if (distance > blast.radius + 20) return;
+        const falloff = 1 - Math.min(1, distance / (blast.radius + 20));
         const length = distance || 1;
         const body = item.body;
         this.M.Sleeping.set(body, false);
         this.M.Body.setVelocity(body, {
-          x: body.velocity.x + ((item.x - x) / length) * BLAST.push * falloff,
-          y: body.velocity.y + ((item.y - y) / length) * BLAST.push * falloff - 2 * falloff,
+          x: body.velocity.x + ((item.x - x) / length) * blast.push * falloff,
+          y: body.velocity.y + ((item.y - y) / length) * blast.push * falloff - 2 * falloff,
         });
-        this.hurt(item, BLAST.damage * falloff);
+        this.hurt(item, blast.damage * falloff);
       });
     }
 
@@ -698,16 +1082,52 @@
         [a, b].forEach(object => {
           if (object && object.kind === 'bird') object.body.frictionAir = 0.02;
         });
-        const damage = (impulse - DAMAGE.threshold) * DAMAGE.scale;
-        if (damage > 0) {
-          if (a && a.hp !== undefined) this.hurt(a, damage);
-          if (b && b.hp !== undefined) this.hurt(b, damage);
-        }
+        [[a, b], [b, a]].forEach(([bird, target]) => {
+          if (bird && target && bird.birdType === 'treasure' && target.kind === 'pig') this.treasureHit(bird, target);
+          if (bird && bird.birdType === 'treasure' && !bird.used) this.wakePower = bird;
+          const drilling = Boolean(bird && target && bird.drill && target.kind === 'block');
+          if (drilling) this.drillInto(bird, target);
+          if (bird && !drilling && (bird.birdType === 'egg' || bird.blast)) this.pendingBlasts.push(bird);
+        });
+        [[a, bodyB], [b, bodyA]].forEach(([target, other]) => {
+          if (!target || target.hp === undefined) return;
+          const force = target.kind === 'pig' ? Math.min(speed, this.pushOnPig(other)) * reduced : impulse;
+          this.hurt(target, (force - DAMAGE.threshold) * DAMAGE.scale);
+          if (target.kind === 'pig' && this.crushes(other, target, collision)) this.hurt(target, target.boss ? CRUSH.bossDamage : target.maxHp * 2);
+        });
       });
       if (loud > 6 && this.time.now - this.lastThud > 90) {
         this.lastThud = this.time.now;
         audio.play('thud');
       }
+    }
+
+    // A long log or slab coming down on a boar. Uses the speed where they touch, so toppling posts count too.
+    crushes(other, pig, collision) {
+      const block = other.gameObject;
+      if (!block || block.kind !== 'block' || block.material === 'glass' || Math.max(...block.size) < CRUSH.length) return false;
+      const touch = (collision && collision.supports && collision.supports[0]) || pig;
+      const falling = other.velocity.y + (other.angularVelocity || 0) * (touch.x - block.x);
+      return falling > CRUSH.speed && touch.y < pig.y;
+    }
+
+    // Boars survive short drops and are defeated on landing from three times their own height.
+    checkFalls() {
+      this.pigs.forEach(pig => {
+        if (pig.body.velocity.y > 0.5) {
+          pig.fallFrom = Math.min(pig.fallFrom, pig.y);
+          return;
+        }
+        if (pig.y - pig.fallFrom >= pig.radius * 2 * FATAL_FALL) this.hurt(pig, pig.maxHp * 2);
+        pig.fallFrom = pig.y;
+      });
+    }
+
+    // Landing itself does no collision damage: only birds and blocks that move into a boar do.
+    pushOnPig(other) {
+      const kind = other.gameObject && other.gameObject.kind;
+      if (kind === 'bird') return Infinity;
+      return kind === 'block' ? Math.hypot(other.velocity.x, other.velocity.y) : 0;
     }
 
     hurt(item, amount) {
@@ -723,7 +1143,7 @@
           this.destroyItem(item);
         } else if (!item.cracked && item.hp < item.maxHp * 0.5) {
           item.cracked = true;
-          item.setTexture(item.kind === 'pig' ? pigTexture(this, item.big, true) : blockTexture(this, item.material, item.size[0], item.size[1], true));
+          item.setTexture(item.kind === 'pig' ? pigTexture(this, item, true) : blockTexture(this, item.material, item.size[0], item.size[1], true));
         }
       });
       this.dirty.clear();
@@ -734,7 +1154,7 @@
       const { x, y } = item;
       if (item.kind === 'pig') {
         this.pigs = this.pigs.filter(pig => pig !== item);
-        this.addScore(item.big ? 10000 : 5000, x, y);
+        this.addScore(item.boss ? 30000 : item.big ? 10000 : 5000, x, y);
         if (!view) this.puff(x, y, 0xc79a6c);
         audio.play('pig');
       } else {
@@ -744,6 +1164,8 @@
         audio.play('break');
       }
       this.items = this.items.filter(other => other !== item);
+      // Sleeping bodies ignore a missing support, so wake everything that may have rested on this one.
+      this.items.forEach(other => this.M.Sleeping.set(other.body, false));
       if (view) view.shatter(item);
       item.destroy();
     }
@@ -783,8 +1205,16 @@
 
     advance(delta) {
       if (this.state === 'menu' || this.paused) return;
+      // A boar pushed fully out of view could not be hit any more, so it counts as defeated.
+      this.pigs.forEach(pig => {
+        if (pig.x - pig.radius > WORLD.width || pig.x + pig.radius < 0) this.hurt(pig, pig.maxHp * 2);
+      });
+      this.runStorm(delta);
+      this.flying.forEach(bird => this.chase(bird));
+      this.finishImpacts();
+      this.checkFalls();
       this.processDirty();
-      if (!this.ending && this.pigs.length === 0 && ['aiming', 'flying', 'settling'].includes(this.state)) {
+      if (!this.ending && !this.storm.length && this.pigs.length === 0 && ['aiming', 'flying', 'settling'].includes(this.state)) {
         this.ending = true;
         this.dragging = false;
         this.endTimer = this.time.delayedCall(1400, () => this.finish(true));
@@ -796,7 +1226,10 @@
           const out = bird.x < -60 || bird.x > WORLD.width + 140 || bird.y > WORLD.height + 120;
           bird.still = bird.age > 800 && bird.body.speed < 0.4 ? bird.still + delta : 0;
           if (!view && this.trailClock > 70 && bird.body.speed > 2) this.addTrail(bird);
-          if (out || bird.still > 1200 || bird.age > 9000) this.retireBird(bird);
+          if (!out && bird.still <= 1200 && bird.age <= 9000) return;
+          // The treasure bird never misses: flying past everything sets off its powers too.
+          if (bird.birdType === 'treasure' && !bird.used) this.useAbility(bird);
+          else this.retireBird(bird);
         });
         if (this.trailClock > 70) this.trailClock = 0;
         if (this.state === 'flying' && this.flying.length === 0) {
@@ -804,7 +1237,7 @@
           this.settleTime = 0;
           this.calmTime = 0;
         }
-        if (this.state === 'settling' && !this.ending) {
+        if (this.state === 'settling' && !this.ending && !this.storm.length) {
           this.settleTime += delta;
           const calm = this.items.every(item => item.body.speed < 0.2 && Math.abs(item.body.angularSpeed) < 0.02);
           this.calmTime = calm ? this.calmTime + delta : 0;
@@ -831,7 +1264,7 @@
       if (win) this.score += birdsLeft * 10000;
       audio.play(win ? 'win' : 'lose');
       controller.onResult({
-        win, score: this.score, stars: win ? starsFor(birdsLeft, this.birdTotal) : 0, pigs: this.pigsTotal, level: this.levelIndex,
+        win, score: this.score, stars: !win ? 0 : this.blessed ? 3 : starsFor(birdsLeft, this.birdTotal), pigs: this.pigsTotal, boss: this.hasBoss, level: this.levelIndex,
       });
     }
 
@@ -850,7 +1283,7 @@
   const controller = {
     scene: null,
     level: 0,
-    shopFilter: null,
+    shopTab: 'skins',
     sceneReady(scene) {
       this.scene = scene;
       ui['shop-open'].disabled = false;
@@ -893,7 +1326,7 @@
       let coins = 0;
       if (result.win) {
         const first = !record;
-        coins = result.pigs * 4 + result.stars * 5 + (first ? 10 : 0);
+        coins = result.pigs * 4 + result.stars * 5 + (first ? 10 : 0) + (first && result.boss ? BOSS_COINS : 0);
         store.data.coins += coins;
         store.data.levels[result.level] = {
           stars: Math.max(record ? record.stars : 0, result.stars), best: Math.max(record ? record.best : 0, result.score),
@@ -919,19 +1352,20 @@
     },
     buildLevelGrid() {
       ui['level-grid'].textContent = '';
-      const perChapter = Math.ceil(LEVEL_COUNT / CHAPTERS.length);
+      this.nextLevelButton = null;
       for (let i = 0; i < LEVEL_COUNT; i += 1) {
-        const chapter = Math.floor(i / perChapter);
-        if (i % perChapter === 0) {
+        const [chapter, light, dark] = CHAPTERS[Math.floor(i / LEVELS_PER_CHAPTER) % CHAPTERS.length];
+        if (i % LEVELS_PER_CHAPTER === 0) {
           const heading = document.createElement('h3');
           heading.className = 'chapter';
-          heading.textContent = CHAPTERS[chapter];
+          heading.textContent = chapter;
           ui['level-grid'].append(heading);
         }
         const button = document.createElement('button');
         const entry = store.data.levels[i];
         button.type = 'button';
-        button.className = `level-btn chapter-${chapter + 1}`;
+        button.className = 'level-btn';
+        button.setAttribute('style', `background-image: linear-gradient(${light}, ${dark})`);
         button.disabled = !store.unlocked(i);
         button.setAttribute('aria-label', `Level ${i + 1}${button.disabled ? ', locked' : `, ${entry ? entry.stars : 0} stars`}`);
         const number = document.createElement('b');
@@ -942,11 +1376,14 @@
         button.append(number, stars);
         button.addEventListener('click', () => this.start(i));
         ui['level-grid'].append(button);
+        if (i === store.firstOpenLevel()) this.nextLevelButton = button;
       }
     },
     openLevels() {
       this.buildLevelGrid();
       this.showPanel('levels');
+      this.nextLevelButton.focus({ preventScroll: true });
+      this.nextLevelButton.scrollIntoView({ block: 'center' });
     },
     levelsFromPause() {
       const scene = this.scene;
@@ -980,6 +1417,15 @@
       ui.pause.setAttribute('aria-pressed', 'false');
       this.start(this.scene.levelIndex);
     },
+    toggleTreasure() {
+      const scene = this.scene;
+      if (!scene || scene.paused || !ui.overlay.hidden) return;
+      const flying = scene.state === 'flying' && scene.flying.find(bird => bird.birdType === 'treasure' && !bird.used);
+      const mortal = scene.state === 'flying' && !scene.ending && !scene.storm.length && scene.flying.find(bird => !['treasure', 'egg'].includes(bird.birdType));
+      if (flying) scene.useAbility(flying);
+      else if (mortal) scene.ascend(mortal);
+      else scene.swapTreasure();
+    },
     toggleSound() {
       store.data.sound = !store.data.sound;
       store.save();
@@ -997,36 +1443,81 @@
       ui.shop.showModal();
     },
     renderShop(status = '') {
+      const scroll = ui['shop-grid'].scrollTop;
       ui['shop-grid'].textContent = '';
       ui['shop-status'].textContent = status;
       this.updateWallet();
-      SKINS.forEach(skin => {
-        const owned = store.data.owned.includes(skin.id);
-        const card = document.createElement('div');
-        card.className = `skin-card${store.data.skin === skin.id ? ' selected' : ''}`;
-        const canvas = document.createElement('canvas');
-        canvas.width = view ? 256 : 96;
-        canvas.height = canvas.width;
-        canvas.setAttribute('aria-hidden', 'true');
-        if (view) {
-          view.drawSkin(canvas, skin.id);
-        } else {
-          const key = birdTexture(this.scene, 'red', skin.id, 24);
-          canvas.getContext('2d').drawImage(this.scene.textures.get(key).getSourceImage(), 0, 0, 96, 96);
-        }
-        const title = document.createElement('h3');
-        title.textContent = skin.name;
-        const price = document.createElement('div');
-        price.className = 'skin-price';
-        price.textContent = owned ? 'Owned' : `${skin.price} coins`;
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = store.data.skin === skin.id ? 'Equipped' : owned ? 'Equip' : 'Buy';
-        button.disabled = store.data.skin === skin.id || (!owned && store.data.coins < skin.price);
-        button.addEventListener('click', () => this.chooseSkin(skin));
-        card.append(canvas, title, price, button);
-        ui['shop-grid'].append(card);
-      });
+      ui['tab-skins'].setAttribute('aria-pressed', String(this.shopTab === 'skins'));
+      ui['tab-birds'].setAttribute('aria-pressed', String(this.shopTab === 'birds'));
+      if (this.shopTab === 'birds') {
+        FLOCK.forEach(bird => {
+          const active = store.data.companion === bird.id;
+          this.addShopCard({
+            name: bird.name, note: bird.power, price: bird.price, owned: store.data.birds.includes(bird.id), active, type: bird.id, skinId: 'classic',
+            label: active ? 'Send home' : 'Take along', choose: () => this.chooseBird(bird),
+          });
+        });
+      } else {
+        SKINS.forEach(skin => {
+          const active = store.data.skin === skin.id;
+          this.addShopCard({
+            name: skin.name, price: skin.price, owned: store.data.owned.includes(skin.id), active, type: 'red', skinId: skin.id,
+            label: active ? 'Equipped' : 'Equip', locked: active, choose: () => this.chooseSkin(skin),
+          });
+        });
+      }
+      ui['shop-grid'].scrollTop = scroll;
+    },
+    addShopCard({ name, note, price, owned, active, type, skinId, label, locked, choose }) {
+      const card = document.createElement('div');
+      card.className = `skin-card${active ? ' selected' : ''}`;
+      const canvas = document.createElement('canvas');
+      canvas.width = view ? 256 : 96;
+      canvas.height = canvas.width;
+      canvas.setAttribute('aria-hidden', 'true');
+      if (view) {
+        view.drawSkin(canvas, skinId, type);
+      } else {
+        const key = birdTexture(this.scene, type, skinId, 24);
+        canvas.getContext('2d').drawImage(this.scene.textures.get(key).getSourceImage(), 0, 0, 96, 96);
+      }
+      const title = document.createElement('h3');
+      title.textContent = name;
+      card.append(canvas, title);
+      if (note) {
+        const text = document.createElement('p');
+        text.className = 'bird-power';
+        text.textContent = note;
+        card.append(text);
+      }
+      const cost = document.createElement('div');
+      cost.className = 'skin-price';
+      cost.textContent = owned ? 'Owned' : `${price} coins`;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = owned ? label : 'Buy';
+      button.setAttribute('aria-label', `${button.textContent}: ${name}`);
+      button.disabled = Boolean(locked) || (!owned && store.data.coins < price);
+      button.addEventListener('click', choose);
+      card.append(cost, button);
+      ui['shop-grid'].append(card);
+    },
+    showShopTab(tab) {
+      this.shopTab = tab;
+      ui['shop-grid'].scrollTop = 0;
+      this.renderShop();
+    },
+    chooseBird(bird) {
+      const data = store.data;
+      const bought = !data.birds.includes(bird.id);
+      if (bought) {
+        if (data.coins < bird.price) return;
+        data.coins -= bird.price;
+        data.birds.push(bird.id);
+      }
+      data.companion = !bought && data.companion === bird.id ? null : bird.id;
+      store.save();
+      this.renderShop(data.companion ? `${bird.name} joins you as an extra bird from the next level or restart.` : `${bird.name} is resting.`);
     },
     chooseSkin(skin) {
       const data = store.data;
@@ -1068,6 +1559,8 @@
     ui.restart.addEventListener('click', () => { controller.restart(); ui.restart.blur(); });
     ui.sound.addEventListener('click', () => { controller.toggleSound(); ui.sound.blur(); });
     ui['shop-open'].addEventListener('click', () => controller.openShop());
+    ui['tab-skins'].addEventListener('click', () => controller.showShopTab('skins'));
+    ui['tab-birds'].addEventListener('click', () => controller.showShopTab('birds'));
     ui['shop-close'].addEventListener('click', () => ui.shop.close());
     ui.shop.addEventListener('close', () => controller.closeShop());
     ui.shop.addEventListener('click', event => { if (event.target === ui.shop) ui.shop.close(); });
@@ -1094,6 +1587,7 @@
           }
         }
       } else if (key === 'p') controller.togglePause();
+      else if (key === 'm') { if (!event.repeat) controller.toggleTreasure(); }
       else if (key === 's') controller.toggleSound();
       else if (key === 'b') controller.openShop();
       else if (key === 'r') controller.restart();

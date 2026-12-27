@@ -1,4 +1,5 @@
-import { canvasTexture, merge, random, roundedBox } from './shapes3d.js';
+import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=4';
+import { createTreasure } from './treasure3d.js?v=4';
 
 const DEPTH = 40;
 const TEXTURE_SPAN = 128;
@@ -9,7 +10,7 @@ export function damageStage(hp, maxHp) {
 }
 
 export function createModels(THREE, { levels, skins, anisotropy }) {
-  const { BIRDS, PIG, SLING } = levels;
+  const { BIRDS, PIG, BOSSES, SLING } = levels;
   const cache = new Map();
   const cached = (key, build) => {
     if (!cache.has(key)) cache.set(key, build());
@@ -25,6 +26,10 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
   sore.color.set(0xcdb9b4);
   const matte = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   const gold = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.75, emissive: 0x5a3500, emissiveIntensity: 0.5 });
+
+  const jewel = new THREE.MeshPhysicalMaterial({ vertexColors: true, flatShading: true, roughness: 0.05, clearcoat: 1, envMapIntensity: 2.2, emissive: 0xffffff, emissiveIntensity: 0.07 });
+
+  const gilded = new THREE.MeshPhysicalMaterial({ color: 0xffb822, metalness: 0.85, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 2, emissive: 0xa85c00, emissiveIntensity: 0.5 });
 
   function mesh(geometry, material, shadows = true) {
     const result = new THREE.Mesh(geometry, material);
@@ -213,6 +218,7 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
       root,
       update(object) {
         root.rotation.z = -object.rotation;
+        if (object.golden) body.material = gilded;
         const stage = damageStage(object.hp, object.maxHp);
         crack.visible = stage > 0;
         if (stage) crack.material = cracks[material][stage - 1];
@@ -256,6 +262,12 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     crown: () => crownParts(0.62, 0.82, 0.42),
   };
 
+  const SHAPES = {
+    ball: bead, cone, tube: cylinder, gem: new THREE.OctahedronGeometry(1, 0), box: roundedBox(THREE, 1, 1, 1, 0.08),
+    ring: new THREE.TorusGeometry(1, 0.07, 10, 40).rotateX(Math.PI / 2), dome: new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2),
+  };
+  const costume = parts => parts.map(([shape, at, scale, color, rot]) => ({ geo: SHAPES[shape], at, scale, color, rot }));
+
   function crownParts(radius, y, height) {
     const parts = [
       { geo: cylinder, at: [0, y + height * 0.25, 0], scale: [radius, height * 0.5, radius], color: 0xffc933 },
@@ -277,17 +289,24 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     blue: { body: 0x0f9ea6, belly: 0xf28b3a, wing: 0x0b6f8c, stripe: 0x7fe6e0, shape: [1, 0.95, 0.95], eye: [0.18, 0x14181f], wingSpan: 0.95 },
     yellow: { body: 0x323c78, belly: 0xfff0da, wing: 0x222a58, stripe: 0x5a68b0, shape: [1.12, 0.86, 0.88], eye: [0.16, 0x11131f], wingSpan: 1.5 },
     black: { body: 0x71506f, belly: 0xdcbd94, wing: 0x4f3650, stripe: 0xb58fa8, shape: [0.97, 1.04, 0.99], eye: [0.31, 0xffa526], wingSpan: 1.05 },
+    treasure: { body: 0xffb822, belly: 0xffd978, wing: 0xf0a41e, stripe: 0xfff0b8, shape: [1.02, 0.97, 0.96], eye: [0.17, 0x1a1210], wingSpan: 1.1 },
   };
 
-  function birdBody(type, hat) {
-    const look = CAST[type];
-    const covered = !['none', 'shades', 'headband', 'halo'].includes(hat);
+  const treasure = createTreasure(THREE, { mesh, cached });
+  const lookOf = type => BIRDS[type].look || CAST[type];
+
+  function birdBody(type, skin) {
+    const look = lookOf(type);
+    const { hat } = skin;
+    const covered = !skin.open && !['none', 'shades', 'headband', 'halo'].includes(hat);
     const sides = build => [1, -1].flatMap(build);
     const parts = [
       { geo: ball, scale: look.shape, color: look.body },
       { geo: ball, at: [0.2, -0.28, 0], scale: [0.73 * look.shape[0], 0.7, 0.76], color: look.belly },
     ];
-    if (type === 'red') {
+    if (BIRDS[type].parts) {
+      parts.push(...costume(BIRDS[type].parts), ...(covered ? [] : costume(BIRDS[type].crest)));
+    } else if (type === 'red') {
       [[1.12, 0.02, -1.62, 0.12, 0.5], [1.48, -0.05, -1.82, 0.085, 0.42], [1.76, -0.16, -2.05, 0.05, 0.3]].forEach(([x, y, turn, width, length]) => parts.push({
         geo: cone, at: [x, y, 0], rot: [0, 0, turn], scale: [width, length, width], color: 0x4b3f3a,
       }));
@@ -307,6 +326,8 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     } else if (type === 'yellow') {
       parts.push({ geo: ball, at: [0.5, -0.05, 0], scale: [0.6, 0.42, 0.6], color: 0xb8492d });
       parts.push({ geo: cone, at: [1.2, 0.02, 0], rot: [0, 0, -Math.PI / 2], scale: [0.14, 0.3, 0.2], color: 0x23232e });
+    } else if (type === 'treasure') {
+      parts.push(...treasure.bodyParts());
     } else {
       parts.push({ geo: cone, at: [1.05, -0.06, 0], rot: [0, 0, -Math.PI + 0.5], scale: [0.14, 0.4, 0.15], color: 0x3a2f35 });
       sides(side => [{ geo: bead, at: [0.72, 0.2, side * 0.37], rot: [0, side * -0.45, 0], scale: [0.2, 0.43, 0.41], color: 0xf0dcbc }]).forEach(part => parts.push(part));
@@ -317,13 +338,23 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     tails.forEach(([x, z, length]) => parts.push({
       geo: roundedBox(THREE, length, 0.1, 0.2, 0.04), at: [x, 0.02, z], rot: [0, z * (type === 'yellow' ? 1.3 : 0.6), -0.16], color: look.wing,
     }));
-    return merge(THREE, [...parts, ...(['crown', 'halo'].includes(hat) ? [] : (HATS[hat] || HATS.none)())]);
+    return merge(THREE, [...parts, ...(['crown', 'halo'].includes(hat) || (hat === 'shades' && type === 'treasure') ? [] : skin.parts ? costume(skin.parts) : HATS[hat]())]);
+  }
+
+  function egg() {
+    const root = new THREE.Group();
+    const shell = mesh(cached('egg', () => merge(THREE, [{ geo: ball, scale: [0.86, 1.08, 0.86], color: BIRDS.egg.color }])), toy);
+    shell.scale.setScalar(BIRDS.egg.radius);
+    root.add(shell);
+    return { root, update(object) { root.rotation.z = -object.rotation; } };
   }
 
   function bird(type, skinId) {
-    const { hat } = skins.find(skin => skin.id === skinId) || skins[0];
+    const skin = skins.find(item => item.id === skinId) || skins[0];
+    const { hat } = skin;
     const { radius } = BIRDS[type];
-    const look = CAST[type];
+    if (type === 'egg') return egg();
+    const look = lookOf(type);
     const root = new THREE.Group();
     const spin = new THREE.Group();
     const pose = new THREE.Group();
@@ -331,7 +362,9 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     pose.scale.setScalar(radius);
     root.add(spin);
     spin.add(pose);
-    pose.add(mesh(cached(`bird-${type}-${hat}`, () => birdBody(type, hat)), toy));
+    const precious = type === 'treasure';
+    const plumage = precious ? treasure.gold : toy;
+    pose.add(mesh(cached(`bird-${type}-${hat}`, () => birdBody(type, skin)), plumage));
     if (hat === 'crown' || hat === 'halo') pose.add(mesh(cached(`gold-${hat}`, () => merge(THREE, HATS[hat]())), gold));
     const [eyeSize, iris] = look.eye;
     const owl = type === 'black';
@@ -341,25 +374,27 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
       { geo: bead, at: [owl ? 1.05 : 0.9, 0.07, side * 0.38 + 0.05], scale: [0.03, 0.05, 0.05], color: 0xffffff },
     ]))), toy);
     eyes.position.y = 0.17;
-    eyes.visible = hat !== 'shades';
+    eyes.visible = hat !== 'shades' && !precious;
     pose.add(eyes);
     const wingShape = cached(`wing-${type}`, () => merge(THREE, [
       { geo: bead, at: [-0.28 * look.wingSpan, 0, 0], scale: [0.52 * look.wingSpan, 0.32, 0.12], color: look.wing },
       ...[-0.1, -0.36, -0.62].map(x => ({ geo: bead, at: [x * look.wingSpan, -0.02, 0], scale: [0.055, 0.24 + x * 0.12, 0.135], color: look.stripe })),
     ]));
     const wings = [1, -1].map(side => {
-      const wing = mesh(wingShape, toy);
+      const wing = mesh(wingShape, plumage);
       wing.position.set(0.12, -0.05, side * 0.92);
       pose.add(wing);
       return wing;
     });
+    const outfit = precious ? treasure.dress({ root, pose, radius, skin, wings }) : null;
     const offset = Math.random() * 5;
     let squash = 0;
     let tilt = 0;
     return {
       root,
       hit(strength) { squash = Math.min(0.34, Math.max(squash, strength * 0.024)); },
-      update(object, { time, step, calm, dragging }, queued) {
+      update(object, context, queued) {
+        const { time, step, calm, dragging } = context;
         const speed = object.body ? object.body.speed : 0;
         const airborne = object.kind === 'bird' && object.body && object.body.frictionAir === 0;
         const aimed = !object.kind && queued < 0;
@@ -371,7 +406,8 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
         const stretch = airborne && !calm ? Math.min(0.2, speed * 0.009) : 0;
         spin.rotation.z = tilt - (object.rotation || 0);
         spin.scale.set(1 + stretch, 1 - stretch * 0.6, 1);
-        const alpha = object.alpha === undefined ? 1 : object.alpha;
+        const alpha = (object.alpha === undefined ? 1 : object.alpha) * (object.scaleX || 1) * (outfit ? outfit.update(context, speed, object.scaleX > 1) : 1);
+        if (outfit && aimed) root.position.z += 38;
         const breathe = calm || airborne ? 0 : Math.sin(time * 3 + offset) * 0.015;
         root.scale.set((1 + squash) * alpha, (1 - squash + breathe) * alpha, alpha);
         if (queued >= 0 && !calm) root.position.y += Math.max(0, Math.sin(time * 2.1 + queued * 1.7 + offset) - 0.75) * 34;
@@ -415,8 +451,28 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     ]);
   }
 
-  function pig(big) {
-    const radius = big ? PIG.bigRadius : PIG.radius;
+  // Armour for the three bosses; it falls off at half health.
+  const ARMOUR = {
+    iron: () => [
+      { geo: SHAPES.dome, at: [0, 0.3, -0.05], scale: [1.04, 0.86, 1.02], color: 0x8a94a6 }, { geo: SHAPES.ring, at: [0, 0.34, -0.05], scale: [1.04, 1.2, 1.02], color: 0xc9922e },
+      { geo: cone, at: [0, 1.34, -0.05], scale: [0.15, 0.55, 0.15], color: 0xc9922e },
+      ...[1, -1].flatMap(side => [
+        { geo: cone, at: [side * 0.98, 0.98, 0], rot: [0, 0, side * -0.7], scale: [0.18, 0.8, 0.18], color: 0xf4e8d0 }, { geo: ball, at: [side * 0.98, -0.12, 0], scale: [0.2, 0.42, 0.44], color: 0x6f7a8e },
+      ]),
+      ...[-0.9, -0.45, 0, 0.45, 0.9].map(a => ({ geo: bead, at: [Math.sin(a) * 1.05, 0.44, Math.cos(a) * 1.05 - 0.05], scale: [0.07, 0.07, 0.07], color: 0xffe07a })),
+    ],
+    crystal: () => [-1.1, -0.65, -0.2, 0.25, 0.7, 1.15].flatMap((a, i) => [0, -0.55].map((z, row) => ({
+      geo: SHAPES.gem, at: [Math.sin(a) * 1.06, 0.12 + Math.cos(a) * 1.0, z], rot: [0, 0.5, -a], scale: [0.2, 0.5 - Math.abs(a) * 0.14, 0.2], color: [0x6ae8ff, 0xc88aff, 0xff8ad8][(i + row) % 3],
+    }))),
+    king: () => [
+      ...crownParts(0.72, 0.74, 0.56), { geo: roundedBox(THREE, 2, 1.9, 0.14, 0.06), at: [0, -0.1, -0.98], rot: [0.12, 0, 0], color: 0xc4202e },
+      { geo: SHAPES.ring, at: [0, -0.48, 0], scale: [0.95, 2.4, 0.95], color: 0xfff4e4 }, { geo: SHAPES.gem, at: [0, -0.64, 1.0], scale: [0.16, 0.2, 0.1], color: 0x46b8ff },
+    ],
+  };
+  const HIDE = { iron: 0xb0b8cc, crystal: 0xb8a4f0, king: 0xf0b0a0 };
+
+  function pig({ big, boss }) {
+    const radius = boss ? BOSSES[boss].radius : big ? PIG.bigRadius : PIG.radius;
     const root = new THREE.Group();
     const spin = new THREE.Group();
     const pose = new THREE.Group();
@@ -424,8 +480,17 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     pose.rotation.y = -0.3;
     root.add(spin);
     spin.add(pose);
-    const body = mesh(cached('pig', pigBody), toy);
+    const healthy = boss ? cached(`hide-${boss}`, () => { const hide = toy.clone(); hide.color.set(HIDE[boss]); return hide; }) : toy;
+    const body = mesh(cached('pig', pigBody), healthy);
     pose.add(body);
+    let armour = null;
+    let bar = null;
+    if (boss) {
+      armour = mesh(cached(`armour-${boss}`, () => merge(THREE, ARMOUR[boss]())), boss === 'king' ? gold : boss === 'crystal' ? jewel : toy);
+      pose.add(armour);
+      bar = healthBar(radius);
+      root.add(bar.root);
+    }
     if (big) {
       const cap = mesh(cached('boar-cap', acornCap), matte);
       cap.rotation.z = 0.1;
@@ -468,10 +533,38 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
         pupils.position.x += (lookX * 0.09 - pupils.position.x) * Math.min(1, step * 8);
         pupils.position.y += (lookY * 0.09 - pupils.position.y) * Math.min(1, step * 8);
         const hurt = damageStage(object.hp, object.maxHp) > 0;
-        body.material = hurt ? sore : toy;
+        body.material = hurt && !boss ? sore : healthy;
+        if (boss) {
+          armour.visible = object.hp > object.maxHp / 2;
+          bar.set(object.hp / object.maxHp);
+        }
         worry.visible = hurt;
         const open = danger && !hurt ? 1.18 : hurt ? 0.8 : 1;
         eyes.scale.y = (time + offset) % 2.9 < 0.12 && !calm ? 0.12 : open;
+      },
+    };
+  }
+
+  function healthBar(radius) {
+    const root = new THREE.Group();
+    root.position.set(0, radius * 1.95, 30);
+    const flat = color => new THREE.MeshBasicMaterial({ color, toneMapped: false, fog: false, depthTest: false });
+    const plane = cached('bar', () => new THREE.PlaneGeometry(1, 1));
+    const layer = (material, width, height, order) => {
+      const part = new THREE.Mesh(plane, material);
+      part.scale.set(width, height, 1);
+      part.renderOrder = order;
+      root.add(part);
+      return part;
+    };
+    layer(cached('bar-back', () => flat(0x1b1c26)), 84, 11, 7);
+    const fill = layer(cached('bar-fill', () => flat(0xff4d3d)), 80, 7, 8);
+    return {
+      root,
+      set(share) {
+        const width = Math.max(0.01, 80 * share);
+        fill.scale.x = width;
+        fill.position.x = (width - 80) / 2;
       },
     };
   }
@@ -578,5 +671,11 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     };
   }
 
-  return { block, bird, pig, slingshot, aimDots };
+  const goldSample = () => {
+    const sample = block('stone', 40, 40);
+    sample.root.children[0].material = gilded;
+    return sample.root;
+  };
+
+  return { block, bird, pig, slingshot, aimDots, goldSample };
 }

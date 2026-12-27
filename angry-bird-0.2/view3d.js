@@ -1,7 +1,7 @@
 import * as THREE from '../minecraft/shared/vendor/three/0.180.0/three.module.js';
-import { createEffects } from './effects3d.js';
-import { createModels } from './models3d.js';
-import { THEMES, createThemes, themeIndex } from './themes3d.js';
+import { createEffects } from './effects3d.js?v=4';
+import { createModels } from './models3d.js?v=4';
+import { THEMES, createThemes, themeIndex } from './themes3d.js?v=4';
 
 export { THEMES, themeIndex };
 
@@ -29,7 +29,7 @@ export function placeCamera(camera, eye, shakeX = 0, shakeY = 0) {
 export function syncModels(models, live, create, remove) {
   const current = new Set(live);
   models.forEach((model, object) => {
-    if (current.has(object) && model.skinId === object.skinId) return;
+    if (current.has(object) && model.skinId === object.skinId && model.birdType === object.birdType) return;
     remove(model);
     models.delete(object);
   });
@@ -129,8 +129,9 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
 
   function createModel(object) {
     const model = object.birdType ? models.bird(object.birdType, object.skinId)
-      : object.kind === 'pig' ? models.pig(object.big) : models.block(object.material, object.size[0], object.size[1]);
+      : object.kind === 'pig' ? models.pig(object) : models.block(object.material, object.size[0], object.size[1]);
     model.skinId = object.skinId;
+    model.birdType = object.birdType;
     scene.add(model.root);
     return model;
   }
@@ -180,7 +181,9 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
       if (step && bird.body.speed > 2) effects.trail(toX(bird.x), toY(bird.y), skins.find(skin => skin.id === bird.skinId).trail);
     });
     [...game.flying, game.aimBird].forEach(bird => {
-      if (step && bird && bird.birdType === 'black') effects.ember(toX(bird.x), toY(bird.y));
+      if (context.calm) return;
+      if (step && bird && bird.birdType === 'treasure') effects.sparkle(toX(bird.x), toY(bird.y), bird !== game.aimBird);
+      if (step && bird && ['black', 'firebird'].includes(bird.birdType)) effects.ember(toX(bird.x), toY(bird.y));
     });
     sling.update(game.aimBird, context);
     dots.update(game.dragging && game.aimBird ? game.aimDots : []);
@@ -188,6 +191,18 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
     effects.update(step);
     follow(game, step);
     renderer.render(scene, camera);
+  }
+
+  let prepared = false;
+
+  // Compiles the treasure bird and storm materials up front, so the first storm does not stutter.
+  function prepare() {
+    prepared = true;
+    const cast = [models.bird('treasure', 'classic').root, models.goldSample()];
+    scene.add(...cast);
+    renderer.compile(scene, camera);
+    scene.remove(...cast);
+    effects.setGhost(drawGhost());
   }
 
   const previewScene = new THREE.Scene();
@@ -199,11 +214,26 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
   previewCamera.position.set(0, 14, 160);
   previewCamera.lookAt(0, 9, 0);
 
+  const previews = new Map();
+
   // Reuses the main context; the next rendered frame replaces the preview before it is shown.
-  function drawSkin(target, skinId) {
+  function drawSkin(target, skinId, type) {
+    const key = `${type}-${skinId}`;
+    if (!previews.has(key)) previews.set(key, renderSkin(target.width, skinId, type));
+    target.getContext('2d').drawImage(previews.get(key), 0, 0, target.width, target.height);
+  }
+
+  function renderSkin(width, skinId, type) {
+    const model = models.bird(type, skinId);
+    model.root.scale.setScalar(20 / levels.BIRDS[type].radius);
+    return renderPreview(width, model);
+  }
+
+  function renderPreview(width, model) {
+    const target = document.createElement('canvas');
+    target.width = width;
+    target.height = width;
     const pixels = Math.min(target.width, Math.floor(size.width), Math.floor(size.height));
-    const model = models.bird('red', skinId);
-    model.root.scale.setScalar(1.25);
     previewScene.add(model.root);
     previewScene.environment = scene.environment;
     renderer.setViewport(0, 0, pixels, pixels);
@@ -215,7 +245,27 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, size.width, size.height);
     previewScene.remove(model.root);
-    renderer.render(scene, camera);
+    dirty = true;
+    return target;
+  }
+
+  // The giant apparition: the treasure bird on black, which additive blending turns see-through.
+  function drawGhost() {
+    const model = models.bird('treasure', 'classic');
+    const pose = { birdType: 'treasure', rotation: 0, x: SLING.x, y: SLING.y };
+    for (let i = 0; i < 40; i += 1) model.update(pose, { time: 1 + i * 0.03, step: 0.03, calm: false, dragging: false }, -1);
+    model.root.position.set(0, 0, 0);
+    const sky = previewScene.background;
+    previewScene.background = new THREE.Color(0x000000);
+    previewCamera.position.set(0, 14, 390);
+    previewCamera.far = 700;
+    previewCamera.updateProjectionMatrix();
+    const picture = renderPreview(512, model);
+    previewScene.background = sky;
+    previewCamera.position.set(0, 14, 160);
+    const texture = new THREE.CanvasTexture(picture);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
   }
 
   function dispose() {
@@ -237,6 +287,7 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
       sling.reset();
       shake = 0;
       themes.show(themeIndex(index));
+      if (!prepared) prepare();
       dirty = true;
     },
     impact(object, strength, x, y) {
@@ -245,11 +296,32 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
       if (strength > 5) effects.dust(toX(x), toY(y), Math.min(1, strength / 16));
     },
     shatter(item) {
-      if (item.kind === 'pig') effects.pop(toX(item.x), toY(item.y), item.big);
-      else effects.shatter(toX(item.x), toY(item.y), item.rotation, item.material, item.size);
+      if (item.kind === 'pig') effects.pop(toX(item.x), toY(item.y), item.big || Boolean(item.boss));
+      else effects.shatter(toX(item.x), toY(item.y), item.rotation, item.golden ? 'gold' : item.material, item.size);
     },
     explode(x, y, radius) {
       effects.explode(toX(x), toY(y), radius);
+      shake = 1;
+    },
+    treasure(x, y) {
+      effects.treasure(toX(x), toY(y));
+      shake = 0.7;
+    },
+    storm() { if (!reducedMotion()) effects.storm(); },
+    gild(x, y) { effects.gild(toX(x), toY(y)); },
+    strike(x, y) {
+      effects.strike(toX(x), toY(y));
+      shake = Math.max(shake, 0.6);
+    },
+    diamond(x, y, time) { effects.diamond(toX(x), toY(y), time); },
+    reveal(x, y) {
+      effects.reveal(toX(x), toY(y));
+      effects.ascend(toX(x));
+      shake = Math.max(shake, 0.5);
+    },
+    sweep(from, to, time) { effects.sweep(toX(from), toX(to), time); },
+    nova(x, y) {
+      effects.nova(toX(x), toY(y), reducedMotion());
       shake = 1;
     },
     ability(x, y, color) { effects.ring(toX(x), toY(y), 46, color); },
