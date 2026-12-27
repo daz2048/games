@@ -1,4 +1,4 @@
-import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=4';
+import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=7';
 
 const RUBY = 0xff1f4b;
 const EMERALD = 0x12c46b;
@@ -242,7 +242,7 @@ export function createTreasure(THREE, { mesh, cached }) {
   // ---------- divine parts ----------
   const holy = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false, transparent: true, opacity: 0.9 });
   // Three pairs of wings made of light. `side` is +1 for the near wing and -1 for the far one.
-  const lightWing = side => [[0.05, 1, 2.7, 7], [0.95, 1.65, 2.2, 6], [1.75, 2.35, 1.6, 5]].flatMap(([from, to, reach, count], tier) => list(count, i => {
+  const lightWing = side => [[0.05, 1, 3, 8], [0.95, 1.65, 2.6, 7], [1.7, 2.4, 2, 6]].flatMap(([from, to, reach, count], tier) => list(count, i => {
     const k = i / (count - 1);
     const lean = from + (to - from) * k;
     const length = reach * (1 - 0.28 * Math.abs(k - 0.35));
@@ -250,13 +250,45 @@ export function createTreasure(THREE, { mesh, cached }) {
     const size = Math.hypot(...direction);
     return {
       geo: ball, at: direction.map(value => (value / size) * (length / 2 + 0.25)), rot: aim(direction), scale: [0.05, length / 2, 0.13 + 0.03 * (1 - k)],
-      color: [0xffffff, 0xfff3c4, 0xffd76a][(i + tier) % 3],
+      color: [[0xffffff, 0xfff3c4, 0xffd76a], [0xff9ae8, 0xd48aff, 0xffc4f4], [0x7ae8ff, 0x7a9cff, 0xc4f4ff]][tier][i % 3],
     };
   }));
   const haloRing = () => [
     { geo: new THREE.TorusGeometry(0.82, 0.075, 12, 48), rot: [Math.PI / 2, 0, 0], color: 0xfff6cf },
     { geo: new THREE.TorusGeometry(1.02, 0.028, 8, 48), rot: [Math.PI / 2, 0, 0], color: 0xffd35a },
   ];
+  // Two great rings circle the whole bird.
+  const cosmicRings = () => [[1.95, 0xff9ae8, [1.25, 0.2, 0]], [2.2, 0x7ae8ff, [1.75, -0.3, 0]]].map(([size, color, rot]) => ({ geo: new THREE.TorusGeometry(size, 0.035, 8, 72), rot, color }));
+  const planet = (color, band, ring) => () => [
+    { geo: ball, scale: [0.24, 0.24, 0.24], color }, { geo: new THREE.TorusGeometry(0.235, 0.028, 8, 24), rot: [Math.PI / 2, 0, 0], color: band },
+    { geo: ball, at: [0.08, 0.13, 0.1], scale: [0.12, 0.07, 0.1], color: band }, { geo: new THREE.TorusGeometry(0.4, 0.05, 6, 32), rot: [1.3, 0.2, 0], scale: [1, 1, 0.25], color: ring },
+  ];
+  const galaxy = canvasTexture(THREE, 512, 512, (g, w) => {
+    const rand = random(31);
+    g.translate(w / 2, w / 2);
+    const cloud = (x, y, reach, tone, strength) => {
+      const fill = g.createRadialGradient(x, y, 0, x, y, reach);
+      fill.addColorStop(0, `rgba(${tone},${strength})`);
+      fill.addColorStop(1, `rgba(${tone},0)`);
+      g.fillStyle = fill;
+      g.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+    };
+    cloud(0, 0, 250, '40,14,96', 0.95);
+    cloud(0, 0, 225, '74,24,150', 0.7);
+    list(3, arm => list(46, i => {
+      const reach = 18 + i * 4.1;
+      const angle = arm * 2.094 + i * 0.085;
+      const [x, y] = [Math.cos(angle) * reach, Math.sin(angle) * reach];
+      cloud(x, y, 27 + i * 0.5, ['170,110,255', '255,120,220', '100,190,255'][(arm + Math.floor(i / 15)) % 3], 0.5 * (1 - i / 62));
+      list(3, () => {
+        g.fillStyle = `rgba(255,255,255,${0.4 + rand() * 0.6})`;
+        const size = 0.8 + rand() * 1.8;
+        g.fillRect(x + (rand() - 0.5) * 44, y + (rand() - 0.5) * 44, size, size);
+      });
+    }));
+    cloud(0, 0, 80, '255,240,210', 0.9);
+  });
+  const galaxyGlow = glowMaterial(galaxy, 0xffffff, 0.95, true, THREE.NormalBlending);
   const wheel = canvasTexture(THREE, 512, 512, (g, w) => {
     g.translate(w / 2, w / 2);
     g.strokeStyle = '#fff';
@@ -313,6 +345,12 @@ export function createTreasure(THREE, { mesh, cached }) {
     const ringOfLight = new THREE.Group();
     add(ringOfLight, 'halo', holy, haloRing, false);
     pose.add(ringOfLight);
+    const rings = new THREE.Group();
+    add(rings, 'cosmic-rings', holy, cosmicRings, false);
+    pose.add(rings);
+    const spiral = new THREE.Sprite(galaxyGlow);
+    spiral.position.z = -radius * 2.6;
+    root.add(spiral);
     const sunWheel = new THREE.Sprite(wheelGlow);
     sunWheel.position.z = -radius * 2.2;
     root.add(sunWheel);
@@ -323,8 +361,9 @@ export function createTreasure(THREE, { mesh, cached }) {
 
     const orbit = new THREE.Group();
     orbit.scale.setScalar(radius);
-    const satellites = [DIAMOND, RUBY, DIAMOND, EMERALD].map((color, i) => {
-      const jewel = add(orbit, `orbit-${color}`, gems, () => [{ geo: brilliant, scale: [0.15, 0.17, 0.15], color }], false);
+    const stone = color => () => [{ geo: brilliant, scale: [0.15, 0.17, 0.15], color }];
+    const satellites = [[gems, stone(DIAMOND)], [enamel, planet(0x2f7cff, 0x5ae08a, 0xffe08a)], [gems, stone(RUBY)], [enamel, planet(0xff8a3c, 0xffd08a, 0xff9ae8)]].map(([material, build], i) => {
+      const jewel = add(orbit, `orbit-${i}`, material, build, false);
       jewel.userData.phase = (i / 4) * Math.PI * 2;
       return jewel;
     });
@@ -354,6 +393,9 @@ export function createTreasure(THREE, { mesh, cached }) {
         shine.scale.set(size * 1.25, size * 1.25, 1);
         sunWheel.scale.setScalar(Math.max(0.01, radius * 5.4 * open * spring));
         sunWheel.material.rotation = calm ? 0 : -time * 0.5;
+        spiral.scale.setScalar(Math.max(0.01, radius * 9.5 * open));
+        spiral.material.rotation = calm ? 0 : time * 0.7;
+        rings.rotation.set(calm ? 0 : Math.sin(time * 0.9) * 0.35, calm ? 0 : time * 0.8, 0);
         const beat = calm ? 0.1 : Math.sin(time * (speed > 2 ? 13 : 2.6)) * (speed > 2 ? 0.42 : 0.16);
         lights.forEach((wing, i) => {
           wing.rotation.x = (i ? -1 : 1) * (beat + (1 - open) * 1.2);
@@ -364,14 +406,14 @@ export function createTreasure(THREE, { mesh, cached }) {
         shine.material.rotation = calm ? 0 : time * 0.35;
         satellites.forEach((jewel, i) => {
           const angle = jewel.userData.phase + (calm ? 0.6 : time * 1.9);
-          jewel.position.set(Math.cos(angle) * 1.95, 0.25 + Math.sin(angle) * 0.55, Math.sin(angle) * 1.5);
+          jewel.position.set(Math.cos(angle) * 2.2, 0.25 + Math.sin(angle) * 0.6, Math.sin(angle) * 1.6);
           jewel.rotation.set(0.35, calm ? i : time * 3 + i, 0.2);
         });
         glints.forEach((sprite, i) => {
           const pulse = calm ? (i % 3 ? 0 : 0.6) : Math.max(0, Math.sin(time * 2.3 + i * 2.17)) ** 5;
           sprite.scale.setScalar(Math.max(0.001, pulse * (i === 3 ? 1.25 : 0.95)));
         });
-        return (0.35 + 0.65 * open * spring) * (puffed ? 1.1 : 1.55);
+        return (0.35 + 0.65 * open * spring) * (puffed ? 1.1 : 1.65);
       },
     };
   }

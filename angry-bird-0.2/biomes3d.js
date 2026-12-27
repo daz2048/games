@@ -1,4 +1,4 @@
-// Palettes for levels 21-120. Shapes named by `tree` and `landmark` live in scenery3d.js.
+// Palettes for the 5th to 24th setting. Shapes named by `tree` and `landmark` live in scenery3d.js.
 const biome = (id, options) => ({
   id, exposure: 1, environment: 0.5, clouds: 0xffffff, tree: 'round', bloom: 'flower', tuft: 'grass',
   rim: [0xbfe4ff, 1.1], ...options, sun: { at: [-330, 560, 520], power: 3, disc: null, ...options.sun },

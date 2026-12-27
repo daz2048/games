@@ -1,4 +1,4 @@
-import { canvasTexture } from './shapes3d.js?v=4';
+import { canvasTexture } from './shapes3d.js?v=7';
 
 const DEBRIS = {
   wood: { colors: [0xc98a45, 0x9a6230, 0xe0ac68], shape: [9, 2.6, 3], bounce: 0.35 },
@@ -105,6 +105,14 @@ export function createEffects(THREE, { scene, ground }) {
     pieces.forEach((piece, i) => {
       if (piece.life > 0) {
         piece.life -= step;
+        if (abyss.life > 0) {
+          // Loose treasure and rubble spiral into the black hole.
+          const [dx, dy] = [abyss.x - piece.x, abyss.y - piece.y];
+          const distance = Math.hypot(dx, dy) || 1;
+          piece.vx += ((dx - dy * 0.5) / distance) * 2600 * step;
+          piece.vy += ((dy + dx * 0.5) / distance) * 2600 * step + 900 * step;
+          piece.life = distance < 46 ? 0 : Math.max(piece.life, 0.34);
+        }
         piece.vy -= 900 * step;
         piece.x += piece.vx * step;
         piece.y += piece.vy * step;
@@ -256,6 +264,92 @@ export function createEffects(THREE, { scene, ground }) {
   scene.add(dawn);
   let dawnLife = 0;
 
+  // ---------- big bang ----------
+  const cosmosTexture = canvasTexture(THREE, 1024, 626, (g, w, h) => {
+    g.fillStyle = '#05030f';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 46; i += 1) {
+      const [x, y, reach] = [Math.random() * w, Math.random() * h * 0.75, 60 + Math.random() * 170];
+      const fill = g.createRadialGradient(x, y, 0, x, y, reach);
+      fill.addColorStop(0, `rgba(${pick(['120,60,220', '220,70,170', '50,110,230', '40,170,200'])},.24)`);
+      fill.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = fill;
+      g.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+    }
+    for (let i = 0; i < 900; i += 1) {
+      g.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.7})`;
+      g.beginPath();
+      g.arc(Math.random() * w, Math.random() * h, Math.random() < 0.06 ? 1.5 : 0.7, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+  const cosmos = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1100), new THREE.MeshBasicMaterial({ map: cosmosTexture, alphaMap: duskFade, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false }));
+  cosmos.position.z = -71.5;
+  cosmos.visible = false;
+  scene.add(cosmos);
+  let cosmosGlow = 0;
+
+  const swirl = canvasTexture(THREE, 512, 512, (g, w) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, w);
+    g.translate(w / 2, w / 2);
+    for (let i = 0; i < 420; i += 1) {
+      const reach = 84 + Math.random() ** 1.5 * 166;
+      const heat = 1 - (reach - 84) / 166;
+      const from = Math.random() * Math.PI * 2;
+      g.strokeStyle = heat > 0.66 ? `rgba(255,244,214,${0.2 + heat * 0.4})` : heat > 0.33 ? `rgba(255,160,60,${0.12 + heat * 0.4})` : `rgba(190,80,255,${0.08 + heat * 0.5})`;
+      g.lineWidth = 1 + Math.random() * 3;
+      g.beginPath();
+      g.arc(0, 0, reach, from, from + 0.4 + Math.random() * 1.4);
+      g.stroke();
+    }
+  });
+  const hole = new THREE.Group();
+  const horizon = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, toneMapped: false }));
+  const light = options => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false, ...options });
+  const tilt = new THREE.Group();
+  const disk = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 6.2), light({ map: swirl }));
+  const lens = new THREE.Mesh(new THREE.RingGeometry(1.02, 1.16, 64), light({ color: 0xffe6b0 }));
+  tilt.rotation.x = -1.2;
+  tilt.add(disk);
+  hole.rotation.z = 0.18;
+  hole.add(horizon, tilt, lens);
+  hole.visible = false;
+  scene.add(hole);
+  const abyss = { life: 0, max: 1, x: 0, y: 0 };
+
+  function updateHole(step) {
+    abyss.life = Math.max(0, abyss.life - step);
+    hole.visible = abyss.life > 0;
+    cosmosGlow += ((hole.visible ? 1 : 0) - cosmosGlow) * (1 - Math.exp(-step * (hole.visible ? 2.4 : 5)));
+    cosmos.visible = cosmosGlow > 0.01;
+    cosmos.material.opacity = cosmosGlow * 0.96;
+    if (!hole.visible) return;
+    const age = abyss.max - abyss.life;
+    hole.position.set(abyss.x, abyss.y, -40);
+    hole.scale.setScalar(Math.max(0.01, (34 + age * 24) * Math.min(1, age * 4, abyss.life * 7)));
+    disk.rotation.z -= step * 5;
+    for (let i = 0; i < 7; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const reach = between(170, 430);
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+      glow.emit({
+        x: abyss.x + cos * reach, y: abyss.y + sin * reach, z: -20, vx: (-cos - sin * 0.6) * reach * 1.9, vy: (-sin + cos * 0.6) * reach * 1.9,
+        size: between(5, 13), grow: -12, life: 0.55, drag: 0, color: pick([0xffe0a0, 0xd08aff, 0x8ad8ff, 0xffffff]),
+      });
+    }
+  }
+
+  let titleTexture = null;
+  const title = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
+  title.position.set(0, 165, 80);
+  title.renderOrder = 11;
+  title.visible = false;
+  scene.add(title);
+  const TITLE_TIME = 1.7;
+  let titleLife = 0;
+  let titleStill = false;
+
   function shineColumn(item, step) {
     item.life -= step;
     item.mesh.visible = item.life > 0;
@@ -329,6 +423,29 @@ export function createEffects(THREE, { scene, ground }) {
     storm() {
       duskLife = 2.7;
       ghostLife = GHOST_TIME;
+    },
+    openVoid(x, y, time) { Object.assign(abyss, { x, y, life: time, max: time }); },
+    inVoid: () => abyss.life > 0,
+    title(text, still) {
+      if (!titleTexture) {
+        titleTexture = canvasTexture(THREE, 1024, 192, (g, w, h) => {
+          g.font = '900 128px system-ui, sans-serif';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.lineJoin = 'round';
+          g.lineWidth = 26;
+          g.strokeStyle = '#2a0f4a';
+          g.strokeText(text, w / 2, h / 2);
+          const fill = g.createLinearGradient(0, 30, 0, h - 30);
+          [[0, '#ffffff'], [0.45, '#ffe27a'], [0.55, '#ffb52e'], [1, '#ff8ae0']].forEach(([stop, tone]) => fill.addColorStop(stop, tone));
+          g.fillStyle = fill;
+          g.fillText(text, w / 2, h / 2);
+        });
+        title.material.map = titleTexture;
+        title.material.needsUpdate = true;
+      }
+      titleLife = TITLE_TIME;
+      titleStill = still;
     },
     setGhost(texture) {
       ghost.material.map = texture;
@@ -451,6 +568,9 @@ export function createEffects(THREE, { scene, ground }) {
       dawnLife = 0;
       pillar.life = 0;
       beam.life = 0;
+      abyss.life = 0;
+      cosmosGlow = 0;
+      titleLife = 0;
     },
     update(step) {
       smoke.update(step);
@@ -481,6 +601,13 @@ export function createEffects(THREE, { scene, ground }) {
       duskLife = Math.max(0, duskLife - step);
       dusk.visible = duskLife > 0;
       dusk.material.opacity = 0.62 * Math.min(1, duskLife * 2, (2.7 - duskLife) * 5);
+      updateHole(step);
+      titleLife = Math.max(0, titleLife - step);
+      title.visible = titleLife > 0;
+      const shown = TITLE_TIME - titleLife;
+      const grow = titleStill ? 1 : Math.min(1, shown * 5) * (1 + Math.max(0, 0.3 - shown)) + shown * 0.05;
+      title.scale.set(560 * grow, 105 * grow, 1);
+      title.material.opacity = Math.min(1, titleLife * 3);
       shineColumn(pillar, step);
       shineColumn(beam, step);
       ghostLife = Math.max(0, ghostLife - step);

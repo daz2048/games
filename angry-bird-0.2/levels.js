@@ -1,6 +1,10 @@
 (function (root) {
   'use strict';
 
+  const inNode = typeof module === 'object' && module.exports;
+  const { LATER_BOSSES } = inNode ? require('./bosses.js') : root.AngryBosses;
+  const { BOAR_TYPES, MID_BOSSES } = inNode ? require('./boars.js') : root.AngryBoars;
+
   const WORLD = { width: 960, height: 540, ground: 480 };
   const SLING = { x: 150, y: 372, maxPull: 90, power: 0.17 };
 
@@ -15,7 +19,7 @@
     blue: { name: 'Blue', radius: 12, density: 0.004, color: 0x3a8bd8, ability: 'Tap to split in three' },
     yellow: { name: 'Yellow', radius: 15, density: 0.004, color: 0xf2c230, ability: 'Tap for a speed boost' },
     black: { name: 'Black', radius: 19, density: 0.005, color: 0x2e2f36, ability: 'Tap to explode' },
-    treasure: { name: 'Treasure', radius: 17, density: 0.005, color: 0xffc933, ability: 'Every power at once, then Judgement Day' },
+    treasure: { name: 'Treasure', radius: 17, density: 0.005, color: 0xffc933, ability: 'Every power at once, then Judgement Day and the Big Bang' },
   };
 
   const PIG = { hp: 25, bigHp: 100, density: 0.0012, radius: 22, bigRadius: 32 };
@@ -23,6 +27,8 @@
     iron: { name: 'Iron Boar', radius: 40, hp: 200 },
     crystal: { name: 'Crystal Boar', radius: 44, hp: 240 },
     king: { name: 'Boar King', radius: 48, hp: 250 },
+    ...MID_BOSSES,
+    ...LATER_BOSSES,
   };
 
   class Builder {
@@ -179,7 +185,10 @@
   ];
 
   // Seeds replaced after a layout proved unstable or too hard in simulated play.
-  const RESEEDED = { 28: 1, 44: 1, 51: 1, 62: 1, 71: 1, 82: 2, 87: 1, 90: 1, 91: 1, 92: 1, 101: 1, 117: 1, 122: 1, 146: 1 };
+  const RESEEDED = { 28: 1, 44: 1, 51: 1, 62: 1, 71: 1, 82: 2, 87: 1, 90: 1, 91: 1, 92: 1, 101: 1, 117: 1, 122: 1, 125: 1, 146: 1, 169: 1, 173: 1, 175: 4, 187: 2, 189: 1, 196: 1, 199: 1, 200: 2, 221: 2, 222: 1, 238: 1, 244: 2, 250: 2, 264: 1, 267: 1, 278: 1, 281: 1, 286: 1, 300: 1, 304: 1, 317: 1, 332: 2, 337: 1, 340: 1, 346: 1, 347: 1, 375: 1, 383: 1, 385: 2, 388: 1, 398: 1, 421: 1, 427: 2, 431: 1, 434: 2, 472: 1, 474: 2, 475: 3, 478: 1, 479: 1, 488: 1, 489: 2, 493: 1, 498: 3, 500: 2, 502: 1, 521: 1, 523: 1, 525: 2, 528: 1, 531: 1, 535: 2, 546: 1, 547: 1, 550: 7, 581: 1, 587: 2, 588: 1, 592: 1, 594: 1, 596: 1, 600: 2, 606: 1, 612: 1, 628: 1, 643: 1, 647: 2, 648: 1, 650: 1, 675: 2, 682: 1, 688: 1, 692: 2, 696: 1, 700: 5, 706: 1, 722: 1, 725: 2, 726: 1, 744: 1, 748: 1, 750: 1, 757: 1, 771: 1, 777: 1, 788: 1, 799: 1, 800: 2, 823: 1, 825: 2, 827: 1, 835: 1, 840: 2, 844: 1, 850: 3, 859: 1, 884: 1, 887: 1, 888: 1, 900: 1, 913: 1, 923: 1, 925: 4, 928: 1, 936: 1, 940: 1, 942: 1, 944: 1, 947: 1, 948: 1, 950: 3, 970: 1, 975: 1, 984: 2, 1000: 4 };
+
+  // The same for which boars are special, used where the buildings must stay as they are.
+  const BOAR_SEEDS = { 12: 13, 13: 2, 14: 11, 50: 1, 114: 7, 117: 4 };
 
   function seededRandom(seed) {
     let state = seed >>> 0;
@@ -326,10 +335,167 @@
     return { name: MORE_NAMES[order], birds, blocks: builder.blocks, pigs: builder.pigs };
   }
 
-  const LEVEL_COUNT = LEVELS.length + MORE_NAMES.length;
+  // ---------- levels 151-1000 ----------
+  // Kept apart from the structures above: adding to that list would change levels 21-150.
+  const LATER_STRUCTURES = {
+    ...STRUCTURES,
+    stilts: { width: 90, pigs: 1, build: (L, x, kit) => {
+      const legs = kit.material();
+      L.post(legs, x - 30, 120).post(legs, x + 30, 120).beam(kit.material(), x, 90).pig(x);
+    } },
+    steps: { width: 134, pigs: 2, build: (L, x, kit) => {
+      [1, 2, 3].forEach((height, column) => {
+        const material = kit.material();
+        for (let i = 0; i < height; i += 1) L.cube(material, x + 2 + (column - 1) * 40);
+      });
+      L.pig(x - 43).pig(x + 42);
+    } },
+    vault: { width: 122, pigs: 2, build: (L, x, kit) => {
+      L.post('glass', x - 46, 60).post('glass', x + 46, 60).pig(x).beam(kit.heavy(), x, 120)
+        .cube(kit.material(), x - 36).cube(kit.material(), x + 36).beam(kit.material(), x, 120).pig(x);
+    } },
+    tray: { width: 106, pigs: 1, build: (L, x, kit) => {
+      const pillar = kit.material();
+      for (let i = kit.whole(2, 3); i > 0; i -= 1) L.cube(pillar, x);
+      L.beam(kit.material(), x, 104).cube(kit.material(), x - 41, 20).cube(kit.material(), x + 41, 20).pig(x);
+    } },
+    silo: { width: 90, pigs: 2, build: (L, x, kit) => {
+      for (let i = 0; i < 2; i += 1) {
+        const walls = kit.material();
+        L.post(walls, x - 34, 60).post(walls, x + 34, 60).pig(x).beam(kit.material(), x, 90);
+      }
+      L.cube(kit.material(), x);
+    } },
+    gate: { width: 184, pigs: 2, build: (L, x, kit) => {
+      const walls = kit.heavy();
+      const height = kit.whole(4, 6) * 20;
+      [-80, -48, 48, 80].forEach(offset => L.post(walls, x + offset, height));
+      L.pig(x, kit.big()).beam(kit.material(), x, 182).cube(kit.material(), x - 64).cube(kit.material(), x + 64).pig(x);
+    } },
+    dominoes: { width: 164, pigs: 2, build: (L, x, kit) => {
+      L.post(kit.material(), x - 72, kit.whole(4, 6) * 20).pig(x - 36).post(kit.heavy(), x, kit.whole(3, 5) * 20).pig(x + 36).post(kit.material(), x + 72, kit.whole(3, 5) * 20);
+    } },
+    loft: { width: 144, pigs: 2, build: (L, x, kit) => {
+      const walls = kit.material();
+      L.cube(walls, x - 50).cube(walls, x + 50).cube(walls, x - 50).cube(walls, x + 50).pig(x).beam(kit.material(), x, 142)
+        .post(kit.material(), x - 40, 60).post(kit.material(), x + 40, 60).pig(x).beam(kit.material(), x, 120).cube(kit.material(), x);
+    } },
+  };
+
+  const LATER_BOSS_ORDER = Object.keys(LATER_BOSSES);
+  const MID_BOSS_ORDER = Object.keys(MID_BOSSES);
+  const ARENAS = {
+    hall: { width: 206, build: (L, x, kit, boss) => {
+      const floor = kit.heavy();
+      [-80, -40, 0, 40, 80].forEach(offset => L.cube(floor, x + offset));
+      const walls = kit.material();
+      L.boss(boss, x).post(walls, x - 80, 140).post(walls, x + 80, 140).beam('wood', x, 200).cube(kit.material(), x - 60).cube(kit.material(), x + 60);
+    } },
+    throne: { width: 246, build: (L, x, kit, boss) => {
+      const base = kit.heavy();
+      [-80, -40, 0, 40, 80].forEach(offset => L.cube(base, x + offset));
+      const seat = kit.material();
+      [-40, 0, 40].forEach(offset => L.cube(seat, x + offset));
+      L.boss(boss, x).post(kit.material(), x - 112, 140).post(kit.material(), x + 112, 120);
+    } },
+    fort: { width: 206, build: (L, x, kit, boss) => {
+      const walls = kit.material();
+      for (let i = 0; i < 4; i += 1) L.cube(walls, x - 80).cube(walls, x + 80);
+      L.boss(boss, x).beam('wood', x, 204).cube(kit.material(), x - 40).cube(kit.material(), x + 40);
+    } },
+  };
+
+  const FIRST_WORDS = [
+    'Sleepy', 'Golden', 'Wonky', 'Hidden', 'Frosty', 'Mighty', 'Rusty', 'Secret', 'Windy', 'Crooked', 'Ancient', 'Bouncy', 'Silver', 'Grumpy', 'Lucky', 'Stormy',
+    'Tiny', 'Giant', 'Velvet', 'Wild', 'Twisted', 'Shiny', 'Foggy', 'Brave', 'Lonely', 'Noisy', 'Royal', 'Dizzy', 'Muddy', 'Magic', 'Thorny', 'Sunken',
+  ];
+  const LAST_WORDS = [
+    'Castle', 'Bakery', 'Tower', 'Harbour', 'Garden', 'Market', 'Fortress', 'Lighthouse', 'Barn', 'Library', 'Palace', 'Bridge', 'Cottage', 'Mill', 'Quarry', 'Temple',
+    'Station', 'Workshop', 'Orchard', 'Den', 'Museum', 'Stable', 'Pantry', 'Theatre', 'Gate', 'Cellar', 'Attic', 'Canyon', 'Chapel', 'Circus', 'Nest', 'Hideout',
+  ];
+
+  // An odd step walks through all 1024 word pairs without repeating one.
+  function laterName(index) {
+    const pairNumber = ((index - LATER_START) * 397 + 11) % (FIRST_WORDS.length * LAST_WORDS.length);
+    return `${FIRST_WORDS[Math.floor(pairNumber / LAST_WORDS.length)]} ${LAST_WORDS[pairNumber % LAST_WORDS.length]}`;
+  }
+
+  const LEVEL_COUNT = 1000;
+  const BOSS_EVERY = 50;
+  const isMidBoss = index => (index + 1) % BOSS_EVERY === BOSS_EVERY / 2;
+  const LATER_START = LEVELS.length + MORE_NAMES.length;
+
+  function composeLater(index) {
+    const number = index + 1;
+    const random = seededRandom(90000 + index * 131 + (RESEEDED[number] || 0) * 7919);
+    const pick = list => list[Math.floor(random() * list.length)];
+    // Each setting of five levels has its own mix of materials, and difficulty climbs towards each boss.
+    const flavour = seededRandom(500 + Math.floor(index / 5) * 17);
+    const glass = 0.1 + flavour() * 0.3;
+    const stone = 0.08 + flavour() * 0.24;
+    const climb = (index % BOSS_EVERY) / (BOSS_EVERY - 1);
+    const kit = {
+      whole: (low, high) => low + Math.floor(random() * (high - low + 1)),
+      material: () => (random() < glass ? 'glass' : random() < stone * (0.6 + climb * 0.6) ? 'stone' : 'wood'),
+      heavy: () => (random() < 0.3 + climb * 0.3 ? 'stone' : 'wood'),
+      big: () => random() < 0.08 + climb * 0.16,
+    };
+    const round = Math.floor(number / BOSS_EVERY);
+    const boss = isMidBoss(index) ? MID_BOSS_ORDER[round] : number % BOSS_EVERY === 0 ? LATER_BOSS_ORDER[round - 4] : null;
+    const chosen = [];
+    let room = 530;
+    if (boss) {
+      const arena = pick(Object.values(ARENAS));
+      chosen.push({ width: arena.width, pigs: 0, build: (L, x) => arena.build(L, x, kit, boss) });
+      room -= arena.width + 14;
+    }
+    const wanted = boss ? 3 : 3 + (random() < 0.3 + climb * 0.4 ? 1 : 0);
+    let boars = boss ? 3 : climb < 0.4 ? 4 : 5;
+    for (let attempt = 0; attempt < 40 && chosen.length < wanted; attempt += 1) {
+      const structure = pick(Object.values(LATER_STRUCTURES));
+      if (chosen.includes(structure) || structure.width + 14 > room || structure.pigs > boars) continue;
+      chosen.push(structure);
+      room -= structure.width + 14;
+      boars -= structure.pigs;
+    }
+    if (random() < 0.5) chosen.reverse();
+    const gap = 14 + Math.floor((random() * room) / chosen.length);
+    const builder = new Builder();
+    let edge = 955;
+    chosen.forEach(({ width, build }) => {
+      build(builder, Math.round(edge - width / 2), kit);
+      edge -= width + gap;
+    });
+    const count = boss ? 7 : Math.max(5, Math.min(7, 2 + builder.pigs.length));
+    const birds = Array.from({ length: count }, () => pick(['red', 'blue', 'yellow', 'black']));
+    birds[1] = 'black';
+    birds[count - 1] = 'black';
+    if (boss) birds[3] = 'black';
+    return { name: boss ? `Boss: ${BOSSES[boss].name}` : laterName(index), birds, blocks: builder.blocks, pigs: builder.pigs };
+  }
+
+  // Turns some ordinary boars into special ones. Each kind is certain to appear in its first level.
+  function addBoarTypes(level) {
+    const number = level.index + 1;
+    const known = Object.keys(BOAR_TYPES).filter(id => BOAR_TYPES[id].from <= number);
+    if (!known.length) return level;
+    const random = seededRandom(31337 + level.index * 53 + (BOAR_SEEDS[number] || 0) * 101);
+    let debut = known.find(id => BOAR_TYPES[id].from === number);
+    level.pigs.filter(pig => !pig.big && !pig.boss).forEach(pig => {
+      const type = debut || (random() < 0.32 ? known[Math.floor(random() * known.length)] : null);
+      debut = null;
+      if (type && !(type === 'doctor' && level.pigs.some(other => other.type === type))) pig.type = type;
+    });
+    return level;
+  }
 
   function buildLevel(index) {
-    if (index >= LEVELS.length && index < LEVEL_COUNT && !BOSS_LEVELS[index]) return { index, ...composeLevel(index - LEVELS.length) };
+    return addBoarTypes(layoutLevel(index));
+  }
+
+  function layoutLevel(index) {
+    if (Number.isInteger(index) && index < LEVEL_COUNT && (index >= LATER_START || (index > 0 && isMidBoss(index)))) return { index, ...composeLater(index) };
+    if (index >= LEVELS.length && index < LATER_START && !BOSS_LEVELS[index]) return { index, ...composeLevel(index - LEVELS.length) };
     const level = LEVELS[index] || BOSS_LEVELS[index];
     if (!level) throw new RangeError(`No level ${index}`);
     const builder = new Builder();
@@ -344,7 +510,7 @@
     return birdsLeft >= 1 ? 2 : 1;
   }
 
-  const api = { WORLD, SLING, MATERIALS, BIRDS, PIG, BOSSES, LEVEL_COUNT, buildLevel, starsFor };
+  const api = { WORLD, SLING, MATERIALS, BIRDS, PIG, BOSSES, BOAR_TYPES, LEVEL_COUNT, buildLevel, starsFor };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.AngryLevels = api;
 }(typeof globalThis === 'object' ? globalThis : this));

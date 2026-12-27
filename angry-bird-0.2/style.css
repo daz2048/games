@@ -51,6 +51,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #d45e42; outline-offs
 .secondary { background: var(--paper); color: var(--ink); }
 .secondary:hover { background: #fff; }
 .level-grid { display: grid; grid-template-columns: 92px repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; align-items: center; }
+.pager { position: sticky; top: -12px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: -12px 0 12px; padding: 10px 12px; border-radius: 0 0 10px 10px; background: #14213c; }
+.panel .pager h2 { margin: 0; }
+.level-btn.boss { border-color: #ffd23d; box-shadow: 0 0 12px #ffc93a; }
 #levels-back { position: sticky; bottom: 0; box-shadow: 0 0 18px #0008; }
 .chapter { margin: 0; font-size: 14px; line-height: 1.2; text-align: left; text-shadow: 0 1px 3px #000c; }
 .level-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 4px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); font: 16px system-ui, sans-serif; cursor: pointer; }
@@ -90,6 +93,8 @@ dialog::backdrop { background: #182b36b8; }
   .hint { top: 6px; bottom: auto; width: calc(100% - 16px); max-width: none; padding: 4px 8px; font-size: 11px; }
   .level-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .chapter { grid-column: 1 / -1; }
+  #levels-back { position: static; }
+  .pager { padding: 6px 8px; }
 }
 @media (max-width: 420px) {
   dialog { padding: 10px; }

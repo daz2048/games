@@ -1,7 +1,7 @@
 import * as THREE from '../minecraft/shared/vendor/three/0.180.0/three.module.js';
-import { createEffects } from './effects3d.js?v=4';
-import { createModels } from './models3d.js?v=4';
-import { THEMES, createThemes, themeIndex } from './themes3d.js?v=4';
+import { createEffects } from './effects3d.js?v=7';
+import { createModels } from './models3d.js?v=7';
+import { THEMES, createThemes, themeIndex } from './themes3d.js?v=7';
 
 export { THEMES, themeIndex };
 
@@ -10,6 +10,7 @@ const HEIGHT = 540;
 export const EYE = { x: 0, y: 84, distance: 1100 };
 const NEAR = 200;
 const FAR = 9000;
+const GOD_TITLE = 'GOD OF GODS';
 
 export const toX = x => x - WIDTH / 2;
 export const toY = y => HEIGHT / 2 - y;
@@ -189,6 +190,7 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
     dots.update(game.dragging && game.aimBird ? game.aimDots : []);
     themes.update(context);
     effects.update(step);
+    if (effects.inVoid()) shake = Math.max(shake, 0.5);
     follow(game, step);
     renderer.render(scene, camera);
   }
@@ -257,7 +259,7 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
     model.root.position.set(0, 0, 0);
     const sky = previewScene.background;
     previewScene.background = new THREE.Color(0x000000);
-    previewCamera.position.set(0, 14, 390);
+    previewCamera.position.set(0, 14, 480);
     previewCamera.far = 700;
     previewCamera.updateProjectionMatrix();
     const picture = renderPreview(512, model);
@@ -286,6 +288,7 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
       effects.clear();
       sling.reset();
       shake = 0;
+      themes.restore();
       themes.show(themeIndex(index));
       if (!prepared) prepare();
       dirty = true;
@@ -317,11 +320,17 @@ export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
     reveal(x, y) {
       effects.reveal(toX(x), toY(y));
       effects.ascend(toX(x));
+      effects.title(GOD_TITLE, reducedMotion());
       shake = Math.max(shake, 0.5);
+    },
+    openVoid(x, y, time) {
+      effects.openVoid(toX(x), toY(y), time);
+      themes.devour(toX(x), toY(y), time);
     },
     sweep(from, to, time) { effects.sweep(toX(from), toX(to), time); },
     nova(x, y) {
       effects.nova(toX(x), toY(y), reducedMotion());
+      themes.rebirth();
       shake = 1;
     },
     ability(x, y, color) { effects.ring(toX(x), toY(y), 46, color); },

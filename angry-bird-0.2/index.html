@@ -6,13 +6,15 @@
   <meta name="theme-color" content="#2b6f9e">
   <meta name="description" content="Angry Bird: pull back the sling, launch forest birds and topple the wild boars' towers. Free 3D browser game from Ekipa spod Lipy.">
   <title>Angry Bird 0.2 | Ekipa spod Lipy</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=7">
   <link rel="stylesheet" href="../player-links.css">
   <script defer src="../mario-0.3/vendor/phaser.min.js"></script>
-  <script defer src="levels.js?v=4"></script>
-  <script defer src="skins.js?v=4"></script>
-  <script defer src="flock.js?v=4"></script>
-  <script defer src="game.js?v=4"></script>
+  <script defer src="bosses.js?v=7"></script>
+  <script defer src="boars.js?v=7"></script>
+  <script defer src="levels.js?v=7"></script>
+  <script defer src="skins.js?v=7"></script>
+  <script defer src="flock.js?v=7"></script>
+  <script defer src="game.js?v=7"></script>
 </head>
 <body>
   <main class="shell">
@@ -48,7 +50,11 @@
           <a class="player-guide" href="../help.html#angry-bird" target="_blank" rel="noopener">Help (new tab)</a>
         </section>
         <section id="panel-levels" class="panel" hidden>
-          <h2>Choose a level</h2>
+          <div class="pager">
+            <button id="levels-prev" class="icon" type="button" title="Previous levels" aria-label="Previous levels">&#8592;</button>
+            <h2 id="levels-title" aria-live="polite">Choose a level</h2>
+            <button id="levels-next" class="icon" type="button" title="More levels" aria-label="More levels">&#8594;</button>
+          </div>
           <div id="level-grid" class="level-grid"></div>
           <button id="levels-back" class="secondary" type="button">Back</button>
         </section>

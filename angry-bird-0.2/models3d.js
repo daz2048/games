@@ -1,5 +1,5 @@
-import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=4';
-import { createTreasure } from './treasure3d.js?v=4';
+import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=7';
+import { createTreasure } from './treasure3d.js?v=7';
 
 const DEPTH = 40;
 const TEXTURE_SPAN = 128;
@@ -10,7 +10,7 @@ export function damageStage(hp, maxHp) {
 }
 
 export function createModels(THREE, { levels, skins, anisotropy }) {
-  const { BIRDS, PIG, BOSSES, SLING } = levels;
+  const { BIRDS, PIG, BOSSES, BOAR_TYPES, SLING } = levels;
   const cache = new Map();
   const cached = (key, build) => {
     if (!cache.has(key)) cache.set(key, build());
@@ -420,14 +420,13 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
   }
 
   // ---------- wild boars: unit radius, facing +z ----------
-  function pigBody() {
-    const fur = 0x8a5c3c;
+  function pigBody(fur = 0x8a5c3c, belly = 0xb98a62, muzzle = 0x9c6c4a) {
     const dark = 0x4a2f22;
     const nose = 0xd9a48a;
     const parts = [
       { geo: ball, scale: [1, 0.96, 0.96], color: fur },
-      { geo: ball, at: [0, -0.34, 0.2], scale: [0.78, 0.66, 0.78], color: 0xb98a62 },
-      { geo: new THREE.CylinderGeometry(0.3, 0.46, 0.56, 24), at: [0, -0.16, 1.08], rot: [Math.PI / 2, 0, 0], color: 0x9c6c4a },
+      { geo: ball, at: [0, -0.34, 0.2], scale: [0.78, 0.66, 0.78], color: belly },
+      { geo: new THREE.CylinderGeometry(0.3, 0.46, 0.56, 24), at: [0, -0.16, 1.08], rot: [Math.PI / 2, 0, 0], color: muzzle },
       { geo: cylinder, at: [0, -0.16, 1.38], rot: [Math.PI / 2, 0, 0], scale: [0.32, 0.1, 0.26], color: nose },
     ];
     [1, -1].forEach(side => {
@@ -451,7 +450,7 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     ]);
   }
 
-  // Armour for the three bosses; it falls off at half health.
+  // Armour for the first three bosses; the others bring their own parts from bosses.js. It falls off at half health.
   const ARMOUR = {
     iron: () => [
       { geo: SHAPES.dome, at: [0, 0.3, -0.05], scale: [1.04, 0.86, 1.02], color: 0x8a94a6 }, { geo: SHAPES.ring, at: [0, 0.34, -0.05], scale: [1.04, 1.2, 1.02], color: 0xc9922e },
@@ -469,9 +468,14 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
       { geo: SHAPES.ring, at: [0, -0.48, 0], scale: [0.95, 2.4, 0.95], color: 0xfff4e4 }, { geo: SHAPES.gem, at: [0, -0.64, 1.0], scale: [0.16, 0.2, 0.1], color: 0x46b8ff },
     ],
   };
+  const FINISH = { iron: 'toy', crystal: 'jewel', king: 'gold' };
   const HIDE = { iron: 0xb0b8cc, crystal: 0xb8a4f0, king: 0xf0b0a0 };
 
-  function pig({ big, boss }) {
+  const blend = (from, to, share) => new THREE.Color(from).lerp(new THREE.Color(to), share).getHex();
+  const bubbleSkin = new THREE.MeshPhysicalMaterial({ color: 0xb4f0ff, transparent: true, opacity: 0.3, roughness: 0.02, clearcoat: 1, iridescence: 1, envMapIntensity: 2.2, depthWrite: false });
+
+  function pig({ big, boss, type }) {
+    const kind = BOAR_TYPES[type];
     const radius = boss ? BOSSES[boss].radius : big ? PIG.bigRadius : PIG.radius;
     const root = new THREE.Group();
     const spin = new THREE.Group();
@@ -480,13 +484,30 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
     pose.rotation.y = -0.3;
     root.add(spin);
     spin.add(pose);
-    const healthy = boss ? cached(`hide-${boss}`, () => { const hide = toy.clone(); hide.color.set(HIDE[boss]); return hide; }) : toy;
-    const body = mesh(cached('pig', pigBody), healthy);
+    const healthy = kind && kind.solid ? gold : toy;
+    const hide = boss && (HIDE[boss] || BOSSES[boss].hide);
+    const coat = boss ? BOSSES[boss].coat || [hide, blend(hide, 0xffffff, 0.5)] : kind && kind.coat;
+    const body = mesh(cached(`pig-${boss || type || 'plain'}`, () => (coat ? pigBody(coat[0], coat[1], blend(coat[0], coat[1], 0.4)) : pigBody())), healthy);
     pose.add(body);
+    let balloons = null;
+    let bubble = null;
+    if (kind) {
+      pose.add(mesh(cached(`outfit-${type}`, () => merge(THREE, costume(kind.parts))), healthy));
+      if (kind.balloons) {
+        balloons = mesh(cached(`balloons-${type}`, () => merge(THREE, costume(kind.balloons))), toy);
+        pose.add(balloons);
+      }
+      if (kind.shield) {
+        bubble = mesh(ball, bubbleSkin, false);
+        bubble.scale.setScalar(1.5);
+        bubble.renderOrder = 3;
+        pose.add(bubble);
+      }
+    }
     let armour = null;
     let bar = null;
     if (boss) {
-      armour = mesh(cached(`armour-${boss}`, () => merge(THREE, ARMOUR[boss]())), boss === 'king' ? gold : boss === 'crystal' ? jewel : toy);
+      armour = mesh(cached(`armour-${boss}`, () => merge(THREE, ARMOUR[boss] ? ARMOUR[boss]() : costume(BOSSES[boss].parts))), { gold, jewel, matte, toy }[FINISH[boss] || BOSSES[boss].finish]);
       pose.add(armour);
       bar = healthBar(radius);
       root.add(bar.root);
@@ -539,6 +560,14 @@ export function createModels(THREE, { levels, skins, anisotropy }) {
           bar.set(object.hp / object.maxHp);
         }
         worry.visible = hurt;
+        if (balloons) {
+          balloons.visible = !hurt;
+          balloons.rotation.z = object.rotation + (calm ? 0 : Math.sin(time * 1.4 + offset) * 0.07);
+        }
+        if (bubble) {
+          bubble.visible = object.shield;
+          bubble.scale.setScalar(1.5 + (calm ? 0 : Math.sin(time * 3 + offset) * 0.03));
+        }
         const open = danger && !hurt ? 1.18 : hurt ? 0.8 : 1;
         eyes.scale.y = (time + offset) % 2.9 < 0.12 && !calm ? 0.12 : open;
       },

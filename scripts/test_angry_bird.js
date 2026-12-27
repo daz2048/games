@@ -6,15 +6,15 @@ const vm = require('node:vm');
 const levels = require('../angry-bird-0.2/levels.js');
 const { SKINS } = require('../angry-bird-0.2/skins.js');
 const flock = require('../angry-bird-0.2/flock.js');
-const { WORLD, LEVEL_COUNT, BIRDS, buildLevel, starsFor } = levels;
+const { WORLD, LEVEL_COUNT, BOAR_TYPES, BIRDS, buildLevel, starsFor } = levels;
 
 const left = item => item.x - item.w / 2;
 const right = item => item.x + item.w / 2;
 const top = item => item.y - item.h / 2;
 const bottom = item => item.y + item.h / 2;
 
-test('the game ships 150 levels', () => {
-  assert.equal(LEVEL_COUNT, 150);
+test('the game ships 1000 levels', () => {
+  assert.equal(LEVEL_COUNT, 1000);
 });
 
 test('every level has pigs, known birds and objects inside the world', () => {
@@ -58,7 +58,7 @@ test('requesting a missing level throws', () => {
 
 const gameSource = fs.readFileSync(path.join(__dirname, '../angry-bird-0.2/game.js'), 'utf8');
 
-function gameHarness({ missing, storage = new Map() } = {}) {
+function gameHarness({ missing, storage = new Map(), reduced = true } = {}) {
   const elements = new Map();
   const listeners = {};
   const errors = [];
@@ -103,7 +103,7 @@ function gameHarness({ missing, storage = new Map() } = {}) {
     AngrySkins: missing === 'skins' ? undefined : { SKINS },
     AngryFlock: missing === 'flock' ? undefined : flock,
     Phaser: missing === 'phaser' ? undefined : Phaser,
-    matchMedia: () => ({ matches: true }),
+    matchMedia: () => ({ matches: reduced }),
   };
   const context = {
     window, document, Phaser: window.Phaser, location: { search: '?test' }, URLSearchParams,
@@ -360,11 +360,11 @@ test('a fall of three boar heights is fatal on landing, a shorter one is not', (
   assert.equal(drop(135), false);
 });
 
-test('levels 50, 100 and 150 each have a different boss', () => {
+test('every 25th level has its own boss and no other level has one', () => {
   const bosses = new Map();
   for (let i = 0; i < LEVEL_COUNT; i += 1) buildLevel(i).pigs.forEach(pig => { if (pig.boss) bosses.set(i + 1, pig.boss); });
-  assert.deepEqual([...bosses.keys()], [50, 100, 150]);
-  assert.equal(new Set(bosses.values()).size, 3);
+  assert.deepEqual([...bosses.keys()], Array.from({ length: 40 }, (_, i) => (i + 1) * 25));
+  assert.equal(new Set(bosses.values()).size, 40);
 });
 
 test('breaking a block wakes the boars resting on it', () => {
@@ -405,10 +405,10 @@ test('added levels are repeatable, named and all different', () => {
   assert.equal(names.size, LEVEL_COUNT);
 });
 
-test('the shop has 38 different skins and keeps skins bought earlier', () => {
-  assert.equal(SKINS.length, 38);
-  assert.equal(new Set(SKINS.map(skin => skin.id)).size, 38);
-  assert.equal(new Set(SKINS.map(skin => skin.name)).size, 38);
+test('the shop has 68 different skins and keeps skins bought earlier', () => {
+  assert.equal(SKINS.length, 68);
+  assert.equal(new Set(SKINS.map(skin => skin.id)).size, 68);
+  assert.equal(new Set(SKINS.map(skin => skin.name)).size, 68);
   SKINS.filter(skin => !['none', 'cap', 'headband', 'party', 'shades', 'tophat', 'halo', 'crown'].includes(skin.hat))
     .forEach(skin => assert.ok(skin.parts && skin.parts.length, `${skin.id} has no costume`));
   const save = { coins: 5, owned: ['classic', 'crown', 'halo'], skin: 'crown', levels: {} };
@@ -535,13 +535,16 @@ test('all game files load with one version number', () => {
 });
 
 test('the golden storm defeats every boar and block, even when the bird misses', () => {
-  const { scene, controller } = gameHarness();
+  const { scene, controller } = gameHarness({ reduced: false });
+  scene.cameras = { main: { shake() {} } };
+  const finale = [];
   let slow = 1;
   scene.setGameSpeed = value => { slow = value; };
   scene.M = { Sleeping: { set() {} }, Body: { setVelocity() {} } };
   let timer = null;
   scene.time = { now: 0, delayedCall(ms, run) { timer = run; return { remove() {} }; } };
-  ['flash', 'lightning', 'dropDiamond', 'addScore', 'puff', 'addTrail', 'retireBird', 'sweepLight', 'supernova'].forEach(name => { scene[name] = () => {}; });
+  ['flash', 'lightning', 'dropDiamond', 'addScore', 'puff', 'addTrail', 'retireBird'].forEach(name => { scene[name] = () => {}; });
+  ['sweepLight', 'openVoid', 'supernova'].forEach(name => { scene[name] = () => finale.push(name); });
   const body = () => ({ velocity: { x: 0, y: 0 }, speed: 0, angularSpeed: 0 });
   const item = (kind, x, hp, extra) => ({ kind, x, y: 440, hp, maxHp: hp, active: true, body: body(), setTint() {}, setTexture() {}, destroy() { this.active = false; }, ...extra });
   const pigs = [item('pig', 600, 25, { radius: 22, fallFrom: 440 }), item('pig', 800, 250, { radius: 48, fallFrom: 440, boss: 'king' })];
@@ -556,7 +559,8 @@ test('the golden storm defeats every boar and block, even when the bird misses',
   for (let i = 0; i < 40; i += 1) scene.advance(50);
   assert.equal(scene.pigs.length, 0);
   assert.equal(timer, null, 'the level waits for the storm to finish');
-  for (let i = 0; i < 20; i += 1) scene.advance(50);
+  for (let i = 0; i < 45; i += 1) scene.advance(50);
+  assert.deepEqual(finale, ['sweepLight', 'openVoid', 'supernova']);
   assert.equal(scene.blocks.length, 0);
   assert.equal(scene.storm.length, 0);
   assert.equal(typeof timer, 'function');
@@ -586,4 +590,85 @@ test('M turns an ordinary bird in flight into the treasure bird and uses its pow
   assert.deepEqual(fired, [['treasure', 420, 250]]);
   assert.equal(mortal.active, false);
   assert.equal(scene.flying.length, 1);
+});
+
+test('the level menu opens at the next level and turns pages of 50', () => {
+  const { store, controller, element, active } = gameHarness();
+  for (let i = 0; i < 163; i += 1) store.data.levels[i] = { stars: 1, best: 1 };
+  controller.openLevels();
+  assert.equal(element('levels-title').textContent, 'Levels 151\u2013200');
+  assert.equal(controller.nextLevelButton['aria-label'], 'Level 164, 0 stars');
+  assert.equal(active(), controller.nextLevelButton.id);
+  controller.turnLevelPage(-1);
+  assert.equal(element('levels-title').textContent, 'Levels 101\u2013150');
+  controller.showLevelPage(1);
+  controller.turnLevelPage(-1);
+  assert.equal(element('levels-prev').disabled, true);
+  assert.equal(active(), 'levels-next');
+  controller.showLevelPage(999);
+  assert.equal(element('levels-title').textContent, 'Levels 951\u20131000');
+  assert.equal(element('levels-next').disabled, true);
+});
+
+test('each special boar appears in its first level and never earlier', () => {
+  const first = {};
+  for (let i = 0; i < LEVEL_COUNT; i += 1) buildLevel(i).pigs.forEach(pig => { if (pig.type && !first[pig.type]) first[pig.type] = i + 1; });
+  assert.deepEqual(first, Object.fromEntries(Object.entries(BOAR_TYPES).map(([id, kind]) => [id, kind.from])));
+});
+
+test('special boars: bubbles, bombs, gold, balloons and doctors', () => {
+  const { scene, store, controller } = gameHarness();
+  scene.textures = { exists: () => true };
+  scene.M = { Sleeping: { set() {} }, Body: { setVelocity(body, velocity) { body.velocity = velocity; } } };
+  ['flash', 'puff', 'addScore'].forEach(name => { scene[name] = () => {}; });
+  const boar = (type, extra) => ({ kind: 'pig', type, active: true, radius: 22, x: 700, y: 400, fallFrom: 400, hp: 25, maxHp: 25, body: { velocity: { x: 0, y: 0 } }, setTexture() {}, destroy() { this.active = false; }, ...extra });
+  const enter = (...pigs) => { scene.pigs = pigs; scene.items = pigs.slice(); };
+
+  const bubble = boar('bubble', { shield: true, safe: 0 });
+  enter(bubble);
+  scene.hurt(bubble, 20);
+  scene.hurt(bubble, 20);
+  assert.equal(bubble.hp, 25);
+  scene.tickBoars(1000);
+  scene.hurt(bubble, 20);
+  assert.equal(bubble.hp, 5);
+  const fresh = boar('bubble', { shield: true, safe: 0 });
+  scene.defeat(fresh);
+  assert.ok(fresh.hp <= 0);
+
+  const blasts = [];
+  scene.blastAt = (x, y) => blasts.push([x, y]);
+  const bomber = boar('bomber');
+  enter(bomber);
+  scene.destroyItem(bomber);
+  scene.runStorm(50);
+  assert.equal(blasts.length, 0);
+  scene.runStorm(200);
+  assert.deepEqual(blasts, [[700, 400]]);
+
+  scene.bonusCoins = 0;
+  const golden = boar('golden');
+  enter(golden);
+  scene.destroyItem(golden);
+  assert.equal(scene.bonusCoins, BOAR_TYPES.golden.coins);
+  const before = store.data.coins;
+  controller.onResult({ win: true, stars: 1, pigs: 1, score: 0, level: 3, bonus: scene.bonusCoins });
+  assert.equal(store.data.coins - before, 4 + 5 + 10 + BOAR_TYPES.golden.coins);
+
+  const floating = boar('balloon', { y: 470, fallFrom: 200, body: { velocity: { x: 0, y: 9 } } });
+  const popped = boar('balloon', { hp: 10, y: 470, fallFrom: 200, body: { velocity: { x: 0, y: 9 } } });
+  enter(floating, popped);
+  scene.tickBoars(16);
+  assert.ok(floating.body.velocity.y < 2 && floating.fallFrom === 470);
+  assert.ok(popped.body.velocity.y === 9 && popped.fallFrom === 200);
+
+  const patient = boar(undefined, { hp: 5 });
+  const boss = boar(undefined, { hp: 50, maxHp: 200, boss: 'chef' });
+  enter(patient, boss);
+  scene.healBoars();
+  assert.equal(patient.hp, 5);
+  enter(patient, boss, boar('doctor'));
+  scene.healBoars();
+  assert.equal(patient.hp, 25);
+  assert.equal(boss.hp, 50);
 });

@@ -1,6 +1,6 @@
-import { BIOMES } from './biomes3d.js?v=4';
-import { createScenery } from './scenery3d.js?v=4';
-import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=4';
+import { BIOMES } from './biomes3d.js?v=7';
+import { createScenery } from './scenery3d.js?v=7';
+import { canvasTexture, merge, random, roundedBox } from './shapes3d.js?v=7';
 
 export const LEVELS_PER_THEME = 5;
 export const themeIndex = level => Math.floor(level / LEVELS_PER_THEME) % THEMES.length;
@@ -523,6 +523,107 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
     };
   }
 
+  // Lets a black hole swallow the scenery and puts everything back exactly as it was.
+  function swallower(group, keep, sinking) {
+    const hole = new THREE.Vector3();
+    const place = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    const turn = new THREE.Quaternion();
+    const matrix = new THREE.Matrix4();
+    const forward = new THREE.Vector3(0, 0, 1);
+    const REBIRTH = 0.9;
+    let parts = null;
+    let mode = null;
+    let clock = 0;
+    let duration = 1;
+
+    const gather = () => group.children.filter(object => !keep.has(object)).map((object, i) => {
+      const delay = (i * 0.618) % 1;
+      if (sinking.has(object)) return { object, y: object.position.y };
+      if (!object.isInstancedMesh || object.position.lengthSq()) {
+        return { object, delay, position: object.position.clone(), rotation: object.rotation.clone(), scale: object.scale.clone() };
+      }
+      const base = object.instanceMatrix.array.slice();
+      const items = Array.from({ length: object.count }, (_, n) => {
+        const item = { position: new THREE.Vector3(), rotation: new THREE.Quaternion(), scale: new THREE.Vector3(), delay: (n * 0.618) % 1 };
+        matrix.fromArray(base, n * 16).decompose(item.position, item.rotation, item.scale);
+        return item;
+      });
+      return { object, base, items };
+    });
+
+    // How far something has fallen in, from 0 to 1. Things start at different moments.
+    const fallen = (k, delay) => Math.min(1, Math.max(0, k * 1.6 - delay * 0.6)) ** 2;
+    function spiral(start, t) {
+      place.copy(start).sub(hole);
+      const [cos, sin] = [Math.cos(t * 3.4), Math.sin(t * 3.4)];
+      return place.set(place.x * cos - place.y * sin, place.x * sin + place.y * cos, place.z).multiplyScalar(1 - t).add(hole);
+    }
+
+    function pose(k) {
+      parts.forEach(({ object, y, items, delay, position, rotation, scale }) => {
+        if (y !== undefined) {
+          object.position.y = y - 800 * k * k;
+        } else if (items) {
+          items.forEach((item, n) => {
+            const t = fallen(k, item.delay);
+            turn.setFromAxisAngle(forward, t * 7).multiply(item.rotation);
+            object.setMatrixAt(n, matrix.compose(spiral(item.position, t), turn, size.copy(item.scale).multiplyScalar(Math.max(0.001, 1 - t))));
+          });
+          object.instanceMatrix.needsUpdate = true;
+        } else {
+          const t = fallen(k, delay);
+          object.position.copy(spiral(position, t));
+          object.rotation.set(rotation.x, rotation.y, rotation.z + t * 5);
+          object.scale.copy(scale).multiplyScalar(Math.max(0.001, 1 - t));
+        }
+      });
+    }
+
+    function restore() {
+      if (!parts) return;
+      parts.forEach(({ object, y, base, position, rotation, scale }) => {
+        if (y !== undefined) object.position.y = y;
+        else if (base) {
+          object.instanceMatrix.array.set(base);
+          object.instanceMatrix.needsUpdate = true;
+        } else {
+          object.position.copy(position);
+          object.rotation.copy(rotation);
+          object.scale.copy(scale);
+        }
+      });
+      parts = null;
+      mode = null;
+    }
+
+    return {
+      restore,
+      begin(x, y, time) {
+        restore();
+        hole.set(x, y, -40);
+        parts = gather();
+        mode = 'fall';
+        clock = 0;
+        duration = time;
+      },
+      rebirth() {
+        if (!parts) return;
+        mode = 'rise';
+        clock = 0;
+      },
+      // True while the scenery is out of place, so nothing else should move it.
+      update(step) {
+        if (!parts) return false;
+        clock += step;
+        if (mode === 'fall') pose(Math.min(1, clock / duration));
+        else if (clock < REBIRTH) pose((1 - clock / REBIRTH) ** 2);
+        else restore();
+        return Boolean(parts);
+      },
+    };
+  }
+
   function sunDisc([x, y, color, size]) {
     const disc = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
     disc.position.set(x, y, -4000);
@@ -572,9 +673,12 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
     const drift = drifters(theme.drift, rand);
     group.add(drift.mesh);
     scene.add(group);
+    const fixed = new Set([group.children[0], group.children[1], drift.mesh, ...group.children.filter(node => node.isPoints)]);
+    const sinking = new Set([...ridges.filter(Boolean).map(item => item.mesh), ...group.children.filter(node => node.material === grass || (node.geometry && node.geometry.type === 'PlaneGeometry' && node.position.z === -3150))]);
+    const abyss = swallower(group, fixed, sinking);
     const reflections = environment(theme);
     return {
-      group, environment: reflections.texture,
+      group, environment: reflections.texture, abyss,
       dispose() {
         scene.remove(group);
         reflections.dispose();
@@ -585,9 +689,13 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
         });
       },
       update(context) {
-        landmark(context);
-        drift.update(context);
         if (!context.calm) breeze.value = context.time;
+        drift.update(context);
+        if (abyss.update(context.step)) {
+          drift.mesh.visible = false;
+          return;
+        }
+        landmark(context);
         if (context.calm) return;
         sky.forEach((cloud, i) => {
           cloud.position.x += context.step * (7 + i);
@@ -626,5 +734,8 @@ export function createThemes(THREE, { renderer, scene, sun, rim, hemisphere, gro
       renderer.toneMappingExposure = theme.exposure;
     },
     update(context) { if (active) active.update(context); },
+    devour(x, y, time) { if (active) active.abyss.begin(x, y, time); },
+    rebirth() { if (active) active.abyss.rebirth(); },
+    restore() { if (active) active.abyss.restore(); },
   };
 }
