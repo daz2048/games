@@ -1,0 +1,263 @@
+import * as THREE from '../minecraft/shared/vendor/three/0.180.0/three.module.js';
+import { createEffects } from './effects3d.js';
+import { createModels } from './models3d.js';
+import { THEMES, createThemes, themeIndex } from './themes3d.js';
+
+export { THEMES, themeIndex };
+
+const WIDTH = 960;
+const HEIGHT = 540;
+export const EYE = { x: 0, y: 84, distance: 1100 };
+const NEAR = 200;
+const FAR = 9000;
+
+export const toX = x => x - WIDTH / 2;
+export const toY = y => HEIGHT / 2 - y;
+
+// Off-axis projection: the z = 0 plane always fills the canvas exactly, wherever the eye is.
+export function placeCamera(camera, eye, shakeX = 0, shakeY = 0) {
+  const k = NEAR / eye.distance;
+  camera.position.set(eye.x, eye.y, eye.distance);
+  camera.updateMatrixWorld(true);
+  camera.projectionMatrix.makePerspective(
+    (shakeX - WIDTH / 2 - eye.x) * k, (shakeX + WIDTH / 2 - eye.x) * k,
+    (shakeY + HEIGHT / 2 - eye.y) * k, (shakeY - HEIGHT / 2 - eye.y) * k, NEAR, FAR,
+  );
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+
+export function syncModels(models, live, create, remove) {
+  const current = new Set(live);
+  models.forEach((model, object) => {
+    if (current.has(object) && model.skinId === object.skinId) return;
+    remove(model);
+    models.delete(object);
+  });
+  current.forEach(object => {
+    if (!models.has(object)) models.set(object, create(object));
+  });
+}
+
+const QUALITY = [
+  { ratio: 2, shadows: true }, { ratio: 1.5, shadows: true }, { ratio: 1, shadows: true },
+  { ratio: 1, shadows: false }, { ratio: 0.7, shadows: false },
+];
+
+export function createView({ canvas, levels, skins, reducedMotion, onLost }) {
+  const { SLING, WORLD } = levels;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xffffff, 1400, 4200);
+  const camera = new THREE.PerspectiveCamera();
+  const eye = { ...EYE };
+
+  const sun = new THREE.DirectionalLight(0xffffff, 3);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -620, right: 620, top: 420, bottom: -420, near: 100, far: 1700 });
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 1.2;
+  sun.target.position.set(0, -80, 0);
+  const rim = new THREE.DirectionalLight(0xffffff, 1);
+  rim.position.set(300, 260, -500);
+  const hemisphere = new THREE.HemisphereLight(0xffffff, 0x446633, 1);
+  scene.add(sun, sun.target, rim, hemisphere);
+
+  const ground = toY(WORLD.ground);
+  const models = createModels(THREE, { levels, skins, anisotropy: renderer.capabilities.getMaxAnisotropy() });
+  const themes = createThemes(THREE, { renderer, scene, sun, rim, hemisphere, ground });
+  const effects = createEffects(THREE, { scene, ground });
+  const registry = new Map();
+  const sling = models.slingshot(toX(SLING.x), toY(SLING.y), ground);
+  const dots = models.aimDots();
+  scene.add(sling.root, dots.root);
+
+  let time = 0;
+  let shake = 0;
+  let quality = 0;
+  let frames = 0;
+  let frameTime = 0;
+  let warmup = 60;
+  let dirty = true;
+  let disposed = false;
+  const size = { width: 0, height: 0 };
+
+  function resize() {
+    const box = canvas.parentElement.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    size.width = box.width;
+    size.height = box.height;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, QUALITY[quality].ratio));
+    renderer.setSize(box.width, box.height, false);
+    effects.setScale((canvas.height / HEIGHT) * EYE.distance);
+    dirty = true;
+  }
+
+  function setQuality(level) {
+    quality = level;
+    sun.castShadow = QUALITY[level].shadows;
+    resize();
+  }
+
+  // Compositor throttling and tab switches produce long gaps, so ignore them.
+  function measure(delta) {
+    if (delta > 250) return;
+    if (warmup > 0) { warmup -= 1; return; }
+    frames += 1;
+    frameTime += delta;
+    if (frames < 90) return;
+    if (frameTime / frames > 24 && quality < QUALITY.length - 1) {
+      setQuality(quality + 1);
+      warmup = 45;
+    }
+    frames = 0;
+    frameTime = 0;
+  }
+
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas.parentElement);
+  const lost = event => {
+    event.preventDefault();
+    onLost(new Error('The 3D graphics context was lost'));
+  };
+  canvas.addEventListener('webglcontextlost', lost);
+  resize();
+
+  function createModel(object) {
+    const model = object.birdType ? models.bird(object.birdType, object.skinId)
+      : object.kind === 'pig' ? models.pig(object.big) : models.block(object.material, object.size[0], object.size[1]);
+    model.skinId = object.skinId;
+    scene.add(model.root);
+    return model;
+  }
+
+  function liveObjects(game) {
+    const live = [...game.items, ...game.flying, ...game.queueIcons];
+    if (game.aimBird) live.push(game.aimBird);
+    game.effects.forEach(effect => { if (effect.birdType) live.push(effect); });
+    return live;
+  }
+
+  function follow(game, step) {
+    const calm = reducedMotion();
+    const lead = game.flying[0] || (game.dragging ? game.aimBird : null);
+    let targetX = lead ? toX(lead.x) * 0.09 : -20;
+    let targetY = EYE.y + (lead ? toY(lead.y) * 0.04 : 0);
+    if (game.state === 'menu') targetX = Math.sin(time * 0.3) * 70;
+    if (calm) { targetX = 0; targetY = EYE.y; }
+    const ease = 1 - Math.exp(-step * 2.5);
+    eye.x += (targetX - eye.x) * ease;
+    eye.y += (targetY - eye.y) * ease;
+    shake = Math.max(0, shake - step * 2.6);
+    const power = calm ? 0 : shake * shake * 9;
+    placeCamera(camera, eye, Math.sin(time * 71) * power, Math.cos(time * 83) * power);
+  }
+
+  function render(game, delta) {
+    if (disposed) return;
+    if (game.paused && !dirty) return;
+    dirty = false;
+    const step = game.paused ? 0 : Math.min(delta, 50) / 1000;
+    time += step;
+    if (!game.paused) measure(delta);
+
+    syncModels(registry, liveObjects(game), createModel, model => scene.remove(model.root));
+    const watched = game.flying[0] || game.aimBird;
+    const context = {
+      time, step, calm: reducedMotion(), dragging: game.dragging, danger: game.flying.length > 0,
+      targetX: watched ? toX(watched.x) : -330, targetY: watched ? toY(watched.y) : -100,
+    };
+    registry.forEach((model, object) => {
+      const queued = game.queueIcons.indexOf(object);
+      model.root.position.set(toX(object.x), toY(object.y), queued < 0 ? 0 : -46);
+      model.update(object, context, queued);
+    });
+    game.flying.forEach(bird => {
+      if (step && bird.body.speed > 2) effects.trail(toX(bird.x), toY(bird.y), skins.find(skin => skin.id === bird.skinId).trail);
+    });
+    [...game.flying, game.aimBird].forEach(bird => {
+      if (step && bird && bird.birdType === 'black') effects.ember(toX(bird.x), toY(bird.y));
+    });
+    sling.update(game.aimBird, context);
+    dots.update(game.dragging && game.aimBird ? game.aimDots : []);
+    themes.update(context);
+    effects.update(step);
+    follow(game, step);
+    renderer.render(scene, camera);
+  }
+
+  const previewScene = new THREE.Scene();
+  previewScene.background = new THREE.Color(0xbfe6fb);
+  const previewLight = new THREE.DirectionalLight(0xffffff, 3);
+  previewLight.position.set(-2, 4, 5);
+  previewScene.add(previewLight, new THREE.HemisphereLight(0xffffff, 0x8a9a70, 1.6));
+  const previewCamera = new THREE.PerspectiveCamera(30, 1, 1, 400);
+  previewCamera.position.set(0, 14, 160);
+  previewCamera.lookAt(0, 9, 0);
+
+  // Reuses the main context; the next rendered frame replaces the preview before it is shown.
+  function drawSkin(target, skinId) {
+    const pixels = Math.min(target.width, Math.floor(size.width), Math.floor(size.height));
+    const model = models.bird('red', skinId);
+    model.root.scale.setScalar(1.25);
+    previewScene.add(model.root);
+    previewScene.environment = scene.environment;
+    renderer.setViewport(0, 0, pixels, pixels);
+    renderer.setScissor(0, 0, pixels, pixels);
+    renderer.setScissorTest(true);
+    renderer.render(previewScene, previewCamera);
+    const side = pixels * renderer.getPixelRatio();
+    target.getContext('2d').drawImage(canvas, 0, canvas.height - side, side, side, 0, 0, target.width, target.height);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, size.width, size.height);
+    previewScene.remove(model.root);
+    renderer.render(scene, camera);
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    observer.disconnect();
+    canvas.removeEventListener('webglcontextlost', lost);
+    renderer.dispose();
+  }
+
+  return {
+    render,
+    drawSkin,
+    dispose,
+    loadLevel(index) {
+      registry.forEach(model => scene.remove(model.root));
+      registry.clear();
+      effects.clear();
+      sling.reset();
+      shake = 0;
+      themes.show(themeIndex(index));
+      dirty = true;
+    },
+    impact(object, strength, x, y) {
+      const model = registry.get(object);
+      if (model && model.hit) model.hit(strength);
+      if (strength > 5) effects.dust(toX(x), toY(y), Math.min(1, strength / 16));
+    },
+    shatter(item) {
+      if (item.kind === 'pig') effects.pop(toX(item.x), toY(item.y), item.big);
+      else effects.shatter(toX(item.x), toY(item.y), item.rotation, item.material, item.size);
+    },
+    explode(x, y, radius) {
+      effects.explode(toX(x), toY(y), radius);
+      shake = 1;
+    },
+    ability(x, y, color) { effects.ring(toX(x), toY(y), 46, color); },
+    score(points, x, y) { effects.score(points, toX(x), toY(y)); },
+    setQuality,
+    stats: () => ({
+      quality, ratio: renderer.getPixelRatio(), models: registry.size, geometries: renderer.info.memory.geometries,
+      textures: renderer.info.memory.textures, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+    }),
+  };
+}

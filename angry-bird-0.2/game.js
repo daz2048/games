@@ -5,7 +5,7 @@
   const ui = Object.fromEntries(['game', 'overlay', 'sound', 'pause', 'restart', 'shop-open', 'shop-close', 'shop', 'shop-grid',
     'shop-wallet', 'shop-status', 'wallet', 'score', 'levelname', 'birdsleft', 'hint', 'notice', 'fatal',
     'panel-menu', 'panel-levels', 'panel-result', 'panel-paused', 'play', 'open-levels', 'level-grid', 'result-title',
-    'result-stars', 'result-detail', 'result-next', 'result-retry', 'result-levels', 'resume', 'paused-levels', 'levels-back',
+    'result-stars', 'result-detail', 'result-next', 'result-retry', 'result-levels', 'resume', 'paused-levels', 'levels-back', 'stage', 'playfield',
   ].map(id => [id, $(id)]));
 
   function fatal(error) {
@@ -20,6 +20,7 @@
   const { WORLD, SLING, MATERIALS, BIRDS, PIG, LEVEL_COUNT, buildLevel, starsFor } = window.AngryLevels;
 
   const STORAGE_KEY = 'gry_angry_bird_0_2';
+  const CHAPTERS = ['Meadow', 'Autumn forest', 'Sunset hills', 'Moonlit night'];
   const DAMAGE = { threshold: 3, scale: 3 };
   const BOOST_SPEED = 20;
   const BLAST = { radius: 100, damage: 140, push: 9 };
@@ -39,6 +40,46 @@
   ];
 
   const clamp = Phaser.Math.Clamp;
+
+  // ---------- 3D view ----------
+  // Phaser always runs the physics and keeps its own 2D objects up to date, so either view can take over.
+  let view = null;
+
+  function dropView(error) {
+    if (error) console.error(error);
+    const scene = controller.scene;
+    if (view) {
+      const old = view;
+      view = null;
+      scene.game.events.off('postrender', scene.renderView);
+      old.dispose();
+    }
+    ui.playfield.classList.remove('is-3d');
+    scene.sys.setVisible(true);
+  }
+
+  async function startView(scene) {
+    try {
+      const { createView } = await import('./view3d.js');
+      view = createView({ canvas: ui.stage, levels: window.AngryLevels, skins: SKINS, reducedMotion: () => reducedMotion.matches, onLost: dropView });
+      scene.renderView = (renderer, time, delta) => {
+        try {
+          view.render(scene, delta);
+        } catch (error) {
+          dropView(error);
+        }
+      };
+      view.loadLevel(scene.levelIndex);
+      view.render(scene, 16);
+      scene.game.events.on('postrender', scene.renderView);
+      scene.sys.setVisible(false);
+      ui.playfield.classList.add('is-3d');
+      if (ui.shop.open) controller.renderShop();
+    } catch (error) {
+      console.warn('3D graphics are unavailable, using 2D.');
+      dropView(error);
+    }
+  }
 
   // ---------- persistence ----------
   const store = {
@@ -204,43 +245,64 @@
     }
   }
 
+  // Same forest cast as models3d.js: hoopoe, kingfisher, swallow and eagle-owl.
+  const FOREST = {
+    red: { body: 0xe39a5c, belly: 0xf8dfc2, wing: 0x2d2a33 },
+    blue: { body: 0x0f9ea6, belly: 0xf28b3a, wing: 0x0b6f8c },
+    yellow: { body: 0x323c78, belly: 0xfff0da, wing: 0x222a58 },
+    black: { body: 0x71506f, belly: 0xdcbd94, wing: 0x4f3650 },
+  };
+
   function drawBird(g, type, skin, r) {
     const cx = r * 2;
     const cy = r * 2;
-    const base = BIRDS[type].color;
-    const outline = shade(base, 0.5);
-    g.fillStyle(outline, 1);
-    if (type === 'red') {
-      g.fillTriangle(cx - r * 0.35, cy - r * 0.8, cx - r * 0.05, cy - r * 1.4, cx + r * 0.1, cy - r * 0.85);
-      g.fillTriangle(cx - r * 0.05, cy - r * 0.9, cx + r * 0.3, cy - r * 1.5, cx + r * 0.45, cy - r * 0.8);
-    } else if (type === 'blue') {
-      g.fillTriangle(cx - r * 0.2, cy - r * 0.85, cx + r * 0.05, cy - r * 1.35, cx + r * 0.3, cy - r * 0.85);
-    } else if (type === 'yellow') {
-      g.fillStyle(base, 1);
-      g.fillTriangle(cx - r * 0.95, cy - r * 0.2, cx - r * 0.55, cy - r * 1.35, cx + r * 0.5, cy - r * 0.8);
+    const look = FOREST[type];
+    const covered = !['none', 'shades', 'headband', 'halo'].includes(skin.hat);
+    g.fillStyle(look.wing, 1);
+    if (type === 'yellow') {
+      g.fillTriangle(cx - r * 0.7, cy - r * 0.2, cx - r * 1.9, cy - r * 0.45, cx - r * 0.8, cy + r * 0.1);
+      g.fillTriangle(cx - r * 0.7, cy, cx - r * 1.9, cy + r * 0.3, cx - r * 0.8, cy + r * 0.3);
     } else {
-      g.lineStyle(r * 0.12, 0x6b4a2a, 1);
-      g.lineBetween(cx - r * 0.1, cy - r * 0.9, cx - r * 0.3, cy - r * 1.35);
-      g.fillStyle(0xffa133, 1);
-      g.fillCircle(cx - r * 0.3, cy - r * 1.4, r * 0.18);
+      g.fillTriangle(cx - r * 0.7, cy - r * 0.2, cx - r * 1.5, cy, cx - r * 0.7, cy + r * 0.3);
     }
-    g.fillStyle(base, 1);
+    if (type === 'red' && !covered) {
+      [-0.5, -0.15, 0.2, 0.55].forEach(tilt => {
+        const x = Math.sin(tilt);
+        const y = Math.cos(tilt);
+        g.lineStyle(r * 0.2, 0xf0843a, 1);
+        g.lineBetween(cx + x * r * 0.8, cy - y * r * 0.8, cx + x * r * 1.4, cy - y * r * 1.4);
+        g.fillStyle(0x241d22, 1);
+        g.fillCircle(cx + x * r * 1.45, cy - y * r * 1.45, r * 0.13);
+      });
+    } else if (type === 'black' && !covered) {
+      g.fillTriangle(cx - r * 0.75, cy - r * 0.6, cx - r * 0.6, cy - r * 1.4, cx - r * 0.1, cy - r * 0.9);
+      g.fillTriangle(cx + r * 0.75, cy - r * 0.6, cx + r * 0.65, cy - r * 1.4, cx + r * 0.15, cy - r * 0.9);
+    }
+    g.fillStyle(look.body, 1);
     g.fillCircle(cx, cy, r);
-    g.lineStyle(Math.max(2, r * 0.1), outline, 1);
+    g.fillStyle(look.belly, 1);
+    g.fillEllipse(cx + r * 0.15, cy + r * 0.52, r * 1.25, r * 0.8);
+    g.lineStyle(Math.max(1.5, r * 0.08), shade(look.body, 0.55), 1);
     g.strokeCircle(cx, cy, r);
-    g.fillStyle(shade(base, type === 'black' ? 2.2 : 1.4), 1);
-    g.fillEllipse(cx - r * 0.05, cy + r * 0.5, r * 1.15, r * 0.55);
-    g.fillStyle(0xffffff, 1);
-    g.fillCircle(cx + r * 0.15, cy - r * 0.12, r * 0.27);
-    g.fillCircle(cx + r * 0.58, cy - r * 0.12, r * 0.24);
-    g.fillStyle(0x111111, 1);
-    g.fillCircle(cx + r * 0.22, cy - r * 0.1, r * 0.1);
-    g.fillCircle(cx + r * 0.62, cy - r * 0.1, r * 0.1);
-    g.lineStyle(r * 0.16, 0x111111, 1);
-    g.lineBetween(cx - r * 0.1, cy - r * 0.55, cx + r * 0.4, cy - r * 0.3);
-    g.lineBetween(cx + r * 0.95, cy - r * 0.5, cx + r * 0.4, cy - r * 0.3);
-    g.fillStyle(0xf5a31a, 1);
-    g.fillTriangle(cx + r * 0.5, cy + r * 0.02, cx + r * 1.1, cy + r * 0.2, cx + r * 0.5, cy + r * 0.42);
+    g.fillStyle(look.wing, 1);
+    g.fillEllipse(cx - r * 0.5, cy + r * 0.12, r * 0.95, r * 0.5);
+    if (type === 'black') {
+      [-0.1, 0.55].forEach(dx => {
+        g.fillStyle(0xf0dcbc, 1); g.fillCircle(cx + r * dx, cy - r * 0.2, r * 0.37);
+        g.fillStyle(0xffa526, 1); g.fillCircle(cx + r * dx, cy - r * 0.2, r * 0.25);
+        g.fillStyle(0x15101a, 1); g.fillCircle(cx + r * (dx + 0.03), cy - r * 0.2, r * 0.12);
+      });
+      g.fillStyle(0x3a2f35, 1);
+      g.fillTriangle(cx + r * 0.12, cy, cx + r * 0.36, cy, cx + r * 0.26, cy + r * 0.32);
+    } else {
+      const length = { red: 1.85, blue: 1.95, yellow: 1.3 }[type];
+      g.fillStyle(0x2f2b33, 1);
+      g.fillTriangle(cx + r * 0.88, cy - r * 0.2, cx + r * length, cy + (type === 'red' ? r * 0.3 : 0), cx + r * 0.9, cy + r * 0.12);
+      g.fillStyle(0xffffff, 1);
+      g.fillCircle(cx + r * 0.46, cy - r * 0.25, r * 0.22);
+      g.fillStyle(0x14121a, 1);
+      g.fillCircle(cx + r * 0.5, cy - r * 0.25, r * 0.15);
+    }
     drawHat(g, skin.hat, cx, cy, r);
   }
 
@@ -254,39 +316,41 @@
     const size = r * 3;
     return withGraphics(scene, `pig-${big ? 'big' : 'small'}-${hurt ? 'hurt' : 'ok'}`, size, size, g => {
       const c = size / 2;
-      const body = hurt ? 0x7fb15b : 0x8fd35f;
-      g.fillStyle(shade(body, 0.7), 1);
-      g.fillCircle(c - r * 0.65, c - r * 0.85, r * 0.3);
-      g.fillCircle(c + r * 0.65, c - r * 0.85, r * 0.3);
-      g.fillStyle(body, 1);
+      const fur = hurt ? 0x9b7768 : 0x8a5c3c;
+      const dark = 0x4a2f22;
+      g.fillStyle(dark, 1);
+      g.fillTriangle(c - r * 0.85, c - r * 0.5, c - r * 0.8, c - r * 1.3, c - r * 0.3, c - r * 0.85);
+      g.fillTriangle(c + r * 0.85, c - r * 0.5, c + r * 0.8, c - r * 1.3, c + r * 0.3, c - r * 0.85);
+      g.fillTriangle(c - r * 0.2, c - r * 0.9, c, c - r * 1.35, c + r * 0.2, c - r * 0.9);
+      g.fillStyle(fur, 1);
       g.fillCircle(c, c, r);
-      g.lineStyle(Math.max(2, r * 0.1), shade(body, 0.55), 1);
+      g.lineStyle(Math.max(1.5, r * 0.08), dark, 1);
       g.strokeCircle(c, c, r);
-      g.fillStyle(0xffffff, 1);
-      g.fillCircle(c - r * 0.35, c - r * 0.25, r * 0.24);
-      g.fillCircle(c + r * 0.35, c - r * 0.25, r * 0.24);
-      g.fillStyle(0x111111, 1);
-      if (hurt) {
-        g.lineStyle(r * 0.1, 0x111111, 1);
-        [-0.35, 0.35].forEach(dx => {
-          g.lineBetween(c + r * (dx - 0.12), c - r * 0.37, c + r * (dx + 0.12), c - r * 0.13);
-          g.lineBetween(c + r * (dx + 0.12), c - r * 0.37, c + r * (dx - 0.12), c - r * 0.13);
-        });
-      } else {
-        g.fillCircle(c - r * 0.35, c - r * 0.22, r * 0.1);
-        g.fillCircle(c + r * 0.35, c - r * 0.22, r * 0.1);
-      }
-      g.fillStyle(shade(body, 1.15), 1);
-      g.fillEllipse(c, c + r * 0.3, r * 0.85, r * 0.55);
-      g.fillStyle(shade(body, 0.45), 1);
-      g.fillCircle(c - r * 0.17, c + r * 0.3, r * 0.08);
-      g.fillCircle(c + r * 0.17, c + r * 0.3, r * 0.08);
+      [-0.38, 0.38].forEach(dx => {
+        g.fillStyle(0xfff3d6, 1);
+        g.fillCircle(c + r * dx, c - r * 0.25, r * 0.21);
+        g.fillStyle(0x15101a, 1);
+        g.fillCircle(c + r * (dx - 0.05), c - r * (hurt ? 0.18 : 0.24), r * 0.1);
+        g.fillStyle(0xfff6e0, 1);
+        const side = Math.sign(dx);
+        g.fillTriangle(c + side * r * 0.3, c + r * 0.55, c + side * r * 0.62, c + r * 0.02, c + side * r * 0.52, c + r * 0.6);
+        if (hurt) {
+          g.lineStyle(r * 0.1, dark, 1);
+          g.lineBetween(c + side * r * 0.18, c - r * 0.62, c + side * r * 0.6, c - r * 0.46);
+        }
+      });
+      g.fillStyle(0xd9a48a, 1);
+      g.fillEllipse(c, c + r * 0.3, r * 0.72, r * 0.54);
+      g.fillStyle(dark, 1);
+      g.fillCircle(c - r * 0.14, c + r * 0.3, r * 0.08);
+      g.fillCircle(c + r * 0.14, c + r * 0.3, r * 0.08);
       if (big) {
-        g.fillStyle(0xffd23d, 1);
-        g.fillTriangle(c - r * 0.5, c - r * 0.95, c - r * 0.5, c - r * 1.4, c - r * 0.2, c - r * 1.1);
-        g.fillTriangle(c - r * 0.2, c - r * 1.0, c, c - r * 1.5, c + r * 0.2, c - r * 1.0);
-        g.fillTriangle(c + r * 0.5, c - r * 0.95, c + r * 0.5, c - r * 1.4, c + r * 0.2, c - r * 1.1);
-        g.fillRect(c - r * 0.5, c - r * 1.0, r, r * 0.16);
+        g.fillStyle(0x6b4420, 1);
+        g.fillRect(c - r * 0.07, c - r * 1.45, r * 0.14, r * 0.3);
+        g.fillStyle(0xa9742f, 1);
+        g.beginPath(); g.arc(c, c - r * 0.55, r * 0.85, Math.PI, 0, false); g.closePath(); g.fillPath();
+        g.fillStyle(0xc08a40, 1);
+        g.fillRect(c - r * 0.92, c - r * 0.68, r * 1.84, r * 0.2);
       }
     });
   }
@@ -393,6 +457,7 @@
       this.dirty.clear();
       this.dragging = false;
       this.aim.clear();
+      this.aimDots = [];
       if (this.endTimer) this.endTimer.remove(false);
       this.endTimer = null;
     }
@@ -411,6 +476,7 @@
       this.calmTime = 0;
       data.blocks.forEach(block => this.addBlock(block));
       data.pigs.forEach(pig => this.addPig(pig));
+      if (view) view.loadLevel(index);
       this.state = 'menu';
       this.paused = false;
       this.scene.resume();
@@ -451,11 +517,12 @@
       const skin = store.data.skin;
       const radius = BIRDS[type].radius;
       this.aimBird = this.add.image(SLING.x, SLING.y, birdTexture(this, type, skin, radius)).setDepth(6);
-      this.aimBird.birdType = type;
+      Object.assign(this.aimBird, { birdType: type, skinId: skin });
       this.state = 'aiming';
       this.queue.forEach((next, slot) => {
         const r = BIRDS[next].radius;
-        this.queueIcons.push(this.add.image(60 + slot * 34, WORLD.ground - r, birdTexture(this, next, skin, r)).setDepth(3));
+        const icon = this.add.image(60 + slot * 34, WORLD.ground - r, birdTexture(this, next, skin, r)).setDepth(3);
+        this.queueIcons.push(Object.assign(icon, { birdType: next, skinId: skin }));
       });
       controller.updateHud(this);
     }
@@ -496,6 +563,7 @@
       g.lineStyle(7, 0x3b2314, 1);
       g.lineBetween(SLING.x - 16, SLING.y - 6, bird.x - 6, bird.y);
       g.lineBetween(SLING.x + 16, SLING.y - 6, bird.x - 6, bird.y);
+      this.aimDots = [];
       let x = bird.x;
       let y = bird.y;
       let vx = (SLING.x - bird.x) * SLING.power;
@@ -507,6 +575,7 @@
         if (step % 4 === 0 && step <= 36) {
           g.fillStyle(0xffffff, 1 - step / 48);
           g.fillCircle(x, y, 3.5);
+          this.aimDots.push({ x, y });
         }
       }
     }
@@ -548,7 +617,7 @@
       });
       bird.setDepth(6);
       bird.setVelocity(vx, vy);
-      Object.assign(bird, { kind: 'bird', birdType: type, used, age: 0, still: 0 });
+      Object.assign(bird, { kind: 'bird', birdType: type, skinId: store.data.skin, used, age: 0, still: 0 });
       return bird;
     }
 
@@ -557,6 +626,7 @@
       if (!lead) return;
       lead.used = true;
       const { x: vx, y: vy } = lead.body.velocity;
+      if (view && lead.birdType !== 'black') view.ability(lead.x, lead.y, lead.birdType === 'blue' ? 0x8fd0ff : 0xffe680);
       if (lead.birdType === 'blue') {
         [-0.24, 0.24].forEach(angle => {
           const cos = Math.cos(angle);
@@ -579,8 +649,9 @@
       this.flying = this.flying.filter(item => item !== bird);
       bird.destroy();
       audio.play('boom');
-      this.flash(x, y, BLAST.radius, 0xffb347);
-      if (!reducedMotion.matches) this.cameras.main.shake(180, 0.006);
+      if (view) view.explode(x, y, BLAST.radius);
+      else this.flash(x, y, BLAST.radius, 0xffb347);
+      if (!view && !reducedMotion.matches) this.cameras.main.shake(180, 0.006);
       this.items.slice().forEach(item => {
         const distance = Phaser.Math.Distance.Between(x, y, item.x, item.y);
         if (distance > BLAST.radius + 20) return;
@@ -609,12 +680,16 @@
 
     onCollision(event) {
       let loud = 0;
-      event.pairs.forEach(({ bodyA, bodyB }) => {
+      event.pairs.forEach(({ bodyA, bodyB, collision }) => {
         const a = bodyA.gameObject;
         const b = bodyB.gameObject;
         const rvx = bodyA.velocity.x - bodyB.velocity.x;
         const rvy = bodyA.velocity.y - bodyB.velocity.y;
         const speed = Math.hypot(rvx, rvy);
+        if (view && speed > 2.5) {
+          const at = (collision && collision.supports && collision.supports[0]) || (a || b);
+          [a, b].forEach(object => { if (object) view.impact(object, speed, at.x, at.y); });
+        }
         const massA = bodyA.isStatic ? Infinity : bodyA.mass;
         const massB = bodyB.isStatic ? Infinity : bodyB.mass;
         const reduced = Number.isFinite(massA) && Number.isFinite(massB) ? (massA * massB) / (massA + massB) : Math.min(massA, massB);
@@ -660,25 +735,30 @@
       if (item.kind === 'pig') {
         this.pigs = this.pigs.filter(pig => pig !== item);
         this.addScore(item.big ? 10000 : 5000, x, y);
-        this.puff(x, y, 0x8fd35f);
+        if (!view) this.puff(x, y, 0xc79a6c);
         audio.play('pig');
       } else {
         this.blocks = this.blocks.filter(block => block !== item);
         this.addScore(item.material === 'stone' ? 800 : 500, x, y);
-        this.puff(x, y, MATERIALS[item.material].color);
+        if (!view) this.puff(x, y, MATERIALS[item.material].color);
         audio.play('break');
       }
       this.items = this.items.filter(other => other !== item);
+      if (view) view.shatter(item);
       item.destroy();
     }
 
     addScore(points, x, y) {
       this.score += points;
+      controller.updateHud(this);
+      if (view) {
+        view.score(points, x, y);
+        return;
+      }
       const label = this.add.text(x, y - 10, `+${points}`, { fontFamily: 'monospace', fontSize: '18px', color: '#fff7d6', stroke: '#2c2c2c', strokeThickness: 4 })
         .setOrigin(0.5).setDepth(10);
       this.effects.push(label);
       this.tweens.add({ targets: label, y: y - 50, alpha: 0, duration: 900, onComplete: () => this.dropEffect(label) });
-      controller.updateHud(this);
     }
 
     puff(x, y, color) {
@@ -715,7 +795,7 @@
           bird.age += delta;
           const out = bird.x < -60 || bird.x > WORLD.width + 140 || bird.y > WORLD.height + 120;
           bird.still = bird.age > 800 && bird.body.speed < 0.4 ? bird.still + delta : 0;
-          if (this.trailClock > 70 && bird.body.speed > 2) this.addTrail(bird);
+          if (!view && this.trailClock > 70 && bird.body.speed > 2) this.addTrail(bird);
           if (out || bird.still > 1200 || bird.age > 9000) this.retireBird(bird);
         });
         if (this.trailClock > 70) this.trailClock = 0;
@@ -776,7 +856,8 @@
       ui['shop-open'].disabled = false;
       scene.loadLevel(this.level);
       this.updateWallet();
-      if (debugMode) window.angryBird = { scene, controller, store, SKINS };
+      if (debugMode) window.angryBird = { scene, controller, store, SKINS, CHAPTERS, dropView, get view() { return view; } };
+      this.viewReady = startView(scene);
     },
     showPanel(name) {
       ui.overlay.hidden = name === null;
@@ -820,8 +901,14 @@
         store.save();
         this.updateWallet();
       }
-      ui['result-title'].textContent = result.win ? 'Level cleared!' : 'The pigs survived';
-      ui['result-stars'].textContent = result.win ? '\u2605'.repeat(result.stars) + '\u2606'.repeat(3 - result.stars) : '';
+      ui['result-title'].textContent = result.win ? 'Level cleared!' : 'The boars survived';
+      ui['result-stars'].textContent = '';
+      for (let i = 0; result.win && i < 3; i += 1) {
+        const star = document.createElement('span');
+        star.className = i < result.stars ? 'star earned' : 'star';
+        star.textContent = '\u2605';
+        ui['result-stars'].append(star);
+      }
       ui['result-stars'].setAttribute('aria-label', `${result.stars} of 3 stars`);
       ui['result-detail'].textContent = result.win ? `Score ${result.score.toLocaleString('en-GB')} · +${coins} coins` : 'Out of birds. Try a different angle or bird.';
       ui['result-next'].hidden = !(result.win && result.level < LEVEL_COUNT - 1);
@@ -832,11 +919,19 @@
     },
     buildLevelGrid() {
       ui['level-grid'].textContent = '';
+      const perChapter = Math.ceil(LEVEL_COUNT / CHAPTERS.length);
       for (let i = 0; i < LEVEL_COUNT; i += 1) {
+        const chapter = Math.floor(i / perChapter);
+        if (i % perChapter === 0) {
+          const heading = document.createElement('h3');
+          heading.className = 'chapter';
+          heading.textContent = CHAPTERS[chapter];
+          ui['level-grid'].append(heading);
+        }
         const button = document.createElement('button');
         const entry = store.data.levels[i];
         button.type = 'button';
-        button.className = 'level-btn';
+        button.className = `level-btn chapter-${chapter + 1}`;
         button.disabled = !store.unlocked(i);
         button.setAttribute('aria-label', `Level ${i + 1}${button.disabled ? ', locked' : `, ${entry ? entry.stars : 0} stars`}`);
         const number = document.createElement('b');
@@ -910,11 +1005,15 @@
         const card = document.createElement('div');
         card.className = `skin-card${store.data.skin === skin.id ? ' selected' : ''}`;
         const canvas = document.createElement('canvas');
-        canvas.width = 96;
-        canvas.height = 96;
+        canvas.width = view ? 256 : 96;
+        canvas.height = canvas.width;
         canvas.setAttribute('aria-hidden', 'true');
-        const key = birdTexture(this.scene, 'red', skin.id, 24);
-        canvas.getContext('2d').drawImage(this.scene.textures.get(key).getSourceImage(), 0, 0, 96, 96);
+        if (view) {
+          view.drawSkin(canvas, skin.id);
+        } else {
+          const key = birdTexture(this.scene, 'red', skin.id, 24);
+          canvas.getContext('2d').drawImage(this.scene.textures.get(key).getSourceImage(), 0, 0, 96, 96);
+        }
         const title = document.createElement('h3');
         title.textContent = skin.name;
         const price = document.createElement('div');
@@ -942,6 +1041,7 @@
       if (scene.aimBird) {
         const type = scene.aimBird.birdType;
         scene.aimBird.setTexture(birdTexture(scene, type, skin.id, BIRDS[type].radius));
+        scene.aimBird.skinId = skin.id;
       }
       this.renderShop(`${skin.name} equipped.`);
     },

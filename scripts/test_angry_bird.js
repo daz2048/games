@@ -66,6 +66,7 @@ function gameHarness({ missing, storage = new Map() } = {}) {
       elements.set(id, {
         id, hidden: false, disabled: false, children: [], listeners: {},
         focus() { active = this.id; },
+        classList: { add() {}, remove() {} },
         setAttribute(name, value) { this[name] = value; },
         addEventListener(name, fn) { this.listeners[name] = fn; },
         append(...children) { this.children.push(...children); },
@@ -102,7 +103,7 @@ function gameHarness({ missing, storage = new Map() } = {}) {
   const context = {
     window, document, Phaser: window.Phaser, location: { search: '?test' }, URLSearchParams,
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
-    console: { error: error => errors.push(error.message) },
+    console: { error: error => errors.push(error.message), warn() {} },
   };
   vm.runInNewContext(gameSource, context);
   if (!Scene) return { element, errors };
@@ -115,12 +116,13 @@ function gameHarness({ missing, storage = new Map() } = {}) {
     input: { on() {} },
     game: { events: { on() {} } },
     scene: { pause() {}, resume() {} },
+    sys: { visible: false, setVisible(value) { this.visible = value; } },
   });
   window.Phaser.Physics = { Matter: { Matter: {} } };
   scene.create();
   const { store, controller } = window.angryBird;
   store.data.sound = false;
-  return { scene, controller, store, element, listeners, errors, active: () => active };
+  return { scene, controller, store, element, listeners, errors, debug: window.angryBird, active: () => active };
 }
 
 test('0.2 starts fresh and saves progress without changing the 0.1 save', () => {
@@ -226,4 +228,50 @@ test('result focus skips hidden next button and paused levels cancel the timer',
   assert.equal(scene.endTimer, null);
   assert.equal(removed, true);
   assert.equal(element('pause').disabled, true);
+});
+
+test('the game stays playable in 2D when the 3D view cannot start', async () => {
+  // Dynamic import is unavailable inside this harness, like on a page opened from disk.
+  const { scene, controller, debug } = gameHarness();
+  await controller.viewReady;
+  assert.equal(debug.view, null);
+  assert.equal(scene.sys.visible, true);
+});
+
+test('the 3D camera maps the physics plane exactly onto the playfield', async () => {
+  const { placeCamera, toX, toY, EYE } = await import('../angry-bird-0.2/view3d.js');
+  const THREE = await import('../minecraft/shared/vendor/three/0.180.0/three.module.js');
+  const camera = new THREE.PerspectiveCamera();
+  for (const eye of [EYE, { x: 90, y: 40, distance: EYE.distance }]) {
+    placeCamera(camera, eye);
+    for (const [x, y] of [[0, 0], [150, 372], [960, 540], [700, 480]]) {
+      const point = new THREE.Vector3(toX(x), toY(y), 0).project(camera);
+      assert.ok(Math.abs((point.x + 1) * 480 - x) < 0.01, `x ${x} drew at ${(point.x + 1) * 480}`);
+      assert.ok(Math.abs((1 - point.y) * 270 - y) < 0.01, `y ${y} drew at ${(1 - point.y) * 270}`);
+    }
+  }
+});
+
+test('every five levels use the next 3D setting', async () => {
+  const { THEMES, themeIndex } = await import('../angry-bird-0.2/themes3d.js');
+  assert.deepEqual([0, 4, 5, 9, 10, 15, 19].map(level => THEMES[themeIndex(level)].id),
+    ['meadow', 'meadow', 'autumn', 'autumn', 'sunset', 'night', 'night']);
+});
+
+test('3D models follow removed objects and changed skins', async () => {
+  const { syncModels } = await import('../angry-bird-0.2/view3d.js');
+  const models = new Map();
+  const removed = [];
+  const create = object => ({ name: object.name, skinId: object.skinId });
+  const bird = { name: 'bird', skinId: 'classic' };
+  const block = { name: 'block' };
+  syncModels(models, [bird, block], create, model => removed.push(model.name));
+  const kept = models.get(bird);
+  syncModels(models, [bird], create, model => removed.push(model.name));
+  assert.deepEqual(removed, ['block']);
+  assert.equal(models.get(bird), kept);
+  bird.skinId = 'crown';
+  syncModels(models, [bird], create, model => removed.push(model.name));
+  assert.equal(models.get(bird).skinId, 'crown');
+  assert.equal(models.size, 1);
 });
