@@ -120,6 +120,67 @@ test('a stack can move then attack, and guards take repeatable legal turns', () 
   assert.notEqual(core.battleOptions(game).active.id, 'hero-slingers');
 });
 
+test('attack forecasts match battle resolution for casualties and lethal hits', () => {
+  const game = core.createGame();
+  travel(game, [[2, 1], [3, 1], [4, 1]]);
+  const guard = game.battle.stacks.find(unit => unit.id === 'guard-wardens');
+  Object.assign(guard, { q: 2, r: 1 });
+  const { active } = core.battleOptions(game);
+  assert.deepEqual(core.attackOutcome(active, guard), { damage: 14, losses: 2, remainingHP: 4 });
+  assert.equal(guard.hp, 18, 'Previewing an attack must not apply it');
+  assert.match(play(game, { type: 'attack', id: guard.id }), /for 14 \(2 lost\)/);
+  assert.equal(guard.hp, 4);
+
+  const slingers = core.battleOptions(game).active;
+  assert.deepEqual(core.attackOutcome(slingers, guard), { damage: 4, losses: 1, remainingHP: 0 });
+  assert.match(play(game, { type: 'attack', id: guard.id }), /for 4 \(1 lost\)/);
+  assert.equal(guard.hp, 0);
+});
+
+test('an injured unit is not counted as a casualty until it is defeated', () => {
+  const single = { type: 'wardens', hp: 6 };
+  assert.deepEqual(core.attackOutcome(single, single), { damage: 2, losses: 0, remainingHP: 4 });
+});
+
+test('turn order rotates and skips defeated stacks while the recap keeps earlier enemy moves', () => {
+  const game = core.createGame();
+  travel(game, [[2, 1], [3, 1], [4, 1]]);
+  const turnIds = () => core.battleTurnOrder(game.battle).map(unit => unit.id);
+  assert.deepEqual(turnIds(), ['hero-wardens', 'guard-wardens', 'hero-slingers', 'guard-slingers']);
+
+  play(game, { type: 'moveStack', q: 3, r: 1 });
+  play(game, { type: 'pass' });
+  assert.deepEqual(turnIds(), ['hero-slingers', 'guard-slingers', 'hero-wardens', 'guard-wardens']);
+  assert.deepEqual(game.battleRecap.entries.slice(-2), [
+    'Guard wardens advanced.',
+    'Guard wardens hit wardens for 6 (1 lost).',
+  ]);
+  const previous = game.battleRecap.entries.slice();
+  assert.equal(core.dispatch(game, { type: 'attack', id: 'guard-slingers' }).ok, false);
+  assert.deepEqual(game.battleRecap.entries, previous);
+
+  play(game, { type: 'moveStack', q: 2, r: 3 });
+  assert.deepEqual(game.battleRecap.entries.slice(0, -1), previous);
+  play(game, { type: 'attack', id: 'guard-slingers' });
+  assert.deepEqual(turnIds(), ['hero-wardens', 'guard-wardens', 'hero-slingers']);
+  assert.equal(game.battleRecap.entries.at(-1), 'slingers hit Guard slingers for 8 (2 lost).');
+});
+
+test('a resolved battle recap stays on the map until a new encounter', () => {
+  const game = core.createGame();
+  travel(game, [[2, 1], [3, 1], [4, 1]]);
+  winBattle(game);
+  assert.equal(game.phase, 'map');
+  const outcome = 'The guard post is clear. Your surviving army returns to the map.';
+  assert.equal(game.battleRecap.entries.at(-1), outcome);
+  assert.equal(game.battleRecap.entries.filter(entry => entry === outcome).length, 1);
+  const entries = game.battleRecap.entries.slice();
+  travel(game, [[5, 1], [6, 1]]);
+  assert.deepEqual(game.battleRecap.entries, entries);
+  travel(game, [[7, 1]]);
+  assert.deepEqual(game.battleRecap, { tile: 'T', entries: ['Watchtower: the guards stand in your way.'] });
+});
+
 test('the direct and supply routes both win, but supplies preserve more units', () => {
   const direct = core.createGame();
   const startingWardens = direct.army.wardens;
@@ -158,9 +219,12 @@ test('losing the army ends the scenario and a new expedition starts clean', () =
   assert.deepEqual(game.army, { wardens: 0, slingers: 0 });
   assert.equal(game.cleared.has('G'), false);
   assert.equal(core.dispatch(game, { type: 'endDay' }).ok, false);
+  assert.equal(game.battleRecap.entries.length, 12);
+  assert.equal(game.battleRecap.entries.at(-1), 'Your army was defeated.');
 
   const restarted = core.createGame();
   assert.equal(restarted.phase, 'map');
+  assert.equal(restarted.battleRecap, null);
   assert.deepEqual([restarted.x, restarted.y], OUTPOST);
   travel(restarted, [[2, 1], [3, 1], [4, 1]]);
   assert.equal(restarted.phase, 'battle');

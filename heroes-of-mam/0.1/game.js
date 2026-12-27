@@ -134,6 +134,12 @@
     button.disabled = true;
   }
 
+  function listItem(text) {
+    const item = document.createElement('li');
+    item.textContent = text;
+    return item;
+  }
+
   function renderMap() {
     const { moves, atOutpost } = core.mapOptions(game);
     drawMap(moves);
@@ -166,12 +172,35 @@
     const { name, range, stride } = core.TYPES[active.type];
     byId('active-stack').textContent = `${name} at ${hexLabel(active)} / ` +
       `${game.battle.moved ? 'Already moved' : `Move up to ${stride}`} / Range ${range}`;
-    byId('positions').textContent = game.battle.stacks.filter(unit => unit.hp > 0).map(unit =>
-      `${core.stackCount(unit)} ${core.stackName(unit)} at ${hexLabel(unit)}`).join(' / ');
+    byId('turn-order').replaceChildren(...core.battleTurnOrder(game.battle).map(unit => {
+      const current = unit === active;
+      const side = unit.side === 'hero' ? 'Your' : 'Guard';
+      const name = core.TYPES[unit.type].name.toLowerCase();
+      const item = listItem(`${current ? 'Now: ' : ''}${side} ${name} at ${hexLabel(unit)} (${core.stackCount(unit)})`);
+      if (current) item.setAttribute('aria-current', 'step');
+      return item;
+    }));
     setChoices(destination, moveButton, moves.length ? 'Choose a hex' : 'No moves available',
       moves.map(hex => [`${hex.q},${hex.r}`, hexLabel(hex)]));
     setChoices(target, attackButton, targets.length ? 'Choose a target' : 'No enemies in range',
       targets.map(unit => [unit.id, `${core.stackName(unit)} (${hexLabel(unit)})`]));
+    const forecast = byId('attack-forecast');
+    forecast.hidden = targets.length === 0;
+    forecast.querySelector('ul').replaceChildren(...targets.map(unit => {
+      const { damage, losses, remainingHP } = core.attackOutcome(active, unit);
+      const casualties = `${losses} ${losses === 1 ? 'unit' : 'units'} lost`;
+      const remaining = remainingHP > 0 ? `${remainingHP} HP left` : 'stack defeated';
+      return listItem(`${core.stackName(unit)} (${hexLabel(unit)}): ${damage} damage, ${casualties}, ${remaining}.`);
+    }));
+  }
+
+  function renderBattleRecap() {
+    const recap = byId('battle-recap');
+    const { battleRecap } = game;
+    recap.hidden = !battleRecap;
+    if (!battleRecap) recap.open = false;
+    else byId('battle-recap-title').textContent = `Battle recap: ${core.ENCOUNTERS[battleRecap.tile].name}`;
+    byId('battle-events').replaceChildren(...(battleRecap ? battleRecap.entries.map(listItem) : []));
   }
 
   function partyText() {
@@ -191,6 +220,7 @@
     const result = byId('result');
     result.hidden = onMap || inBattle;
     byId('army').textContent = partyText();
+    renderBattleRecap();
     if (onMap) renderMap();
     else if (inBattle) renderBattle();
     else {

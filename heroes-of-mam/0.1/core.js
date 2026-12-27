@@ -16,6 +16,7 @@
   ];
   const DAILY_MOVES = 5;
   const CACHE_GOLD = 24;
+  const RECAP_LIMIT = 12;
   const BOARD = { columns: 7, rows: 5 };
   const TYPES = {
     wardens: { name: 'Wardens', hp: 6, damage: 2, stride: 2, range: 1, cost: 4 },
@@ -35,6 +36,7 @@
     return {
       phase: 'map', x: MAP[1].indexOf('O'), y: 1, day: 1, moves: DAILY_MOVES, gold: 0,
       army: { wardens: 7, slingers: 4 }, collected: new Set(), cleared: new Set(), battle: null,
+      battleRecap: null,
     };
   }
 
@@ -66,6 +68,13 @@
     return { ok: false, message };
   }
 
+  function recordBattle(game, ...messages) {
+    const { entries } = game.battleRecap;
+    entries.push(...messages);
+    if (entries.length > RECAP_LIMIT) entries.splice(0, entries.length - RECAP_LIMIT);
+    return accepted(messages.join(' '));
+  }
+
   function moveHero(game, { x, y }) {
     if (game.moves === 0) return denied('No moves left. End the day to travel again.');
     const tile = tileAt(x, y);
@@ -79,7 +88,7 @@
     game.moves--;
     if (Object.hasOwn(ENCOUNTERS, tile) && !game.cleared.has(tile)) {
       startBattle(game, tile);
-      return accepted(`${TILE_NAMES[tile]}: the guards stand in your way.`);
+      return recordBattle(game, `${TILE_NAMES[tile]}: the guards stand in your way.`);
     }
     const position = `${x},${y}`;
     if (tile === '$' && !game.collected.has(position)) {
@@ -116,6 +125,7 @@
     const firstHero = stacks.findIndex(stack => stack.side === 'hero');
     game.phase = 'battle';
     game.battle = { tile, stacks, active: firstHero, moved: false };
+    game.battleRecap = { tile, entries: [] };
   }
 
   function stackCount(stack) {
@@ -134,6 +144,11 @@
 
   function livingStacks(battle) {
     return battle.stacks.filter(stack => stack.hp > 0);
+  }
+
+  function battleTurnOrder(battle, start = battle.active) {
+    const { stacks } = battle;
+    return stacks.slice(start).concat(stacks.slice(0, start)).filter(stack => stack.hp > 0);
   }
 
   function reachable(battle, stack) {
@@ -175,18 +190,23 @@
     stack.r = r;
   }
 
-  function strike(attacker, target) {
-    const before = stackCount(target);
+  function attackOutcome(attacker, target) {
     const damage = Math.min(target.hp, stackCount(attacker) * TYPES[attacker.type].damage);
-    target.hp -= damage;
-    const losses = before - stackCount(target);
+    const remainingHP = target.hp - damage;
+    const losses = stackCount(target) - stackCount({ type: target.type, hp: remainingHP });
+    return { damage, losses, remainingHP };
+  }
+
+  function strike(attacker, target) {
+    const { damage, losses, remainingHP } = attackOutcome(attacker, target);
+    target.hp = remainingHP;
     return `${stackName(attacker)} hit ${stackName(target)} for ${damage}` +
       (losses ? ` (${losses} lost).` : '.');
   }
 
   function advanceBattle(game, messages) {
     const { battle } = game;
-    const survivors = livingStacks(battle);
+    const survivors = battleTurnOrder(battle, battle.active + 1);
     const hero = survivors.some(stack => stack.side === 'hero');
     const guards = survivors.some(stack => stack.side === 'guard');
     if (!hero || !guards) {
@@ -206,9 +226,7 @@
       }
       return;
     }
-    do {
-      battle.active = (battle.active + 1) % battle.stacks.length;
-    } while (battle.stacks[battle.active].hp === 0);
+    battle.active = battle.stacks.indexOf(survivors[0]);
     battle.moved = false;
   }
 
@@ -247,7 +265,7 @@
       if (!destination) return denied("Choose an empty hex within the stack's movement range.");
       relocate(active, destination);
       game.battle.moved = true;
-      return accepted(`${stackName(active)} moved. Attack or end its turn.`);
+      return recordBattle(game, `${stackName(active)} moved. Attack or end its turn.`);
     }
 
     const messages = [];
@@ -260,7 +278,7 @@
     }
     advanceBattle(game, messages);
     playGuards(game, messages);
-    return accepted(messages.join(' '));
+    return recordBattle(game, ...messages);
   }
 
   function dispatch(game, action) {
@@ -284,6 +302,6 @@
 
   return {
     MAP, BOARD, TYPES, ENCOUNTERS, createGame, mapTileName, mapOptions, battleOptions,
-    dispatch, stackCount, stackName,
+    attackOutcome, battleTurnOrder, dispatch, stackCount, stackName,
   };
 });

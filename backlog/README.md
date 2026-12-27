@@ -42,6 +42,8 @@ publication are not authorized by the plan alone.
 
 ## Heroes of Might and Magic III (unofficial prototype 0.1)
 
+- [Detailed improvement backlog and release gates](./heroes-of-mam.md)
+
 **Status:** The [standalone scenario](../heroes-of-mam/0.1/README.md) is
 implemented. This original browser strategy game is inspired by the adventure
 map, army building and tactical battles of *Heroes of Might and Magic III*.

@@ -38,6 +38,19 @@
         </div>
         <canvas id="board" width="880" height="500" aria-hidden="true"></canvas>
         <p id="legend"></p>
+        <details id="expedition-guide" class="field-disclosure">
+          <summary>First expedition: how to play</summary>
+          <p>Capture the watchtower before losing your army.</p>
+          <ol class="game-list">
+            <li><strong>Travel.</strong> Click a highlighted neighboring tile or use the direction buttons. Each step uses one move. <strong>End day</strong> restores your moves.</li>
+            <li><strong>Pick a route.</strong> East is shorter, but you have to fight at the guard post and the watchtower. South leads to a gold cache. Bring the gold back to the outpost to recruit, then follow the road past the cache to bypass the guard post.</li>
+            <li><strong>Fight.</strong> Dots mark where you can move; coral rings mark enemies you can attack. Use the board or the destination and target lists. A stack can move once and then attack, attack without moving, or choose <strong>End stack turn</strong>.</li>
+          </ol>
+        </details>
+        <details id="battle-recap" class="field-disclosure" hidden>
+          <summary id="battle-recap-title">Battle recap</summary>
+          <ol id="battle-events" class="game-list"></ol>
+        </details>
         <p class="notice" id="notice" role="status"></p>
       </section>
 
@@ -46,6 +59,7 @@
         <p id="army"></p>
         <section id="map-controls">
           <h3>Travel one tile</h3>
+          <p>Choose a highlighted neighbor or use the buttons. <strong>End day</strong> restores your moves.</p>
           <div class="walk" aria-label="Travel directions" role="group">
             <button id="north" type="button"></button>
             <button id="west" type="button"></button>
@@ -54,7 +68,7 @@
           </div>
           <button id="end-day" type="button">End day</button>
           <h3>Outpost recruits</h3>
-          <p>Follow the southern road for gold, then return to the outpost to recruit.</p>
+          <p>Bring gold from the southern cache back to the outpost. Wardens fight up close; Slingers attack at range.</p>
           <div class="recruit">
             <button id="hire-wardens" type="button"></button>
             <button id="hire-slingers" type="button"></button>
@@ -62,7 +76,11 @@
         </section>
         <section id="battle-controls" hidden>
           <h3 id="active-stack"></h3>
-          <p id="positions"></p>
+          <p>Move once, then attack or end the stack's turn. You can also attack without moving.</p>
+          <div>
+            <p id="turn-order-title">Turn order</p>
+            <ol id="turn-order" class="game-list" aria-labelledby="turn-order-title"></ol>
+          </div>
           <label for="destination">Move to an empty hex</label>
           <div class="order">
             <select id="destination" size="4"></select>
@@ -70,8 +88,12 @@
           </div>
           <label for="target">Attack an enemy</label>
           <div class="order">
-            <select id="target" size="3"></select>
+            <select id="target" size="3" aria-describedby="attack-forecast"></select>
             <button id="attack" type="button" disabled>Attack</button>
+          </div>
+          <div id="attack-forecast" hidden>
+            <p>Attack forecast</p>
+            <ul class="game-list"></ul>
           </div>
           <button id="pass" type="button">End stack turn</button>
         </section>
