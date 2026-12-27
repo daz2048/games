@@ -34,6 +34,7 @@
         <span id="weapon">Launcher</span>
         <span id="timer">45 s</span>
         <span id="power">Power: 0%</span>
+        <span id="wind">Wind: —</span>
       </div>
       <div id="team-health" class="team-health" aria-label="Team health" hidden>
         <span class="coral">Coral <meter id="coral-health" aria-label="Coral health" min="0" max="200" value="200"></meter> <b id="coral-total">200</b></span>
@@ -56,7 +57,7 @@
             <button id="local" class="primary" type="button">Two players</button>
             <button id="computer" class="secondary" type="button">Play the computer</button>
           </div>
-          <p class="instructions"><strong>Keyboard:</strong> arrows move and aim, W jumps, 1 / 2 select a weapon. Hold Space to charge; release to fire. P pauses.</p>
+          <p class="instructions"><strong>Keyboard:</strong> arrows move and aim, W jumps, 1 / 2 / 3 select a weapon. Hold Space to charge; release to fire. Wind affects the launcher; the shotgun has fixed power. P pauses.</p>
           <p class="instructions">On touchscreens use the controls below the battlefield. Each team has two islanders and 45 seconds per turn.</p>
         </section>
         </div>
@@ -88,10 +89,11 @@
         <button type="button" data-hold="up" aria-label="Aim higher">▲</button>
         <button type="button" data-weapon="launcher" aria-pressed="true">Launcher</button>
         <button type="button" data-weapon="grenade" aria-pressed="false">Grenade</button>
+        <button type="button" data-weapon="shotgun" aria-pressed="false">Shotgun</button>
         <button type="button" id="fire" class="fire">Hold to fire</button>
       </div>
     </div>
-    <p class="footnote">Arrows: move / aim · W: jump · 1 / 2: weapon · Hold and release Space: fire · P: pause · F: fullscreen · H: games menu<br>Touch: use the buttons above. Landscape recommended on phones.</p>
+    <p class="footnote">Arrows: move / aim · W: jump · 1 / 2 / 3: weapon · Hold and release Space: fire · P: pause · F: fullscreen · H: games menu<br>Touch: use the buttons above. Landscape recommended on phones.</p>
     <p id="announcement" class="sr-only" aria-live="polite"></p>
     <footer><span>ORIGINAL ISLAND BATTLES</span><span>PROTOTYPE 0.1</span></footer>
   </main>

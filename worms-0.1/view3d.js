@@ -175,7 +175,7 @@ function makeModels(scene) {
         doll.scale.x = character.facing;
       }
       const active = game?.characters[game.active];
-      launcher.visible = Boolean(active?.alive && game.phase === 'active' && game.weapon === 'launcher');
+      launcher.visible = Boolean(active?.alive && game.phase === 'active' && game.weapon !== 'grenade');
       if (launcher.visible) {
         launcher.position.set(active.x, -active.y, 32);
         launcher.scale.x = active.facing;

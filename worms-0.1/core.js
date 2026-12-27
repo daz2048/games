@@ -11,6 +11,9 @@
   const GRAVITY = 360;
   const DT = 1 / 60;
   const RADIUS = 10;
+  const SHOTGUN_RANGE = 200;
+  const SHOTGUN_DAMAGE = 35;
+  const WIND_ACCELERATION = 20;
 
   const MAPS = {
     island: [125, 265, 695, 835],
@@ -78,10 +81,14 @@
     }));
     return {
       mode, map, terrain, characters, team: 0, active: 0, next: [1, 2],
-      phase: 'active', timer: 45, angle: 45, weapon: 'launcher',
+      phase: 'active', timer: 45, angle: 45, weapon: 'launcher', wind: randomWind(),
       projectile: null, resolutionTime: 0, stillTime: 0, result: null,
       aiTime: 0, events: [], terrainVersion: 0,
     };
+  }
+
+  function randomWind() {
+    return Math.floor(Math.random() * 7) - 3;
   }
 
   function hurt(game, character, amount) {
@@ -159,6 +166,7 @@
 
   function projectileStep(game, p, dt) {
     p.age += dt;
+    if (p.weapon === 'launcher') p.vx += game.wind * WIND_ACCELERATION * dt;
     p.vy += GRAVITY * dt;
     const dx = p.vx * dt;
     const dy = p.vy * dt;
@@ -227,6 +235,7 @@
     game.timer = 45;
     game.weapon = 'launcher';
     game.angle = 45;
+    game.wind = randomWind();
     game.aiTime = 0;
   }
 
@@ -237,8 +246,40 @@
     game.stillTime = 0;
   }
 
+  function traceShotgun(game, shooter, angle, facing) {
+    const radians = angle * Math.PI / 180;
+    const dx = facing * Math.cos(radians);
+    const dy = -Math.sin(radians);
+    const startX = shooter.x + dx * 12;
+    const startY = shooter.y + dy * 12;
+    let x = startX;
+    let y = startY;
+    for (let distance = 0; distance <= SHOTGUN_RANGE; distance++) {
+      x = startX + dx * distance;
+      y = startY + dy * distance;
+      if (x < 0 || x >= WIDTH || y < 0 || y >= WATER || solid(game.terrain, x, y)) break;
+      const target = game.characters.find(c =>
+        c.alive && c.id !== shooter.id && Math.hypot(c.x - x, c.y - y) < 11);
+      if (target) return { startX, startY, x, y, target, dx, dy };
+    }
+    return { startX, startY, x, y, target: null, dx, dy };
+  }
+
   function fire(game, power) {
     if (game.phase !== 'active' || !game.characters[game.active].alive) return false;
+    if (game.weapon === 'shotgun') {
+      const shooter = game.characters[game.active];
+      const shot = traceShotgun(game, shooter, game.angle, shooter.facing);
+      game.events.push('fire', { type: 'shotgun', x: shot.x, y: shot.y,
+        startX: shot.startX, startY: shot.startY });
+      if (shot.target) {
+        hurt(game, shot.target, SHOTGUN_DAMAGE);
+        shot.target.vx += shot.dx * 125;
+        shot.target.vy += shot.dy * 125 - 35;
+      }
+      endTurn(game);
+      return true;
+    }
     game.projectile = newProjectile(game.characters[game.active], game.weapon, game.angle, power);
     game.phase = 'projectile';
     game.events.push('fire');
@@ -247,6 +288,16 @@
 
   function chooseShot(game) {
     const shooter = game.characters[game.active];
+    for (const target of game.characters) {
+      if (!target.alive || target.team === shooter.team) continue;
+      const dx = target.x - shooter.x;
+      const dy = target.y - shooter.y;
+      const angle = Math.atan2(-dy, Math.abs(dx)) * 180 / Math.PI;
+      if (angle < 5 || angle > 85) continue;
+      const facing = Math.sign(dx);
+      const shot = traceShotgun(game, shooter, angle, facing);
+      if (shot.target === target) return { weapon: 'shotgun', facing, angle, power: 0, score: 1 };
+    }
     let best = null;
     for (const facing of [-1, 1]) {
       for (const angle of [15, 25, 35, 45, 55, 65, 75]) {
@@ -283,6 +334,7 @@
           const shot = chooseShot(game);
           if (shot) {
             c.facing = shot.facing;
+            game.weapon = shot.weapon || 'launcher';
             game.angle = Math.max(5, Math.min(85, shot.angle + (Math.random() - 0.5) * 4));
             fire(game, shot.power);
           } else endTurn(game);

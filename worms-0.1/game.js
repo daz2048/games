@@ -155,8 +155,10 @@
       game.phase === 'result' ? 'Match complete' : 'Battlefield settling';
     $('turn').textContent = status;
     $('timer').textContent = `${Math.ceil(game.timer)} s`;
-    $('weapon').textContent = game.weapon === 'launcher' ? 'Launcher' : 'Grenade';
-    $('power').textContent = `Power: ${Math.round((charge || 0) * 100)}%`;
+    $('weapon').textContent = { launcher: 'Launcher', grenade: 'Grenade', shotgun: 'Shotgun' }[game.weapon];
+    $('power').textContent = game.weapon === 'shotgun' ? 'Fixed power' : `Power: ${Math.round((charge || 0) * 100)}%`;
+    const wind = game.wind === 0 ? 'calm' : `${game.wind < 0 ? 'left' : 'right'} ${Math.abs(game.wind)}`;
+    $('wind').textContent = `Wind: ${wind}`;
     for (const [team, name] of ['coral', 'teal'].entries()) {
       const health = game.characters.reduce((sum, c) => sum + (c.team === team && c.alive ? c.health : 0), 0);
       $(name + '-health').value = health;
@@ -165,7 +167,7 @@
     document.querySelectorAll('[data-weapon]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.weapon === game.weapon));
     });
-    const announcement = `${status}, ${game.weapon}`;
+    const announcement = `${status}, ${game.weapon}, wind ${wind}`;
     if (announcement !== lastAnnouncement) {
       $('announcement').textContent = announcement;
       lastAnnouncement = announcement;
@@ -322,7 +324,11 @@
       const progress = 1 - p.life;
       ctx.save();
       ctx.globalAlpha = p.life;
-      if (p.type === 'damage') {
+      if (p.type === 'shotgun') {
+        ctx.strokeStyle = '#fff0a5';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(p.startX, p.startY); ctx.lineTo(p.x, p.y); ctx.stroke();
+      } else if (p.type === 'damage') {
         ctx.font = `bold ${17 * labelScale}px system-ui`;
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
@@ -357,6 +363,10 @@
         tone(420, 0.1);
       }
       else if (event === 'eliminated') tone(180, 0.2);
+      else if (event.type === 'shotgun') {
+        impact = event;
+        particles.push({ ...event, life: 1 });
+      }
       else if (event.type === 'explosion') {
         impact = event;
         tone(90, 0.25);
@@ -371,7 +381,7 @@
     if (game && !paused && !document.hidden) {
       accumulator += elapsed;
       while (accumulator >= core.DT) {
-        if (charge !== null) charge = Math.min(1, charge + core.DT / 1.5);
+        if (charge !== null && game.weapon !== 'shotgun') charge = Math.min(1, charge + core.DT / 1.5);
         const previousTurn = `${game.phase}:${game.active}`;
         core.step(game, hold);
         if (`${game.phase}:${game.active}` !== previousTurn) {
@@ -440,6 +450,7 @@
     else if (event.key.toLowerCase() === 'w' && !event.repeat) hold.jump = true;
     else if (event.key === '1') selectWeapon('launcher');
     else if (event.key === '2') selectWeapon('grenade');
+    else if (event.key === '3') selectWeapon('shotgun');
     else if (event.code === 'Space') { event.preventDefault(); beginCharge(); }
   });
   document.addEventListener('keyup', event => {

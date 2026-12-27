@@ -11,14 +11,22 @@ Open `index.html` in a browser, or start the repository game server with
 Choose Moonlit Island for a gentler field or Twin Cliffs for high ledges, sheltered
 bowls, rock overhangs and a gap above the water. Restart keeps the selected map.
 
-- Arrow keys move and aim; W jumps. Select the launcher with 1 or the timed,
-  bouncing grenade with 2. Hold Space to charge and release it to fire.
+- Arrow keys move and aim; W jumps. Select the launcher with 1, the timed,
+  bouncing grenade with 2, or the shotgun with 3. Hold Space to charge and
+  release it to fire. The shotgun fires at fixed power on release.
+- The shotgun hits the first character in its short, straight line of fire,
+  including a teammate. It deals up to 35 damage and knockback, is stopped by
+  terrain, and does not carve it. One shot ends the turn; the computer can use
+  it when a target is in range.
 - Touch controls below the battlefield provide the same actions. Hold the fire
   button and release it to shoot. Landscape orientation is recommended on
   phones. Turns last 45 seconds.
 - Falling in water eliminates a character. Blasts remove terrain and can hurt
   or push either team. Large falls cause damage. Simultaneous elimination is
   a draw.
+- Wind changes each turn, from calm to strength 3 left or right. It curves
+  launcher shots, including the computer's; grenades and shotgun shots are
+  unaffected. Check the wind indicator before aiming.
 - Team health stays visible during play. The camera button defaults to a
   full-map view and can switch to following the active character, projectile
   and impact. With reduced motion enabled, the camera stays on the full map
@@ -28,7 +36,7 @@ bowls, rock overhangs and a gap above the water. Restart keeps the selected map.
   returns to the games menu. Restart starts the current mode again. Sound is
   off until enabled.
 
-The prototype has two battlefields, two weapons, no wind, no saves, no network play
+The prototype has two battlefields, three weapons, no saves, no network play
 and no campaign. Its 3D art takes visual cues from the 1999 reference: stacked
 rock silhouettes, shaded cliff faces, banded water and high-contrast team
 labels. The models, textures and sounds are original.
