@@ -40,6 +40,8 @@ The prototype has two battlefields, three weapons, no saves, no network play
 and no campaign. Its 3D art takes visual cues from the 1999 reference: stacked
 rock silhouettes, shaded cliff faces, banded water and high-contrast team
 labels. The models, textures and sounds are original.
+Both renderers use the same procedural rock texture, clipped to the
+destructible terrain; distant scenery is decorative and has no collision.
 
 When served over HTTP(S), the game uses the repository's pinned Three.js
 renderer on WebGL 2. The orthographic side view uses the same coordinates and

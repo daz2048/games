@@ -1,10 +1,31 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const core = require('../worms-0.1/core.js');
+const terrainArt = require('../worms-0.1/terrain-art.js');
 
 function advance(game, count, input) {
   for (let i = 0; i < count; i++) core.step(game, input);
 }
+
+test('terrain art follows the mask, including carved holes and waterline', () => {
+  const width = 12;
+  const height = 12;
+  const waterline = 10;
+  const mask = new Uint8Array(width * height).fill(1);
+  const pixels = new Uint8ClampedArray(width * height * 4);
+  terrainArt.paint(mask, width, height, waterline, pixels);
+  const surface = pixels.slice(0, 3);
+  assert.notDeepEqual(surface, pixels.slice(width * 5 * 4, width * 5 * 4 + 3));
+  assert.equal(pixels[(waterline * width) * 4 + 3], 0);
+  mask[5 * width + 5] = 0;
+  terrainArt.paint(mask, width, height, waterline, pixels);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      assert.equal(pixels[(y * width + x) * 4 + 3], y < waterline && mask[y * width + x] ? 255 : 0);
+    }
+  }
+  assert.equal(mask[5 * width + 5], 0);
+});
 
 test('spawns both teams safely and terrain blasts carve only the blast area', () => {
   const game = core.createGame('local');

@@ -177,40 +177,36 @@
   function drawTerrain() {
     if (terrainVersion === game.terrainVersion) return;
     const image = terrainContext.createImageData(core.WIDTH, core.HEIGHT);
-    for (let y = 0; y < core.WATER; y++) {
-      for (let x = 0; x < core.WIDTH; x++) {
-        const index = y * core.WIDTH + x;
-        if (!game.terrain[index]) continue;
-        const i = index * 4;
-        const surface = y > 0 && !game.terrain[index - core.WIDTH];
-        image.data[i] = surface ? 115 : 156;
-        image.data[i + 1] = surface ? 179 : 103;
-        image.data[i + 2] = surface ? 91 : 61;
-        image.data[i + 3] = 255;
-      }
-    }
+    window.WormsTerrainArt.paint(game.terrain, core.WIDTH, core.HEIGHT, core.WATER, image.data);
     terrainContext.putImageData(image, 0, 0);
     terrainVersion = game.terrainVersion;
   }
 
   function background() {
     const sky = ctx.createLinearGradient(0, 0, 0, core.HEIGHT);
-    sky.addColorStop(0, '#72c8dc');
-    sky.addColorStop(1, '#e3f3c9');
+    sky.addColorStop(0, '#151c35');
+    sky.addColorStop(1, '#795b68');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, core.WIDTH, core.HEIGHT);
-    ctx.fillStyle = '#fff3ba';
-    ctx.beginPath(); ctx.arc(760, 90, 42, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffffff88';
-    for (const [x, y] of [[120, 90], [420, 55], [650, 140]]) {
-      ctx.beginPath(); ctx.ellipse(x, y, 65, 17, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(x + 15, y - 10, 30, 17, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f9c995';
+    ctx.beginPath(); ctx.arc(740, 155, 57, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#d7dbe0aa';
+    for (let i = 0; i < 24; i++) {
+      const x = (i * 137 + 37) % core.WIDTH;
+      const y = 28 + (i * 73) % 210;
+      ctx.fillRect(x, y, i % 4 === 0 ? 3 : 2, i % 4 === 0 ? 3 : 2);
     }
-    ctx.fillStyle = '#83b9aa';
+    ctx.fillStyle = '#3f4054';
     ctx.beginPath(); ctx.moveTo(0, 340);
     ctx.quadraticCurveTo(160, 190, 310, 340);
     ctx.quadraticCurveTo(530, 170, 710, 340);
     ctx.quadraticCurveTo(850, 240, 960, 330);
+    ctx.lineTo(960, 500); ctx.lineTo(0, 500); ctx.fill();
+    ctx.fillStyle = '#2c3445';
+    ctx.beginPath(); ctx.moveTo(0, 410);
+    ctx.quadraticCurveTo(130, 270, 245, 410);
+    ctx.quadraticCurveTo(440, 290, 565, 410);
+    ctx.quadraticCurveTo(770, 250, 960, 400);
     ctx.lineTo(960, 500); ctx.lineTo(0, 500); ctx.fill();
   }
 

@@ -30,6 +30,12 @@ function backdrop(scene, width, height) {
   const moon = new THREE.MeshBasicMaterial({ color: 0xf9c995 });
   const round = new THREE.SphereGeometry(1, 20, 12);
   addMesh(scene, round, moon, width * 0.77, 155, -195, 57, 57, 12);
+  const starlight = new THREE.MeshBasicMaterial({ color: 0xb9c6d6 });
+  for (let i = 0; i < 24; i++) {
+    const size = i % 4 === 0 ? 1.8 : 1;
+    addMesh(scene, round, starlight, (i * 137 + 37) % width, 28 + (i * 73) % 210,
+      -210, size, size, 1);
+  }
 
   const rock = new THREE.LatheGeometry([
     new THREE.Vector2(0.86, -0.5), new THREE.Vector2(1, -0.29), new THREE.Vector2(0.68, 0.12),
@@ -88,7 +94,6 @@ function makeTerrain(scene, width, height, waterline) {
   const side = new THREE.MeshStandardMaterial({ color: 0x526070, roughness: 0.96, side: THREE.DoubleSide });
   const walls = addMesh(scene, new THREE.BufferGeometry(), side, 0, 0, 0, 1, 1, 1);
   const image = context.createImageData(width, height);
-  const exposure = new Uint16Array(width);
 
   return mask => {
     const sides = [];
@@ -97,31 +102,15 @@ function makeTerrain(scene, width, height, waterline) {
       sides.push(x, -y, 0, endX, -endY, 0, x + 14, 10 - y, -35,
         endX, -endY, 0, endX + 14, 10 - endY, -35, x + 14, 10 - y, -35);
     };
-    exposure.fill(0);
+    window.WormsTerrainArt.paint(mask, width, height, waterline, image.data);
     for (let y = 0; y < waterline; y++) {
       for (let x = 0; x < width; x++) {
         const i = y * width + x;
-        const pixel = i * 4;
-        if (!mask[i]) {
-          exposure[x] = 0;
-          image.data[pixel + 3] = 0;
-          continue;
-        }
+        if (!mask[i]) continue;
         if (y === 0 || !mask[i - width]) segment(x, y, x + 1, y);
         if (x === width - 1 || !mask[i + 1]) segment(x + 1, y, x + 1, y + 1);
         if (x === 0 || !mask[i - 1]) segment(x, y + 1, x, y);
         if (y === waterline - 1 || !mask[i + width]) segment(x + 1, y + 1, x, y + 1);
-
-        const depth = exposure[x]++;
-        const grain = ((Math.imul(x + 23, 374761393) ^ Math.imul(y + 19, 668265263)) >>> 27) - 16;
-        const strata = Math.sin(y * 0.10 + x * 0.047 + Math.sin(x * 0.017 + y * 0.013) * 3.4);
-        const mineral = Math.cos(x * 0.082 - y * 0.027);
-        const rim = Math.max(0, 1 - depth / 10);
-        const shade = strata * 12 + mineral * 8 + grain * 0.35 + rim * 65 - Math.min(depth, 90) * 0.2;
-        image.data[pixel] = 81 + shade + 16 * Math.max(0, strata);
-        image.data[pixel + 1] = 89 + shade;
-        image.data[pixel + 2] = 108 + shade + 4 * mineral;
-        image.data[pixel + 3] = 255;
       }
     }
     context.putImageData(image, 0, 0);
