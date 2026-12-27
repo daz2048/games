@@ -133,16 +133,19 @@ function makeModels(scene) {
   const gold = model(0xf0b84c, 0.34);
   const coral = model(0xf28567);
   const teal = model(0x59cabc);
+  const coralCap = model(0xa84643);
+  const tealCap = model(0x287a78);
   const dolls = [coral, coral, teal, teal].map((body, i) => {
     const group = new THREE.Group();
     scene.add(group);
-    addMesh(group, sphere, body, -3, 6, 2, 10, 5, 6);
-    addMesh(group, sphere, body, 1, -1, 4, 7, 9, 6);
-    addMesh(group, sphere, body, 3, -9, 5, 8, 7, 6);
-    addMesh(group, sphere, cream, 6, -10, 10, 3.4, 4, 1.3);
-    addMesh(group, sphere, dark, 7.4, -10, 11.2, 1.3, 2.2, 0.7);
-    addMesh(group, sphere, dark, -0.5, -13, 7, 7.6, 3, 5.5);
-    addMesh(group, sphere, i % 2 ? steel : gold, -3, -14, 11, 2.5, 2.5, 1.4);
+    addMesh(group, sphere, body, -6, 7, 2, 7, 3.5, 5);
+    addMesh(group, sphere, body, -1, 5, 3, 8, 5, 6);
+    addMesh(group, sphere, body, 1, -1, 4, 6.5, 9, 6);
+    addMesh(group, sphere, body, 3, -9, 5, 7.5, 7, 6);
+    addMesh(group, sphere, cream, 6, -10, 10, 3, 4, 1.3);
+    addMesh(group, sphere, dark, 7, -10, 11.2, 1.2, 2, 0.7);
+    addMesh(group, sphere, i < 2 ? coralCap : tealCap, 0, -14, 7, 7.4, 2.5, 5.5);
+    addMesh(group, sphere, i % 2 ? steel : gold, -3, -15, 11, 2.2, 2.2, 1.4);
     return group;
   });
   const launcher = new THREE.Group();

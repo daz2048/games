@@ -31,6 +31,8 @@ bowls, rock overhangs and a gap above the water. Restart keeps the selected map.
   full-map view and can switch to following the active character, projectile
   and impact. With reduced motion enabled, the camera stays on the full map
   and animated damage and blast effects are suppressed.
+- Each character has a name and a health value above them; team colours and
+  the turn marker help identify who is acting.
 - P or the Pause button pauses; returning to a hidden tab requires resuming.
   F or the fullscreen button toggles fullscreen in supported browsers. H
   returns to the games menu. Restart starts the current mode again. Sound is

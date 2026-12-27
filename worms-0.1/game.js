@@ -18,6 +18,7 @@
   const terrainContext = terrainCanvas.getContext('2d');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const hold = { left: false, right: false, up: false, down: false, jump: false };
+  const characterNames = ['Pip', 'Pebble', 'Moss', 'Cove'];
   let game = null;
   let paused = false;
   let sound = false;
@@ -167,7 +168,8 @@
     document.querySelectorAll('[data-weapon]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.weapon === game.weapon));
     });
-    const announcement = `${status}, ${game.weapon}, wind ${wind}`;
+    const activeName = game.phase === 'active' ? `, ${characterNames[game.active]}` : '';
+    const announcement = `${status}${activeName}, ${game.weapon}, wind ${wind}`;
     if (announcement !== lastAnnouncement) {
       $('announcement').textContent = announcement;
       lastAnnouncement = announcement;
@@ -221,27 +223,38 @@
       ctx.fillStyle = c.team === 0 ? '#f07865' : '#41b6a7';
       ctx.strokeStyle = '#2c4951';
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(0, 0, 10, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-12, 7); ctx.quadraticCurveTo(-5, 11, -3, 5);
+      ctx.quadraticCurveTo(-7, -3, -3, -9); ctx.quadraticCurveTo(0, -16, 7, -13);
+      ctx.quadraticCurveTo(13, -10, 10, -3); ctx.quadraticCurveTo(7, 0, 8, 5);
+      ctx.quadraticCurveTo(8, 12, -3, 11); ctx.quadraticCurveTo(-10, 12, -12, 7);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = c.team === 0 ? '#ae4a43' : '#267e78';
+      ctx.beginPath(); ctx.ellipse(1, -14, 7, 2.5, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fffaf0';
-      ctx.beginPath(); ctx.arc(5, -4, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(6, -8, 3, 4, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#273940';
-      ctx.beginPath(); ctx.arc(6, -4, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(7, -8, 1.4, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
     const color = c.team === 0 ? '#ff9d86' : '#82e0cf';
     ctx.save();
     ctx.translate(c.x, c.y - 21);
     ctx.scale(labelScale, labelScale);
-    ctx.fillStyle = '#101522';
-    ctx.fillRect(-23, -18, 46, 18);
-    ctx.strokeStyle = '#738095';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(-23, -18, 46, 18);
-    ctx.fillStyle = color;
-    ctx.fillRect(-22, -2, 44 * Math.max(0, c.health) / 100, 2);
     ctx.font = 'bold 12px system-ui';
+    const name = characterNames[c.id];
+    const width = Math.max(38, Math.ceil(ctx.measureText(name).width) + 10);
+    ctx.fillStyle = '#101522';
+    ctx.fillRect(-width / 2, -32, width, 18);
+    ctx.fillRect(-17, -14, 34, 14);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-width / 2, -32, width, 18);
+    ctx.strokeRect(-17, -14, 34, 14);
+    ctx.fillStyle = color;
     ctx.textAlign = 'center';
-    ctx.fillText(`${c.team === 0 ? 'C' : 'T'}${c.id % 2 + 1} ${Math.max(0, c.health)}`, 0, -5);
+    ctx.fillText(name, 0, -19);
+    ctx.fillText(String(Math.max(0, c.health)), 0, -3);
     ctx.restore();
   }
 
@@ -305,7 +318,7 @@
         ctx.strokeStyle = '#171822'; ctx.lineWidth = 4; ctx.stroke();
         ctx.strokeStyle = '#ffe192'; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = c.team === 0 ? '#ff9d86' : '#82e0cf';
-        const marker = c.y - 25 - 18 * labelScale;
+        const marker = c.y - 25 - 32 * labelScale;
         ctx.beginPath();
         ctx.moveTo(c.x, marker); ctx.lineTo(c.x - 7, marker - 11); ctx.lineTo(c.x + 7, marker - 11);
         ctx.closePath();
