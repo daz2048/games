@@ -1,0 +1,117 @@
+:root {
+  color-scheme: dark;
+  --ground: #18251f;
+  --panel: #22342b;
+  --border: #56634f;
+  --ink: #f4efde;
+  --muted: #c7d0bf;
+  --gold: #f3d287;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 28% 0, #364a34, var(--ground) 52%);
+  color: var(--ink);
+}
+
+main {
+  width: min(77rem, 100%);
+  margin: auto;
+  padding: clamp(.75rem, 2.6vw, 2rem);
+}
+
+header, .field-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+}
+
+header { margin-bottom: 1.2rem; }
+.game-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: Georgia, serif; }
+h1 { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.15; }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1rem; }
+a, .eyebrow { color: var(--gold); }
+.eyebrow { font-size: .75rem; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+
+.game {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  gap: .85rem;
+  align-items: start;
+}
+
+.field, .orders {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: .8rem;
+  background: var(--panel);
+}
+
+.field-header, #legend, .notice { padding: .65rem .9rem; }
+#summary, #legend, .orders p { color: var(--muted); }
+
+#board {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-block: 1px solid var(--border);
+}
+
+.notice {
+  min-height: 3rem;
+  background: #2d412e;
+  border-radius: 0 0 .8rem .8rem;
+  overflow-wrap: anywhere;
+}
+
+.notice[data-error="true"], #startup-error { color: #ffd0ba; }
+.field-disclosure { border-top: 1px solid var(--border); padding-inline: .9rem; }
+.field-disclosure > summary { padding-block: .65rem; cursor: pointer; }
+.field-disclosure > .game-list { padding-bottom: .65rem; }
+.field-disclosure li + li { margin-top: .25rem; }
+.orders { padding: 1rem; }
+.orders > * + *, .orders section > * + * { margin-top: .6rem; }
+.orders section h3:not(:first-child) { margin-top: 1rem; }
+
+button, select {
+  min-height: 2.75rem;
+  min-width: 0;
+  padding: .42rem .55rem;
+  border: 1px solid #819077;
+  border-radius: .35rem;
+  background: #364e3b;
+  color: var(--ink);
+  font: inherit;
+}
+
+button { cursor: pointer; }
+button:hover:enabled, select:hover:enabled { background: #4a654b; }
+button:disabled, select:disabled {
+  cursor: default;
+  border-color: var(--border);
+  background: #28362d;
+  color: #aeb8ab;
+}
+
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.walk, .recruit, .order { display: grid; gap: .4rem; }
+.walk, .recruit { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.walk #north, .walk #south { grid-column: 1 / -1; }
+.order { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.game-list { margin: .2rem 0 0; padding-inline-start: 1.2rem; }
+#turn-order [aria-current] { color: var(--gold); font-weight: 650; }
+label { display: block; color: var(--muted); }
+.quiet { background: transparent; }
+
+@media (max-width: 47rem) {
+  .game { grid-template-columns: 1fr; }
+}

@@ -40,6 +40,40 @@ browser/release checks still need verification. Original 0.1 estimates and resul
 are historical context, not 0.3 evidence. Implementation, tool installation and
 publication are not authorized by the plan alone.
 
+## Heroes of Might and Magic III (unofficial prototype 0.1)
+
+- [Detailed improvement backlog and release gates](./heroes-of-mam.md)
+
+**Status:** The [standalone scenario](../heroes-of-mam/0.1/README.md) is
+implemented. This original browser strategy game is inspired by the adventure
+map, army building and tactical battles of *Heroes of Might and Magic III*.
+Use original names, units, maps, art, audio and interface; do not copy or import
+the reference game's assets, text, maps or code.
+
+**First playable goal:** A 10-15 minute solo scenario. Move one hero around a
+small, fixed adventure map with a daily movement budget. Choose whether to spend
+moves collecting gold for recruits or take a shorter route with a weaker army.
+Recruit melee and ranged units at the starting outpost, fight neutral guards in
+turn-based hex battles, and win by capturing the guarded watchtower. Battle
+losses carry back to the map. Losing the entire army ends the scenario.
+
+| Milestone | Done when |
+|---|---|
+| 1. Map-to-battle prototype (implemented) | Enter a guard encounter, move and attack on a hex board, and return to the same map tile with the surviving army. Neutral stacks use deterministic AI. |
+| 2. Complete scenario (implemented) | End Day restores movement; a one-time gold cache pays for recruits. The direct route risks more losses than the supply route. Capture, defeat and restart are available. |
+| 3. Release candidate (pending) | First-time players can finish without developer help in roughly 10-15 minutes. Playtest the full scenario on desktop and add Polish in-game text. |
+
+**Implementation:** The game has its own [version folder](../heroes-of-mam/0.1/).
+It uses browser JavaScript, Canvas 2D and HTML controls with no build step, backend
+or new dependency. Node tests cover movement, the economy, turn order and battle
+results carrying back to the map. Preview through the
+[repo's local game server](../scripts/game-server.py). The [games hub](../index.html)
+lists the game as an unofficial prototype.
+
+**Defer:** Rival heroes on the adventure map, full town building, spells,
+campaigns, saves, hotseat and online play. Prove the map-to-battle loop before
+adding any of these.
+
 ## Fully editable ragdoll archery game
 
 - [Feasibility, effort, Mac setup and Copilot responsibilities](./ragdoll-archery-assessment.md)

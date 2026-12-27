@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="280" viewBox="0 0 560 280">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#22372e"/>
+      <stop offset="1" stop-color="#716244"/>
+    </linearGradient>
+    <path id="hex" d="M0-41 36-21V21L0 41-36 21v-42Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h560v280H0z"/>
+  <circle cx="375" cy="66" r="39" fill="#dfbc72"/>
+  <path fill="#394d3e" d="m0 172 82-70 47 42 64-76 110 99 47-25 37 19 80-67 93 70v116H0z"/>
+  <path fill="#263a31" d="m0 228 81-75 62 49 79-47 82 45 101-54 64 50 91-26v110H0z"/>
+  <g stroke="#8c9a73" stroke-width="2">
+    <use href="#hex" x="172" y="205" fill="#3d5847"/>
+    <use href="#hex" x="244" y="205" fill="#536749"/>
+    <use href="#hex" x="316" y="205" fill="#3d5847"/>
+    <use href="#hex" x="388" y="205" fill="#536749"/>
+    <use href="#hex" x="136" y="267" fill="#536749"/>
+    <use href="#hex" x="208" y="267" fill="#3d5847"/>
+    <use href="#hex" x="280" y="267" fill="#536749"/>
+    <use href="#hex" x="352" y="267" fill="#3d5847"/>
+    <use href="#hex" x="424" y="267" fill="#536749"/>
+  </g>
+  <path fill="#d2ba8f" stroke="#3b3029" stroke-width="4" d="M247 160V95l-9-11V66h18v13h15V66h18v13h15V66h18v18l-9 11v65z"/>
+  <path fill="#926946" d="M291 92h19v65h-19z"/>
+  <path fill="#3b3029" d="M273 110v-11h12v11zm-3 50v-18a10 10 0 0 1 20 0v18z"/>
+  <path fill="#edb168" stroke="#46352b" stroke-width="3" d="M280 67V34l34 10-34 11"/>
+  <circle cx="172" cy="205" r="21" fill="#24665e" stroke="#f3d287" stroke-width="3"/>
+  <circle cx="388" cy="205" r="21" fill="#823f32" stroke="#ffae8b" stroke-width="3"/>
+  <path fill="#f3d287" d="m244 196 8 9-8 9-8-9zm72 0 8 9-8 9-8-9z"/>
+</svg>
