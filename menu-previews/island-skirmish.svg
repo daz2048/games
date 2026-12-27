@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="280" viewBox="0 0 560 280">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#151628"/><stop offset="1" stop-color="#694b60"/></linearGradient>
+    <linearGradient id="cliff" x2="0" y2="1"><stop stop-color="#8191a8"/><stop offset="1" stop-color="#384155"/></linearGradient>
+    <g id="islander">
+      <ellipse cy="9" rx="14" ry="4" fill="#43555a"/>
+      <ellipse rx="12" ry="15" stroke="#264955" stroke-width="2"/>
+      <ellipse cx="-1" cy="-12" rx="10" ry="5" fill="#303a4a"/>
+      <circle cx="5" cy="-5" r="4" fill="#fffdf3"/><circle cx="6" cy="-5" r="1.7" fill="#263d44"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h560v280H0z"/>
+  <circle cx="450" cy="68" r="41" fill="#fac994"/>
+  <path fill="#5c5368" d="m0 182 31-80 34 59 24-27 33 47 53-101 39 93 45 1 32-50 35 51 66-78 49 74 36-38 40 41 43-43v149H0z"/>
+  <path fill="#373d50" d="m0 197 35-39 47 33 42-120 31 100 38-7 42 34 56-69 28 57 45-20 23 33 30-49 49 42 31-83 36 68 27 11v92H0z"/>
+  <path fill="url(#cliff)" d="M20 207q60-61 135-21t135-18 125 15 125 2v95H20z"/>
+  <path fill="none" stroke="#96a8b9" stroke-width="5" d="M20 207q60-61 135-21t135-18 125 15 125 2"/>
+  <path fill="none" stroke="#71849b" stroke-width="4" opacity=".48" d="M24 227q64-40 137-12t124-16 117 21 130-5"/>
+  <path fill="#182f50" d="M0 245h560v35H0z"/>
+  <path fill="none" stroke="#6c9cbc" stroke-width="3" d="M0 245h560M0 258q28-9 56 0t56 0 56 0 56 0 56 0 56 0 56 0 56 0 56 0 56 0M0 272q28-9 56 0t56 0 56 0 56 0 56 0 56 0 56 0 56 0 56 0 56 0"/>
+  <use href="#islander" x="112" y="168" fill="#f07865"/>
+  <use href="#islander" x="210" y="176" fill="#f07865"/>
+  <use href="#islander" x="377" y="158" fill="#41b6a7"/>
+  <use href="#islander" x="470" y="174" fill="#41b6a7"/>
+  <path d="M220 165Q275 78 343 135" fill="none" stroke="#fff9d8" stroke-width="3" stroke-dasharray="6 8"/>
+  <circle cx="343" cy="135" r="6" fill="#f76c3d"/>
+</svg>

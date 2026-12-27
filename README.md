@@ -222,10 +222,12 @@ indeksowania ani pozycji w wynikach.
 Z katalogu repozytorium uruchom:
 
 ```bash
-./scripts/game-server.sh
+./start-here.sh
 ```
 
-Otwórz **http://localhost:8765/** lub np. **http://localhost:8765/ragdoll-archers/**. Serwer działa w tle także po zamknięciu terminala, dopóki trwa sesja użytkownika macOS.
+Skrypt pokazuje gałąź i stan katalogu roboczego, uruchamia serwer i otwiera menu gier pod **http://localhost:8765/** w domyślnej przeglądarce. Użyj `./start-here.sh --no-open`, aby pominąć otwieranie. Dotychczasowy `./scripts/game-server.sh` nie otwiera przeglądarki bez flagi `--open`. Serwer działa w tle także po zamknięciu terminala, dopóki trwa sesja użytkownika macOS.
+
+Podczas uruchamiania `start-here.sh` instaluje skrót `game`, jeśli nazwa jest wolna. W nowym terminalu `game` uruchamia ten sam skrypt z dowolnego katalogu; istniejące aliasy, funkcje i polecenia nie są nadpisywane.
 
 Monitor pokazuje ostatnie i nowe żądania oraz liczbę żądań i błędów HTTP od momentu podłączenia. Kolory oznaczają klasy odpowiedzi HTTP; ustaw `NO_COLOR=1`, aby je wyłączyć. Ctrl+C zamyka monitor, ale nie zatrzymuje serwera. Ponowne uruchomienie monitora podłącza go do działającego serwera.
 
@@ -238,13 +240,14 @@ W monitorze naciskaj pojedyncze klawisze (bez Enter):
 - `d` — włącz lub wyłącz diagnostykę wrappera
 - `h` lub `?` — pokaż skróty
 
-Diagnostykę można też włączyć od razu flagą `-d` lub `--debug`, np. `./scripts/game-server.sh --debug`. Pokazuje dodatkowe informacje o działaniach wrappera na standardowym wyjściu błędów; `d` przełącza ją podczas pracy monitora. Pomoc `--help` i skróty monitora mają kolorowe nagłówki i polecenia; `NO_COLOR=1`, `TERM=dumb` lub przekierowanie wyjścia wyłączają kolory.
+Diagnostykę można też włączyć od razu flagą `-debug`, `-d` lub `--debug`, np. `./start-here.sh -debug`. Pokazuje dodatkowe informacje o działaniach skryptu na standardowym wyjściu błędów; `d` przełącza ją podczas pracy monitora. Pomoc `--help` i skróty monitora mają kolorowe nagłówki i polecenia; `NO_COLOR=1`, `TERM=dumb` lub przekierowanie wyjścia wyłączają kolory.
 
 Skróty `r`, `s`, `q`, `x` i `h` działają też jako argumenty skryptu, np. `./scripts/game-server.sh s` sprawdza stan bez otwierania monitora. Flagę debugowania można łączyć z akcją, np. `./scripts/game-server.sh --debug --restart`. Sterowanie klawiszami jest aktywne tylko przy wejściu z terminala; wejście z potoku zachowuje tryb samego podglądu logów.
 
 ```bash
 ./scripts/game-server.sh --restart      # uruchom ponownie i podłącz monitor (również -r)
-./scripts/game-server.sh --help         # pokaż szczegółową pomoc (również -h)
+./start-here.sh -h                      # pokaż skróconą pomoc
+./start-here.sh -h --full               # pokaż szczegółową pomoc
 python3 scripts/game-server.py restart  # uruchom ponownie (lub uruchom, jeśli nie działa)
 python3 scripts/game-server.py status   # sprawdź stan
 python3 scripts/game-server.py stop     # zatrzymaj
@@ -266,11 +269,15 @@ Ponowna instalacja aktualizuje skróty utworzone przed zmianą nazwy repozytoriu
 ./scripts/game-server.sh --uninstall-aliases            # usuń zarządzany blok
 ```
 
-Instalacja jest wyłącznie na żądanie, dla zsh lub bash. Przed dodaniem każdego skrótu sprawdza aliasy, funkcje, polecenia wbudowane i programy w `PATH` w nowej interaktywnej sesji powłoki logowania. Zajęte nazwy są pomijane; `ga` nie jest instalowany. Lokalne aliasy zdefiniowane tylko w już otwartym terminalu nie są widoczne dla instalatora, ale blok sprawdza konflikty ponownie podczas ładowania i nie nadpisuje istniejących nazw.
+Skrót `game` jest instalowany automatycznie przez `start-here.sh`, a pozostałe opcje działają na żądanie, dla zsh lub bash. Pomoc, status i zatrzymanie nie instalują skrótów. Przed dodaniem każdego skrótu instalator sprawdza aliasy, funkcje, polecenia wbudowane i programy w `PATH` w nowej interaktywnej sesji powłoki logowania. Zajęte nazwy są pomijane; `ga` nie jest instalowany. Lokalne aliasy zdefiniowane tylko w już otwartym terminalu nie są widoczne dla instalatora, ale blok sprawdza konflikty ponownie podczas ładowania i nie nadpisuje istniejących nazw.
 
-Blok trafia do `.zshrc` (z uwzględnieniem `ZDOTDIR`) albo pierwszego używanego pliku startowego bash (`.bash_profile`, `.bash_login`, `.profile`). Przed zmianą istniejącego pliku powstaje kopia zapasowa; ponowna instalacja nie dodaje duplikatów. Aby zmienić wybór skrótów, najpierw je odinstaluj. Odinstalowanie usuwa tylko oznaczony blok, nie inne ustawienia.
+Blok trafia do `.zshrc` (z uwzględnieniem `ZDOTDIR`) albo pierwszego używanego pliku startowego bash (`.bash_profile`, `.bash_login`, `.profile`). Przed zmianą istniejącego pliku powstaje kopia zapasowa; ponowna instalacja nie dodaje duplikatów. Uruchomienie `start-here.sh` może dodać `game` do istniejącego zarządzanego bloku. Odinstalowanie usuwa tylko oznaczony blok, nie inne ustawienia.
 
-Po instalacji otwórz nowy terminal: `game-server`, `game-server s`, `game-server --restart` i opcjonalnie `game` działają z dowolnego katalogu. Skróty wskazują bezwzględną ścieżkę repozytorium; po jego przeniesieniu odinstaluj je i zainstaluj ponownie. Zmiany nie modyfikują aliasów w już otwartych terminalach; po odinstalowaniu zamknij je albo usuń odpowiednie aliasy ręcznie.
+Jeśli automatycznie zainstalowany jest tylko `game`, a potrzebny jest również `game-server`, najpierw użyj `--uninstall-aliases`, a następnie `--install-aliases --with-game`. Po odinstalowaniu kolejne uruchomienie `start-here.sh` ponownie zainstaluje `game`, jeśli nazwa będzie wolna.
+
+Po instalacji otwórz nowy terminal: `game-server`, `game-server s`, `game-server --restart` i opcjonalnie `game` działają z dowolnego katalogu. Skróty używają zakładki plikowej macOS, aby odnaleźć ten sam katalog po zmianie nazwy lub przeniesieniu w obrębie woluminu. Wymagają narzędzi Swift z wiersza poleceń. Sprawdzają tożsamość katalogu i nie uruchamiają innego repozytorium, które zajęło poprzednią ścieżkę.
+
+Jeśli macOS nie odnajdzie katalogu (np. po skopiowaniu na inny wolumin), uruchom `./start-here.sh` w nowej lokalizacji i otwórz nowy terminal. Jeśli pierwotny katalog nadal istnieje, usuń i zainstaluj skróty ponownie, aby wybrać nową kopię. Zmiany nie modyfikują aliasów w już otwartych terminalach; po odinstalowaniu zamknij je albo usuń odpowiednie aliasy ręcznie.
 
 ---
 
@@ -328,6 +335,11 @@ i sterowania dotykowego.
 - [Zagraj w zarchiwizowane wydanie »](klocki-podlasia-0.3/)
 - [Instrukcja, zapisy i testy](klocki-podlasia-0.3/README.md)
 - [Plan wydania i wyniki weryfikacji](backlog/voxel-sandbox-backlog.md)
+
+### Worms Armageddon 1999
+Oryginalna turowa bitwa na niszczalnej wyspie dla dwoch graczy lub przeciwko komputerowi. Dwie druzyny po dwie postacie, wyrzutnia i granat; sterowanie klawiatura lub dotykiem.
+- [Zagraj »](worms-0.1/)
+- [Sterowanie i szczegóły](worms-0.1/README.md)
 
 ### Angry Bird 0.2
 Gra fizyczna z procą w grafice 3D: naciągnij ptaka, wystrzel i zburz wieże dzików. 1000 poziomów i 40 bossów w 24 sceneriach (m.in. mroczny las, wulkan, dno morza, baza na Księżycu), 4 leśne ptaki (dudek, zimorodek, jaskółka, puchacz), drewno, kamień i szkło oraz sklep z 68 skórkami i 6 dodatkowymi ptakami. Interfejs po angielsku, grafika i dźwięki własne.

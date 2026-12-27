@@ -1349,7 +1349,6 @@ window.addEventListener('keydown', event => {
     toggleFullscreen();
     return;
   }
-  if (event.code === 'KeyH') { navigateHome('../index.html'); return; }
   if ((event.code === 'KeyP' || event.code === 'Escape') && playing) {
     event.preventDefault(); pause(); return;
   }

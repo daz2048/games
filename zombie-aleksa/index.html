@@ -141,7 +141,7 @@
       <aside id="sidebar">
         <div id="help">
           <a class="player-guide" href="../help.html#zombie" target="_blank" rel="noopener">Pomoc (nowa karta)</a>
-          <a class="back" href="../">← Back</a>
+          <a class="back" href="../index.html" aria-keyshortcuts="H">← Back</a>
           <span><strong>Controls:</strong></span>
           <span>↑↓ or W/S = Move</span>
           <span>SPACE = Shoot</span>
@@ -582,7 +582,7 @@
     window.addEventListener('keydown', e => {
       ensureAudio();
       if (e.key === 'Escape' || e.key === 'h' || e.key === 'H') {
-        window.location.href = '../';
+        window.location.href = '../index.html';
         return;
       }
       if (e.key === 'r' || e.key === 'R') { location.reload(); return; }

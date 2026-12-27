@@ -1,0 +1,25 @@
+.fullscreen-area { display: contents; }
+.fullscreen-status { margin: 0 auto; max-width: 65ch; padding: 4px 8px; }
+.fullscreen-status:empty { display: none; }
+
+body:fullscreen { display: block; overflow: auto; }
+body:fullscreen .shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+}
+body:fullscreen .fullscreen-area {
+  display: grid;
+  place-items: center;
+  flex: 1 0 0;
+  min-height: 120px;
+  container-type: size;
+}
+body:fullscreen .fullscreen-area > :is(.battle, .playfield) {
+  width: min(100%, calc(100cqh * 16 / 9));
+  margin: 0;
+}
+body:fullscreen :is(.topbar, .controls, .fullscreen-status) { flex-shrink: 0; }
+body:fullscreen :is(.footnote, footer) { display: none; }
