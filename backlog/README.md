@@ -74,6 +74,15 @@ lists the game as an unofficial prototype.
 campaigns, saves, hotseat and online play. Prove the map-to-battle loop before
 adding any of these.
 
+## Worms Armageddon 1999 · 0.2 (3D revamp)
+
+- [Detailed plan, milestones, test strategy and progress log](./worms-0.2-plan.md)
+
+**Status:** planned 2026-12-31 on branch `feature/worms-3d`. A new `worms-0.2/` release with
+perspective 3D graphics, six worlds, a 30-level campaign, a 12-tool arsenal and a stronger computer
+opponent, held to the Angry Bird 0.2 quality bar. [Version 0.1](../worms-0.1/README.md) stays
+unchanged. Use original names, art and audio only.
+
 ## Fully editable ragdoll archery game
 
 - [Feasibility, effort, Mac setup and Copilot responsibilities](./ragdoll-archery-assessment.md)
