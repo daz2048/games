@@ -201,6 +201,17 @@ function check(level) {
   const [gx, gy] = level.goal;
   if (gx < 55 || gx > 905 || gy < 80 || gy > 488) problems.push(`bison out of place at ${gx},${gy}`);
   if (thornGap(def, level.goal) < 44) problems.push('thorns cover the bison');
+  // Keep the bison's body and stump clear.
+  const body = [level.goal[0], level.goal[1] + 24];
+  const covers = (bar, gap) => {
+    const near = engine.closestOnSegment(body[0], body[1], bar.x1, bar.y1, bar.x2, bar.y2);
+    return dist(body, [near.x, near.y]) < gap;
+  };
+  if ((level.mushrooms || []).some(bar => covers(engine.barShape(bar), 74))) problems.push('a mushroom covers the bison');
+  if ((level.thorns || []).some(thorn => covers(engine.thornShape(thorn, 0), 58))) problems.push('thorns cover the stump');
+  if ((level.bellows || []).some(([x, y]) => dist(body, [x, y]) < 80)) problems.push('bellows cover the bison');
+  if ((level.logs || []).some(([x1, y1, x2, y2]) => dist(body, [x1, y1]) < 80 || dist(body, [x2, y2]) < 80)) problems.push('a log covers the bison');
+  if ((level.switches || []).some(([x, y]) => dist(body, [x, y]) < 80)) problems.push('a crystal covers the bison');
   if (dist(level.goal, level.candy) < 70) problems.push('candy starts at the bison');
   const world = engine.createWorld(def);
   engine.step(world);
@@ -231,8 +242,14 @@ function check(level) {
     });
     if (anchored) problems.push('thorns cover a rope anchor');
   });
+  if (!level.easy) {
+    const hasty = play(def, (level.ropes || []).map((rope, i) => [1, 'cut', i]));
+    if (hasty.state === 'won' && hasty.stars === 3) problems.push('cutting everything at once is enough');
+  }
   if (run.state === 'won') {
     solution.forEach((action, i) => {
+      const without = play(def, solution.filter((_, k) => k !== i));
+      if (without.state === 'won' && without.stars === 3) problems.push(`move ${i + 1} (${action.slice(1).join(' ')}) is not needed`);
       const { width } = window(def, solution, i);
       if (width < TOLERANCE) problems.push(`move ${i + 1} (${action.slice(1).join(' ')} at ${action[0]}) has only ${width} frames of slack`);
     });

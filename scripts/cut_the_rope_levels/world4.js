@@ -11,7 +11,7 @@ const spider = (speed, delay = 0.5) => ({ spider: { speed, delay } });
 
 module.exports = [
   // 76: first spider
-  { candy: [480, 200], ropes: [R(480, 60, spider(45, 1))], plan: [cut(40, 0)], goal: { y: 440 }, tip: 'tipSpider' },
+  { candy: [480, 200], ropes: [R(480, 60, spider(45, 1))], plan: [cut(40, 0)], goal: { y: 440 }, tip: 'tipSpider', easy: true },
   // 77: swing before it arrives
   { candy: [345, 190], ropes: [R(460, 60, spider(55))], plan: [cut(36, 0)], goal: { y: 450 } },
   // 78: two hungry spiders
@@ -29,7 +29,7 @@ module.exports = [
   // 84: two rails
   { candy: [400, 260], ropes: [{ rail: [280, 90, 80, 90], length: 208 }, { rail: [520, 90, 820, 90], length: 208 }], plan: [pin(10, 1, 0.6), cut(20, 0), cut(96, 1)], goal: { y: 450 } },
   // 85: spider race
-  { candy: [180, 200], ropes: [R(300, 60, { spider: { speed: 70, delay: 0.2 } }), R(560, 50, { length: 420, spider: { speed: 55, delay: 1.4 } })], plan: [cut(36, 0), cut(108, 1)], goal: { y: 430 } },
+  { candy: [180, 200], ropes: [R(300, 60, { spider: { speed: 70, delay: 0.2 } }), R(560, 50, { length: 420, spider: { speed: 55, delay: 1.4 } })], plan: [cut(24, 0), cut(122, 1)], goal: { y: 390 } },
   // 86: sling shot
   { candy: [160, 200], ropes: [{ rail: [160, 80, 560, 80], length: 120 }], plan: [pin(5, 0, 1), cut(70, 0)], goal: { y: 385 } },
   // 87: swing, then slide
@@ -47,13 +47,13 @@ module.exports = [
   // 93: pull the other way
   { candy: [480, 240], ropes: [{ rail: [360, 90, 120, 90], length: 191 }, R(600, 90, { spider: { speed: 40, delay: 1 } })], plan: [pin(20, 0, 0.8), cut(79, 1), cut(153, 0)], goal: { y: 440 } },
   // 94: between the brambles
-  { candy: [480, 140], ropes: [{ rail: [480, 40, 480, 240], length: 100 }], thorns: [thorn(330, 330, 120, 90), thorn(630, 330, 120, 90)], plan: [pin(10, 0, 1), cut(80, 0)], goal: { y: 470 } },
+  { candy: [480, 140], ropes: [{ rail: [480, 40, 740, 40], length: 100 }], thorns: [{ x: 480, y: 360, length: 150, angle: 0 }, { x: 350, y: 300, length: 120, angle: 90 }], plan: [pin(16, 0, 1), cut(110, 0)], goal: { y: 435 } },
   // 95: spider ladder
-  { candy: [150, 120], ropes: [R(150, 40, { spider: { speed: 40, delay: 0.5 } })], autos: [{ on: 47, r: 75, dx: 60, spider: { speed: 45 } }, { on: 118, r: 75, dx: 70, spider: { speed: 45 } }], plan: [cut(10, 0), cut(92, 1), cut(138, 2)], goal: { y: 460 } },
+  { candy: [150, 120], ropes: [R(150, 40, { spider: { speed: 40, delay: 0.5 } })], autos: [{ on: 47, r: 75, dx: 65, spider: { speed: 45 } }, { on: 102, r: 75, dx: 70, spider: { speed: 45 } }], plan: [cut(22, 0), cut(92, 1), cut(138, 2)], goal: { y: 430 } },
   // 96: crane
   { candy: [200, 330], ropes: [{ rail: [200, 180, 640, 180], length: 150 }], thorns: [{ x: 420, y: 500, length: 120, angle: 0 }], bubbles: [{ on: 148 }], plan: [pin(10, 0, 0.9), cut(115, 0), pop(169)], goal: { y: 455 } },
   // 97: rooftop gap
-  { candy: [800, 180], ropes: [R(680, 60, spider(50)), { rail: [800, 40, 500, 40], length: 380 }], plan: [cut(34, 0), pin(60, 1, 0.5), cut(130, 1)], goal: { y: 450 } },
+  { candy: [800, 180], ropes: [R(680, 60, { spider: { speed: 50, delay: 0.5 } }), { rail: [800, 40, 500, 40], length: 380 }], plan: [cut(34, 0), pin(66, 1, 0.4), cut(130, 1)], goal: { y: 480 } },
   // 98: three pins of light
   { candy: [480, 280], ropes: [R(300, 140, spider(55, 1)), R(660, 140, spider(55, 1)), { rail: [480, 100, 480, 40], length: 180 }], plan: [cut(10, 0), pin(20, 2, 0.6), cut(60, 1), cut(130, 2)], goal: { y: 450 } },
   // 99: bellows and rail

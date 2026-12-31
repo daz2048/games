@@ -24,7 +24,7 @@ module.exports = [
   // 33: juggling from below
   { candy: [200, 120], ropes: [R(200, 40)], bellows: [{ on: 44, angle: -60, back: 90 }], plan: [cut(10, 0), puff(44, 0)], goal: { y: 450 } },
   // 34: relay
-  { candy: [140, 90], ropes: [R(140, 30)], bellows: [{ on: 29, angle: -20, back: 90 }, { on: 68, angle: -20, back: 90 }], plan: [cut(22, 0), puff(30, 0), puff(58, 1)], goal: { y: 480 } },
+  { candy: [140, 90], ropes: [R(140, 30)], bellows: [{ on: 36, angle: -30, back: 90 }, { on: 38, angle: -20, back: 90 }], plan: [cut(41, 0), puff(41, 0), puff(58, 1)], goal: { y: 480 } },
   // 35: two bubbles
   { candy: [480, 130], ropes: [R(480, 40)], bubbles: [[480, 320], { on: 155 }], plan: [cut(0, 0), pop(124), pop(230)], goal: { y: 455 } },
   // 36: two ropes, one bubble
@@ -34,11 +34,11 @@ module.exports = [
   // 38: balloon pendulum
   { candy: [360, 340], ropes: [R(500, 420)], bubbles: [[360, 340]], plan: [cut(96, 0), pop(150)], goal: { y: 460 } },
   // 39: side puff off a swing
-  { candy: [700, 170], ropes: [R(560, 60)], bellows: [{ on: 71, angle: 180, back: 90 }], plan: [cut(39, 0), puff(61, 0)], goal: { y: 440 } },
+  { candy: [700, 170], ropes: [R(560, 60)], bellows: [{ on: 73, angle: 180, back: 75 }], plan: [cut(55, 0), puff(75, 0)], goal: { y: 395 } },
   // 40: lift with a puff
-  { candy: [480, 80], ropes: [R(480, 30)], bellows: [{ on: 44, angle: -90, back: 90 }, { on: 88, angle: 5, back: 90 }], plan: [cut(23, 0), puff(44, 0), puff(86, 1)], goal: { y: 455 } },
+  { candy: [480, 80], ropes: [R(480, 30)], bellows: [{ on: 29, angle: -90, back: 90 }, { on: 73, angle: 15, back: 90 }], plan: [cut(40, 0), puff(44, 0), puff(70, 1)], goal: { y: 455 } },
   // 41: zigzag
-  { candy: [480, 70], ropes: [R(480, 25)], bellows: [{ on: 23, angle: 0, back: 80 }, { on: 58, angle: 180, back: 85 }], plan: [cut(11, 0), puff(33, 0), puff(48, 1)], goal: { y: 475 } },
+  { candy: [480, 70], ropes: [R(480, 25)], bellows: [{ on: 23, angle: 0, back: 80 }, { on: 48, angle: 180, back: 85 }], plan: [cut(25, 0), puff(33, 0), puff(48, 1)], goal: { y: 460 } },
   // 42: rise, drift, drop
   { candy: [760, 130], ropes: [R(760, 40)], bubbles: [[760, 320]], bellows: [{ on: 90, angle: 180, back: 100 }, { on: 140, angle: 180, back: 100 }], plan: [cut(10, 0), puff(90, 0), puff(140, 1), pop(200)], goal: { y: 460 } },
   // 43: cut the lower tie

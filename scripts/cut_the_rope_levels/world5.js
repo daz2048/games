@@ -12,13 +12,13 @@ const winch = (min, max, length) => ({ winch: [min, max], ...(length ? { length 
 
 module.exports = [
   // 101: first bounce
-  { candy: [250, 130], ropes: [R(250, 40)], mushrooms: [{ on: 40, length: 90, angle: 20, dy: 27 }], plan: [cut(10, 0)], goal: { y: 440 }, tip: 'tipMushroom' },
+  { candy: [250, 130], ropes: [R(250, 40)], mushrooms: [{ on: 40, length: 90, angle: 20, dy: 27 }], plan: [cut(10, 0)], goal: { y: 440 }, tip: 'tipMushroom', easy: true },
   // 102: bounce the other way
-  { candy: [720, 130], ropes: [R(720, 40)], mushrooms: [{ on: 40, length: 90, angle: -20, dy: 27 }], plan: [cut(14, 0)], goal: { y: 460 } },
+  { candy: [720, 130], ropes: [R(720, 40)], mushrooms: [{ on: 40, length: 90, angle: -20, dy: 27 }], plan: [cut(14, 0)], goal: { y: 460 }, easy: true },
   // 103: swing into a mushroom
-  { candy: [200, 170], ropes: [R(320, 60)], mushrooms: [{ on: 68, length: 100, angle: -10, dy: 27 }], plan: [cut(36, 0)], goal: { y: 440 } },
+  { candy: [200, 170], ropes: [R(320, 60)], mushrooms: [{ on: 68, length: 100, angle: -5, dy: 27 }], plan: [cut(36, 0)], goal: { y: 425 } },
   // 104: double bounce
-  { candy: [180, 110], ropes: [R(180, 40)], mushrooms: [{ on: 40, length: 80, angle: 18, dy: 27 }, { on: 90, length: 80, angle: 12, dy: 27 }], plan: [cut(10, 0)], goal: { y: 440 } },
+  { candy: [180, 110], ropes: [R(180, 40)], mushrooms: [{ on: 40, length: 80, angle: 18, dy: 27 }, { on: 90, length: 80, angle: 12, dy: 27 }], plan: [cut(10, 0)], goal: { y: 440 }, easy: true },
   // 105: first winch
   { candy: [330, 160], ropes: [R(480, 50, winch(60, 340))], plan: [reel(10, 0, 100), cut(70, 0)], goal: { y: 450 }, tip: 'tipWinch' },
   // 106: let it out
@@ -36,7 +36,7 @@ module.exports = [
   // 112: haul over the hedge
   { candy: [200, 300], ropes: [R(350, 90, { winch: [50, 320] })], thorns: [{ x: 200, y: 470, length: 110, angle: 0 }], plan: [reel(10, 0, 84), cut(67, 0)], goal: { y: 410 } },
   // 113: bounce past the spinner
-  { candy: [150, 100], ropes: [R(150, 30)], mushrooms: [{ on: 42, length: 90, angle: 22, dy: 27 }], thorns: [thorn(480, 150, 110, 0, { spin: 120 })], plan: [cut(20, 0)], goal: { y: 450 } },
+  { candy: [190, 170], ropes: [R(300, 60)], mushrooms: [{ on: 68, length: 90, angle: 10, dy: 27 }], thorns: [thorn(560, 150, 110, 0, { spin: 120 })], plan: [cut(36, 0)], goal: { y: 450 } },
   // 114: winch and mushroom
   { candy: [720, 200], ropes: [R(720, 50, winch(60, 330))], mushrooms: [{ on: 120, length: 100, angle: -20, dy: 27 }], plan: [reel(10, 0, 70), cut(90, 0)], goal: { y: 440 } },
   // 115: guarded ledge
@@ -44,21 +44,21 @@ module.exports = [
   // 116: two winches
   { candy: [480, 260], ropes: [R(300, 80, winch(60, 420)), R(660, 80, winch(60, 420))], plan: [reel(10, 0, 110), reel(12, 1, 380), cut(80, 1), cut(130, 0)], goal: { y: 450 } },
   // 117: snow bounce
-  { candy: [480, 120], ropes: [R(480, 40)], mushrooms: [{ on: 37, length: 80, angle: 25, dy: 27, dx: -2 }], bellows: [{ on: 84, angle: 180, back: 90 }], plan: [cut(9, 0), puff(76, 0)], goal: { y: 440 } },
+  { candy: [480, 120], ropes: [R(480, 40)], mushrooms: [{ on: 43, length: 80, angle: 20, dy: 27, dx: -2 }], bellows: [{ on: 84, angle: 180, back: 90 }], plan: [cut(5, 0), puff(76, 0)], goal: { y: 465 } },
   // 118: rail through the icicles
   { candy: [180, 240], ropes: [{ rail: [180, 70, 760, 70], length: 170 }], thorns: [thorn(470, 330, 100, 0, { move: [0, 110, 2.4, 0] })], plan: [pin(30, 0, 1), cut(160, 0)], goal: { y: 450 } },
   // 119: pinball
-  { candy: [130, 90], ropes: [R(130, 25)], mushrooms: [{ on: 40, length: 80, angle: 10, dy: 27 }, { on: 94, length: 80, angle: 5, dy: 27 }, { on: 151, length: 80, angle: -5, dy: 27 }], plan: [cut(10, 0)], goal: { y: 430 } },
+  { candy: [130, 170], ropes: [R(240, 60)], mushrooms: [{ on: 83, length: 80, angle: 5, dy: 27 }, { on: 141, length: 80, angle: -30, dy: 27 }, { on: 157, length: 80, angle: -5, dy: 27 }], plan: [cut(68, 0)], goal: { y: 430 } },
   // 120: ice crane
   { candy: [200, 360], ropes: [R(200, 100, winch(60, 300))], autos: [{ on: 70, r: 80, dx: 75 }], plan: [reel(10, 0, 70), cut(80, 0), cut(140, 1)], goal: { y: 450 } },
   // 121: spider? no, spinners
-  { candy: [330, 120], ropes: [R(440, 40)], thorns: [{ x: 190, y: 320, length: 100, angle: 90, spin: 60 }, { x: 650, y: 340, length: 120, angle: 0, spin: -100 }], plan: [cut(5, 0)], goal: { y: 445 } },
+  { candy: [330, 120], ropes: [R(440, 40)], thorns: [{ x: 190, y: 320, length: 100, angle: 90, spin: 60 }, { x: 650, y: 340, length: 120, angle: 0, spin: -100 }], plan: [cut(8, 0)], goal: { y: 385 } },
   // 122: frozen bubble
   { candy: [760, 160], ropes: [R(760, 60)], bubbles: [[760, 340]], thorns: [{ x: 520, y: 90, length: 100, angle: 0, move: [260, 0, 3, 0] }], bellows: [{ on: 79, angle: 180, back: 90 }], mushrooms: [{ on: 216, length: 90, angle: -18, dy: 27 }], plan: [cut(10, 0), puff(85, 0), pop(175)], goal: { y: 480 } },
   // 123: reel, bounce, rest
-  { candy: [300, 200], ropes: [R(430, 60, { winch: [60, 340] })], mushrooms: [{ on: 113, length: 100, angle: 20, dy: 27, dx: 6 }], thorns: [{ x: 880, y: 250, length: 130, angle: 90 }], plan: [reel(10, 0, 285), cut(84, 0)], goal: { y: 415 } },
+  { candy: [300, 200], ropes: [R(430, 60, { winch: [60, 340] })], mushrooms: [{ on: 105, length: 100, angle: 20, dy: 27, dx: 6 }], thorns: [{ x: 880, y: 250, length: 130, angle: 90 }], plan: [reel(10, 0, 292), cut(84, 0)], goal: { y: 415 } },
   // 124: avalanche alley
-  { candy: [480, 80], ropes: [R(480, 25)], mushrooms: [{ on: 44, length: 80, angle: -20, dy: 27 }, { on: 105, length: 80, angle: -15, dy: 27, dx: -8 }], thorns: [{ x: 480, y: 500, length: 120, angle: 0 }], plan: [cut(14, 0)], goal: { y: 420 } },
+  { candy: [370, 150], ropes: [R(480, 45)], mushrooms: [{ on: 75, length: 80, angle: -5, dy: 27 }, { on: 124, length: 80, angle: -10, dy: 27, dx: 2 }], thorns: [{ x: 370, y: 500, length: 120, angle: 0 }], plan: [cut(36, 0)], goal: { y: 385 } },
   // 125: winter finale
-  { candy: [180, 250], ropes: [R(320, 90, { winch: [50, 320] }), R(180, 60)], thorns: [{ x: 560, y: 160, length: 100, angle: 90, move: [0, 240, 3, 0] }, { x: 180, y: 500, length: 130, angle: 0 }], mushrooms: [{ on: 121, length: 100, angle: -6, dy: 27 }], plan: [reel(10, 0, 79), cut(20, 1), cut(70, 0)], goal: { y: 400 } },
+  { candy: [180, 250], ropes: [R(320, 90, { winch: [50, 320] }), R(180, 60)], thorns: [{ x: 560, y: 160, length: 100, angle: 90, move: [0, 240, 3, 0] }, { x: 180, y: 500, length: 130, angle: 0 }], mushrooms: [{ on: 121, length: 100, angle: 0, dy: 27, dx: 10 }], plan: [reel(10, 0, 84), cut(20, 1), cut(70, 0)], goal: { y: 370 } },
 ];

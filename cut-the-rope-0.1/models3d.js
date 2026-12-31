@@ -562,15 +562,16 @@ export function switchModel(kit, button) {
 
 export function spiderModel(kit) {
   const { ball, rod, at, group } = kit;
-  const root = group(at(ball('#2a1a30', 11, 12, 10), 0, -3, 0), at(ball('#3a2442', 8), 0, 8, 3));
+  const glow = { emissive: '#7a3a9a', emissiveIntensity: 0.55 };
+  const root = group(at(ball('#4a2a58', 11, 12, 10, glow), 0, -3, 0), at(ball('#64407a', 8, 8, 8, glow), 0, 8, 3));
   for (const x of [-3.4, 3.4]) root.add(at(ball('#ffffff', 3, 3, 2, { basic: true }), x, 9, 10), at(ball('#d81c1c', 1.4, 1.4, 1, { basic: true }), x, 9, 12));
   const legs = [];
   for (let i = 0; i < 4; i += 1) {
     for (const side of [-1, 1]) {
       const leg = group();
-      const upper = rod('#181018', 1.6, 15);
+      const upper = rod('#3c2448', 1.8, 15, glow);
       upper.rotation.z = -side * 1.05;
-      const lower = rod('#181018', 1.4, 11);
+      const lower = rod('#3c2448', 1.6, 11, glow);
       lower.rotation.z = side * 0.5;
       leg.add(at(upper, side * 6.5, 3.6, 0), at(lower, side * 15.5, 3, 0));
       at(leg, side * 6, 7 - i * 6, 0);

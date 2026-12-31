@@ -55,7 +55,7 @@ module.exports = [
   // 73: drop through the gate
   { candy: [480, 160], ropes: [R(330, 60), R(630, 60)], thorns: [{ x: 390, y: 380, length: 90, angle: 0 }, { x: 640, y: 380, length: 90, angle: 0 }], plan: [cut(22, 1), cut(79, 0)], goal: { y: 470 } },
   // 74: rescue ring
-  { candy: [200, 220], ropes: [R(320, 100)], autos: [{ on: 62, r: 70, dy: 50 }], thorns: [{ x: 520, y: 500, length: 200, angle: 0 }], plan: [cut(46, 0), cut(114, 1)], goal: { y: 430 } },
+  { candy: [200, 220], ropes: [R(320, 100)], autos: [{ on: 67, r: 70, dy: 50, dx: 10 }], thorns: [{ x: 520, y: 500, length: 200, angle: 0 }], plan: [cut(55, 0), cut(114, 1)], goal: { y: 410 } },
   // 75: marsh finale
   { candy: [120, 90], ropes: [R(120, 30)], autos: [{ on: 30, r: 65, dx: 30 }, { on: 91, r: 70, dx: 105 }, { on: 193, r: 70, dx: 20 }], thorns: [{ x: 120, y: 450, length: 120, angle: 0 }, { x: 420, y: 500, length: 160, angle: 0 }, { x: 900, y: 250, length: 120, angle: 90 }], plan: [cut(10, 0), cut(84, 1), cut(187, 2), cut(258, 3)], goal: { y: 450 } },
 ];
