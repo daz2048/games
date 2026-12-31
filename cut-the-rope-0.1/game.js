@@ -869,7 +869,7 @@
     if (!ctx) return canvas;
     if (tab === 'outfits') {
       ctx.setTransform(1.15, 0, 0, 1.15, 96 - 480 * 1.15, 92 - 300 * 1.15);
-      RopeDraw.drawBison(ctx, { x: 480, y: 316 }, { mood: 'idle', look: [480, 200], time: 0 }, entry);
+      RopeDraw.drawBison(ctx, { x: 480, y: 316 }, { mood: 'idle', look: [480, 200], time: 0, preview: true }, entry);
     } else if (tab === 'wrappers') {
       RopeDraw.drawCandy(ctx, 96, 80, 44, entry);
     } else {
@@ -1004,6 +1004,7 @@
       state: () => ({
         screen: game.screen, level: game.index + 1, state: game.world.state, reason: game.world.reason, frame: game.world.frame,
         stars: game.world.stars.filter(star => star.taken).length, view: view ? '3d' : '2d', hint: game.hint && game.hint.ready,
+        render: view ? view.info() : null,
       }),
       // Advances the simulation without waiting for animation frames.
       advance(frames) {

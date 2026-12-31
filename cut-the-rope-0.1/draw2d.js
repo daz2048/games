@@ -210,6 +210,10 @@
     ellipse(ctx, x, goal.y + 66, 62, 11, '#0000002a');
     ctx.fillStyle = '#8a5c34';
     ctx.fillRect(x - 40, goal.y + 46, 80, 26);
+    if (goal.y + 72 < GROUND && !state.preview) {
+      ctx.fillStyle = '#6e4626';
+      ctx.fillRect(x - 17, goal.y + 66, 34, GROUND - goal.y - 56);
+    }
     ellipse(ctx, x, goal.y + 72, 40, 9, '#6e4626');
     ellipse(ctx, x, goal.y + 46, 40, 10, '#d8a86a');
     ellipse(ctx, x, goal.y + 46, 24, 6, '#b8884c');

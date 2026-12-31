@@ -20,7 +20,7 @@
     ring(-13, 4, 33, 9, 2, frame), ring(13, 4, 33, 9, 2, frame), box(0, 5, 34, 8, 2.5, 2, frame),
     ...(lens ? [disc(-13, 4, 33, 8, lens), disc(13, 4, 33, 8, lens)] : []),
   ];
-  const bow = (x, y, z, color) => [cone(x - 7, y, z, 6, 13, color, -90), cone(x + 7, y, z, 6, 13, color, 90), ball(x, y, z, 4, color)];
+  const bow = (x, y, z, color) => [cone(x - 7, y, z, 6, 13, color, 90), cone(x + 7, y, z, 6, 13, color, -90), ball(x, y, z, 4, color)];
   const flower = (x, y, z, petal, heart) => [
     ...[0, 72, 144, 216, 288].map(a => ball(x + 7 * Math.cos(a * Math.PI / 180), y + 7 * Math.sin(a * Math.PI / 180), z, 5, petal)),
     ball(x, y, z + 3, 4, heart),
@@ -56,9 +56,9 @@
     outfit('chef', 'Chef', 'Kucharz', 90, [rod(0, 38, 2, 17, 14, '#ffffff'), ball(-11, 49, 2, 12, '#ffffff'), ball(11, 49, 2, 12, '#ffffff'), ball(0, 54, 2, 13, '#ffffff')]),
     outfit('nose', 'Clown nose', 'Nos klauna', 90, [ball(0, -5, 40, 8, '#e8362c')]),
     outfit('top-hat', 'Top hat', 'Cylinder', 100, tophat('#20222c', '#a82c38')),
-    outfit('mustache', 'Grand moustache', 'Sumiaste wąsy', 110, [cone(-12, -11, 38, 5, 22, '#2a1a10', 75), cone(12, -11, 38, 5, 22, '#2a1a10', -75)]),
+    outfit('mustache', 'Grand moustache', 'Sumiaste wąsy', 110, [cone(-13, -12, 38, 5, 22, '#2a1a10', -100), cone(13, -12, 38, 5, 22, '#2a1a10', 100)]),
     outfit('pirate', 'Pirate', 'Pirat', 140, [ball(0, 30, 0, 22, '#1c1c24', 1.15, 0.6, 1), disc(0, 33, 23, 6, '#f4f0e0'), disc(13, 4, 34, 9, '#111118'), box(0, 14, 31, 62, 2.5, 2, '#111118', -16)]),
-    outfit('viking', 'Viking', 'Wiking', 150, [ball(0, 24, 0, 24, '#9aa4b4', 1, 0.7, 1), ring(0, 24, 0, 23, 3, '#6c5636', true), cone(-27, 40, 0, 7, 24, '#f4ead0', 38), cone(27, 40, 0, 7, 24, '#f4ead0', -38)]),
+    outfit('viking', 'Viking', 'Wiking', 150, [ball(0, 24, 0, 24, '#9aa4b4', 1, 0.7, 1), ring(0, 24, 0, 23, 3, '#6c5636', true), cone(-27, 40, 0, 7, 24, '#f4ead0', -38), cone(27, 40, 0, 7, 24, '#f4ead0', 38)]),
     outfit('winter', 'Winter set', 'Zimowy komplet', 170, [...beanie('#2f9e6a', '#f4f4f4'), ...scarf('#2f9e6a', '#f4f4f4')]),
     outfit('wizard', 'Wizard', 'Czarodziej', 190, [rod(0, 34, 2, 30, 3, '#2c2c78'), cone(0, 58, 2, 17, 46, '#35358c'), ball(-4, 50, 17, 3, '#ffe27a'), ball(6, 62, 10, 2.5, '#ffe27a')]),
     outfit('ladybird', 'Ladybird', 'Biedronka', 200, [ball(0, 42, 8, 11, '#d8303a', 1.2, 0.8, 1), ball(0, 40, 18, 5, '#161616'), ball(-5, 47, 16, 2.5, '#161616'), ball(6, 46, 16, 2.5, '#161616')]),
