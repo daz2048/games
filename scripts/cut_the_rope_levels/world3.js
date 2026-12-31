@@ -23,7 +23,7 @@ module.exports = [
   // 57: low bar
   { candy: [200, 140], ropes: [R(330, 50)], thorns: [thorn(200, 370, 100), thorn(560, 200, 90, 90)], plan: [cut(40, 0)], goal: { y: 450 } },
   // 58: ring over thorns
-  { candy: [480, 80], ropes: [R(480, 30)], thorns: [{ x: 480, y: 470, length: 160, angle: 0 }], autos: [{ on: 39, r: 80, dx: 70 }], plan: [cut(10, 0), cut(100, 1)], goal: { y: 390 } },
+  { candy: [480, 80], ropes: [R(480, 30)], thorns: [{ x: 480, y: 470, length: 160, angle: 0 }], autos: [{ on: 46, r: 80, dx: 60 }], plan: [cut(15, 0), cut(100, 1)], goal: { y: 385 } },
   // 59: bubble past the thorns
   { candy: [300, 120], ropes: [R(300, 40)], bubbles: [[300, 320]], thorns: [thorn(300, 480, 130)], bellows: [{ on: 100, angle: 0, back: 90 }], plan: [cut(10, 0), puff(100, 0), pop(170)], goal: { y: 440 } },
   // 60: needle's eye
@@ -47,7 +47,7 @@ module.exports = [
   // 69: three ropes and two thickets
   { candy: [480, 200], ropes: [R(320, 80), R(480, 40), R(640, 80)], thorns: [{ x: 480, y: 440, length: 110, angle: 0 }, { x: 170, y: 330, length: 110, angle: 90 }], plan: [cut(10, 1), cut(13, 0), cut(56, 2)], goal: { y: 450 } },
   // 70: thorn row
-  { candy: [150, 90], ropes: [R(150, 30)], autos: [{ on: 30, r: 70, dx: 40 }, { on: 110, r: 75, dx: 105 }], thorns: [{ x: 150, y: 460, length: 130, angle: 0 }, { x: 330, y: 480, length: 110, angle: 0 }], plan: [cut(10, 0), cut(127, 1), cut(206, 2)], goal: { y: 355 } },
+  { candy: [150, 90], ropes: [R(150, 30)], autos: [{ on: 30, r: 70, dx: 40 }, { on: 89, r: 75, dx: 105 }], thorns: [{ x: 150, y: 460, length: 130, angle: 0 }, { x: 330, y: 480, length: 110, angle: 0 }], plan: [cut(10, 0), cut(127, 1), cut(167, 2)], goal: { y: 355 } },
   // 71: bubble lane
   { candy: [760, 140], ropes: [R(760, 50)], bubbles: [[760, 320]], bellows: [{ on: 90, angle: 180, back: 90 }, { on: 150, angle: 180, back: 90 }], thorns: [thorn(610, 60, 100), thorn(760, 470, 130)], plan: [cut(10, 0), puff(90, 0), puff(150, 1), pop(200)], goal: { y: 450 } },
   // 72: pendulum between pikes

@@ -114,7 +114,7 @@ function placeStars(design, def, plan, goal) {
   const idle = play(def, [], { frames: FPS * 8, path: true }).path;
   const usable = point => point[0] >= 28 && point[0] <= 932 && point[1] >= 28 && point[1] <= 512
     && dist(point, start) >= 48 && dist(point, goal) >= 62 && thornGap(def, point) >= 30
-    && (def.logs || []).every(([x1, y1]) => dist(point, [x1, y1]) >= 34)
+    && (def.logs || []).every(([x1, y1, x2, y2]) => dist(point, [x1, y1]) >= 34 && dist(point, [x2, y2]) >= 42)
     && idle.every(other => dist(point, other) > 37);
   const chosen = [];
   const wanted = design.stars || [0.2, 0.52, 0.82];
@@ -233,6 +233,16 @@ function check(level) {
     return dist(body, [near.x, near.y]) < gap;
   };
   if ((level.mushrooms || []).some(bar => covers(engine.barShape(bar), 74))) problems.push('a mushroom covers the bison');
+  // The stump stands on a post that reaches the ground.
+  const post = [];
+  for (let y = gy + 64; y <= 520; y += 14) post.push([gx, y]);
+  const crosses = bar => post.some(([x, y]) => {
+    const near = engine.closestOnSegment(x, y, bar.x1, bar.y1, bar.x2, bar.y2);
+    return dist([x, y], [near.x, near.y]) < 34;
+  });
+  if ((level.mushrooms || []).some(bar => crosses(engine.barShape(bar)))) problems.push('a mushroom hides behind the post');
+  if ((level.thorns || []).some(thorn => crosses(engine.thornShape(thorn, 0)))) problems.push('thorns hide behind the post');
+  if (level.stars.some(star => (level.logs || []).some(([x1, y1, x2, y2]) => dist(star, [x1, y1]) < 34 || dist(star, [x2, y2]) < 42))) problems.push('a star hides on a log');
   if ((level.thorns || []).some(thorn => covers(engine.thornShape(thorn, 0), 58))) problems.push('thorns cover the stump');
   if ((level.bellows || []).some(([x, y]) => dist(body, [x, y]) < 80)) problems.push('bellows cover the bison');
   if ((level.logs || []).some(([x1, y1, x2, y2]) => dist(body, [x1, y1]) < 80 || dist(body, [x2, y2]) < 80)) problems.push('a log covers the bison');

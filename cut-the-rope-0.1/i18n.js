@@ -53,7 +53,7 @@
       goldenGo: 'GOLDEN ŻUBR!',
       footer: 'HAJNOWKA / PODLASIE', version: 'VERSION 0.1',
       selected: 'Selected: {thing}', thingBellows: 'bellows', thingSwitch: 'gravity crystal', thingPin: 'sliding pin',
-      thingWinch: 'winch', thingBubble: 'bubble',
+      thingWinch: 'winch', thingBubble: 'bubble', rotate: 'Turn your phone sideways for a bigger view.',
     },
     pl: {
       menuTitle: 'Menu gier (H / Esc)', level: 'POZIOM', starsLabel: 'GWIAZDKI', coins: 'Monety',
@@ -101,7 +101,7 @@
       goldenGo: 'ZŁOTY ŻUBR!',
       footer: 'HAJNOWKA / PODLASIE', version: 'WERSJA 0.1',
       selected: 'Wybrano: {thing}', thingBellows: 'miech', thingSwitch: 'kryształ grawitacji', thingPin: 'przesuwany kołek',
-      thingWinch: 'kołowrotek', thingBubble: 'bańka',
+      thingWinch: 'kołowrotek', thingBubble: 'bańka', rotate: 'Obróć telefon poziomo, aby powiększyć grę.',
     },
   };
 

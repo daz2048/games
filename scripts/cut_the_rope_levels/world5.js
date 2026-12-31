@@ -58,7 +58,7 @@ module.exports = [
   // 123: reel, bounce, rest
   { candy: [300, 200], ropes: [R(430, 60, { winch: [60, 340] })], mushrooms: [{ on: 105, length: 100, angle: 20, dy: 27, dx: 6 }], thorns: [{ x: 880, y: 250, length: 130, angle: 90 }], plan: [reel(10, 0, 292), cut(84, 0)], goal: { y: 415 } },
   // 124: avalanche alley
-  { candy: [370, 150], ropes: [R(480, 45)], mushrooms: [{ on: 75, length: 80, angle: -5, dy: 27 }, { on: 124, length: 80, angle: -10, dy: 27, dx: 2 }], thorns: [{ x: 370, y: 500, length: 120, angle: 0 }], plan: [cut(36, 0)], goal: { y: 385 } },
+  { candy: [370, 150], ropes: [R(480, 45)], mushrooms: [{ on: 44, length: 80, angle: -20, dy: 27, dx: 6 }, { on: 109, length: 80, angle: -10, dy: 27, dx: -12 }], thorns: [{ x: 370, y: 500, length: 120, angle: 0 }], plan: [cut(72, 0)], goal: { y: 385 } },
   // 125: winter finale
-  { candy: [180, 250], ropes: [R(320, 90, { winch: [50, 320] }), R(180, 60)], thorns: [{ x: 560, y: 160, length: 100, angle: 90, move: [0, 240, 3, 0] }, { x: 180, y: 500, length: 130, angle: 0 }], mushrooms: [{ on: 121, length: 100, angle: 0, dy: 27, dx: 10 }], plan: [reel(10, 0, 84), cut(20, 1), cut(70, 0)], goal: { y: 370 } },
+  { candy: [180, 250], ropes: [R(320, 90, { winch: [50, 320] }), R(180, 60)], thorns: [{ x: 560, y: 160, length: 100, angle: 90, move: [0, 240, 3, 0] }, { x: 180, y: 500, length: 130, angle: 0 }], mushrooms: [{ on: 121, length: 100, angle: 20, dy: 27, dx: 28 }], plan: [reel(10, 0, 52), cut(20, 1), cut(70, 0)], goal: { y: 430 } },
 ];

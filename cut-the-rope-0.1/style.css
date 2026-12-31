@@ -99,9 +99,28 @@ dialog::backdrop { background: #0d1f18a8; }
   .level b { font-size: 13px; }
   .world-tab { height: 30px; width: 36px; }
 }
+/* Phones held sideways give the whole height to the game. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .topbar { min-height: 42px; padding: 3px 0; flex-wrap: nowrap; }
+  .brand { display: none; }
+  .icon { width: 34px; height: 34px; font-size: 17px; }
+  footer { display: none; }
+  .playfield { width: min(100%, calc((100vh - 54px) * 16 / 9)); width: min(100%, calc((100svh - 54px) * 16 / 9)); }
+  .panel h1 { margin: 0; font-size: 28px; }
+  .panel p { margin-bottom: 6px; }
+  .primary, .secondary { min-height: 34px; padding: 3px 12px; font-size: 14px; }
+  .level { min-height: 32px; }
+  .level b { font-size: 13px; }
+  .level span { display: none; }
+  .level-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); max-width: 560px; gap: 4px; margin-bottom: 6px; }
+  .level.done span { display: block; font-size: 9px; }
+  .world-tab { height: 28px; }
+}
+.rotate { display: none; }
 /* Phones held upright get a shorter playfield than menus need, so panels may scroll or cover the page. */
 @media (max-width: 640px) and (orientation: portrait) {
   .overlay { position: fixed; z-index: 5; background: #132a22f0; }
+  .rotate { display: block; margin: 8px 0 0; text-align: center; font-size: 13px; font-weight: 700; opacity: .75; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
