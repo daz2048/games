@@ -14,7 +14,7 @@ const SEA_VERTEX = `
   }`;
 
 const SEA_FRAGMENT = `
-  uniform float uTime; uniform vec3 uShallow; uniform vec3 uDeep; uniform vec3 uFoam; uniform vec3 uSky; uniform vec3 uSunDir; uniform vec3 uSunColor;
+  uniform float uTime; uniform vec3 uShallow; uniform vec3 uDeep; uniform vec3 uFoam; uniform vec3 uSky; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uKind;
   varying vec3 vWorld;
   #include <fog_pars_fragment>
   float wave(vec2 p, vec2 d, float f, float s) { return sin(dot(p, d) * f + uTime * s); }
@@ -27,13 +27,26 @@ const SEA_FRAGMENT = `
       + cos(dot(p, vec2(0.7, -0.7)) * 0.17 + uTime * 1.7) * 0.17 * -0.7 * 0.3;
     vec3 n = normalize(vec3(-dx * 7.0, 1.0, -dz * 7.0));
     vec3 view = normalize(cameraPosition - vWorld);
-    float fres = pow(1.0 - max(dot(n, view), 0.0), 3.0);
-    vec3 base = mix(uShallow, uDeep, smoothstep(0.0, 1.0, 0.45 + h * 0.08));
-    vec3 col = mix(base, uSky, fres * 0.85);
-    float spec = pow(max(dot(reflect(-uSunDir, n), view), 0.0), 90.0);
-    col += uSunColor * spec * 1.4;
-    float crest = smoothstep(1.35, 1.9, h);
-    col = mix(col, uFoam, crest * 0.35);
+    float fres = pow(1.0 - max(dot(n, view), 0.0), 4.0);
+    vec3 col;
+    if (uKind > 1.5) {
+      col = mix(uDeep, uShallow, 0.2 + 0.2 * sin(h * 1.4 + uTime * 0.3));
+      col += uFoam * pow(fres, 2.0) * 0.45 + uFoam * smoothstep(1.3, 1.9, h) * 0.12;
+    } else if (uKind > 0.5) {
+      float flow = 0.5 + 0.5 * sin(p.x * 0.03 + h * 0.8 + uTime * 0.4) * sin(p.y * 0.025 - uTime * 0.3 + h);
+      col = mix(uDeep, uShallow, smoothstep(0.15, 0.9, flow));
+      float crust = smoothstep(0.55, 0.95, 0.5 + 0.5 * sin(p.x * 0.05 + uTime * 0.1) * sin(p.y * 0.06 - h * 0.5));
+      col = mix(col, uDeep * 0.22, crust * 0.7);
+      col += uFoam * pow(max(0.0, flow - 0.68), 2.0) * 1.1;
+      col *= 1.25;
+    } else {
+      vec3 base = mix(uShallow, uDeep, smoothstep(0.0, 1.0, 0.45 + h * 0.08));
+      col = mix(base, uSky, fres * 0.6);
+      float spec = pow(max(dot(reflect(-uSunDir, n), view), 0.0), 90.0);
+      col += uSunColor * spec * 1.4;
+      float crest = smoothstep(1.35, 1.9, h);
+      col = mix(col, uFoam, crest * 0.35);
+    }
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -102,7 +115,7 @@ export function createWorld({ scene, width, waterY, theme }) {
     sea: {
       ...THREE.UniformsLib.fog,
       uTime: { value: 0 }, uShallow: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() }, uFoam: { value: new THREE.Color() },
-      uSky: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Color() },
+      uSky: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Color() }, uKind: { value: 0 },
     },
     curtain: { ...THREE.UniformsLib.fog, uTime: { value: 0 }, uShallow: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() }, uTop: { value: -waterY } },
   };
@@ -193,6 +206,94 @@ export function createWorld({ scene, width, waterY, theme }) {
     clouds.push(sprite);
   }
 
+  // Night sky, aurora, a rising Earth and a volcano, switched on by the theme.
+  const extras = new THREE.Group();
+  root.add(extras);
+  const starPositions = [];
+  const starRand = random(77);
+  for (let i = 0; i < 900; i++) {
+    const a = starRand() * Math.PI * 2;
+    const y = 0.05 + starRand() * 0.95;
+    const r = Math.sqrt(1 - y * y);
+    starPositions.push(Math.cos(a) * r * 6000, y * 6000, Math.sin(a) * r * 6000);
+  }
+  const starGeometry = new THREE.BufferGeometry();
+  starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+  const starMaterial = new THREE.PointsMaterial({ size: 2.4, sizeAttenuation: false, color: 0xffffff, transparent: true, depthWrite: false, fog: false });
+  const stars = new THREE.Points(starGeometry, starMaterial);
+  stars.renderOrder = -9;
+  stars.frustumCulled = false;
+  extras.add(stars);
+
+  const auroraUniforms = { uTime: { value: 0 } };
+  const aurora = new THREE.Mesh(
+    new THREE.PlaneGeometry(9000, 1100, 60, 1),
+    new THREE.ShaderMaterial({
+      uniforms: auroraUniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+      vertexShader: `varying vec2 vUv; uniform float uTime;
+        void main() { vUv = uv; vec3 p = position; p.y += sin(p.x * 0.0016 + uTime * 0.35) * 150.0 + sin(p.x * 0.004 - uTime * 0.6) * 60.0;
+          p.z += sin(p.x * 0.0021 + uTime * 0.2) * 300.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+      fragmentShader: `varying vec2 vUv; uniform float uTime;
+        void main() { float band = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.35, vUv.y);
+          float ray = 0.55 + 0.45 * sin(vUv.x * 90.0 + uTime * 0.8) * sin(vUv.x * 33.0 - uTime * 0.5);
+          vec3 col = mix(vec3(0.15, 1.0, 0.55), vec3(0.45, 0.35, 1.0), smoothstep(0.25, 0.95, vUv.y) + 0.3 * sin(vUv.x * 6.0 + uTime * 0.2));
+          gl_FragColor = vec4(col * band * ray * 0.55, 1.0); }`,
+    }),
+  );
+  aurora.position.set(width / 2, 1500, -4200);
+  aurora.renderOrder = -8;
+  aurora.frustumCulled = false;
+  extras.add(aurora);
+
+  const earthTexture = canvasTexture(256, 256, (g, w, h) => {
+    const rand = random(41);
+    const ocean = g.createRadialGradient(w * 0.4, h * 0.38, 4, w / 2, h / 2, w / 2);
+    ocean.addColorStop(0, '#6fc3ff');
+    ocean.addColorStop(0.7, '#1f6fd0');
+    ocean.addColorStop(1, '#0b2f7a');
+    g.fillStyle = ocean;
+    g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 2, 0, Math.PI * 2); g.fill();
+    g.save();
+    g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 2, 0, Math.PI * 2); g.clip();
+    for (let i = 0; i < 9; i++) {
+      g.fillStyle = i % 3 ? '#4f9c52' : '#c8b46a';
+      g.beginPath(); g.ellipse(w * (0.2 + rand() * 0.6), h * (0.2 + rand() * 0.6), 14 + rand() * 30, 8 + rand() * 16, rand() * 3, 0, Math.PI * 2); g.fill();
+    }
+    for (let i = 0; i < 10; i++) {
+      g.fillStyle = 'rgba(255,255,255,0.55)';
+      g.beginPath(); g.ellipse(w * rand(), h * rand(), 16 + rand() * 30, 4 + rand() * 7, rand() * 3, 0, Math.PI * 2); g.fill();
+    }
+    const shade = g.createRadialGradient(w * 0.35, h * 0.35, 10, w / 2, h / 2, w / 2);
+    shade.addColorStop(0, 'rgba(0,0,0,0)');
+    shade.addColorStop(1, 'rgba(0,0,20,0.55)');
+    g.fillStyle = shade;
+    g.fillRect(0, 0, w, h);
+    g.restore();
+  });
+  const earth = new THREE.Sprite(new THREE.SpriteMaterial({ map: earthTexture, fog: false, depthWrite: false }));
+  earth.scale.set(1100, 1100, 1);
+  earth.position.set(width * 0.22, 1700, -5200);
+  earth.renderOrder = -7;
+  extras.add(earth);
+
+  const volcano = new THREE.Group();
+  const coneGeometry = new THREE.ConeGeometry(1500, 1300, 28, 1, true);
+  const coneColors = [];
+  for (let i = 0; i < coneGeometry.attributes.position.count; i++) {
+    const y = coneGeometry.attributes.position.getY(i);
+    const top = y > 0;
+    coneColors.push(top ? 0.62 : 0.2, top ? 0.26 : 0.1, top ? 0.14 : 0.08);
+  }
+  coneGeometry.setAttribute('color', new THREE.Float32BufferAttribute(coneColors, 3));
+  const cone = new THREE.Mesh(coneGeometry, new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }));
+  volcano.add(cone);
+  const crater = new THREE.Mesh(new THREE.CircleGeometry(230, 24), new THREE.MeshBasicMaterial({ color: 0xff7a2a, fog: false }));
+  crater.rotation.x = -Math.PI / 2;
+  crater.position.y = 640;
+  volcano.add(crater);
+  volcano.position.set(width * 0.64, -waterY + 560, -2600);
+  extras.add(volcano);
+
   const hemisphere = new THREE.HemisphereLight(0xffffff, 0x446633, 1);
   const sun = new THREE.DirectionalLight(0xffffff, 3);
   sun.castShadow = true;
@@ -224,6 +325,13 @@ export function createWorld({ scene, width, waterY, theme }) {
       uniforms.sea.uSky.value.set(next.water.sky);
       uniforms.curtain.uShallow.value.set(next.water.shallow);
       uniforms.curtain.uDeep.value.set(next.water.deep);
+      uniforms.sea.uKind.value = next.water.kind === 'lava' ? 1 : next.water.kind === 'void' ? 2 : 0;
+      stars.visible = Boolean(next.stars);
+      starMaterial.opacity = Math.min(1, (next.stars ?? 0) * 0.9);
+      aurora.visible = Boolean(next.aurora);
+      earth.visible = Boolean(next.earth);
+      volcano.visible = Boolean(next.volcano);
+      cloudMaterial.opacity = next.clouds === 0x000000 ? 0 : 0.9;
       scene.fog = new THREE.Fog(next.fog.color, next.fog.near, next.fog.far);
       sun.color.set(next.sun.color);
       sun.intensity = next.sun.power;
@@ -248,11 +356,13 @@ export function createWorld({ scene, width, waterY, theme }) {
     setWaterLevel(y) {
       sea.position.y = -y;
       curtain.position.y = -y - 700;
+      volcano.position.y = -y + 560;
       uniforms.curtain.uTop.value = -y;
     },
     update(dt, camera, focus, wind = 0) {
       uniforms.sea.uTime.value += dt;
       uniforms.curtain.uTime.value += dt;
+      auroraUniforms.uTime.value += dt;
       sky.position.copy(camera.position);
       for (const cloud of clouds) {
         cloud.position.x += (cloud.userData.speed + wind * 3) * dt;

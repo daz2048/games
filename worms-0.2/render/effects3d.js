@@ -106,7 +106,7 @@ export function createEffects({ scene, theme, waterY }) {
 
   const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
   const rings = Array.from({ length: 10 }, () => {
-    const mesh = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), ringMaterial.clone());
+    const mesh = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64), ringMaterial.clone());
     mesh.visible = false;
     mesh.renderOrder = 7;
     root.add(mesh);
@@ -316,7 +316,7 @@ export function createEffects({ scene, theme, waterY }) {
         const t = 1 - Math.max(0, r.life / r.max);
         const s = r.from + (r.to - r.from) * (1 - (1 - t) * (1 - t));
         r.mesh.scale.set(s, s, 1);
-        r.mesh.material.opacity = (1 - t) * 0.9;
+        r.mesh.material.opacity = (1 - t) * 0.55;
       }
       for (const f of flashes) {
         f.life = Math.max(0, f.life - dt);

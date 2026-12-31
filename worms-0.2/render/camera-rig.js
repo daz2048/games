@@ -7,7 +7,7 @@ const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 
 export function createRig({ width, waterY, aspect = 16 / 9, minHeight = 170 }) {
-  const bounds = { x0: 0, x1: width, y0: -(waterY + 150), y1: 480 };
+  const bounds = { x0: 0, x1: width, y0: -(waterY + 70), y1: 480 };
   const state = { x: width / 2, y: -waterY / 2, height: 520, yaw: 0, pitch: 0.1, shake: 0 };
   const target = { x: state.x, y: state.y, height: state.height };
   const user = { yaw: 0, pitch: 0 };
@@ -36,7 +36,7 @@ export function createRig({ width, waterY, aspect = 16 / 9, minHeight = 170 }) {
     setAspect(next) { aspect = next; },
     setWorld(nextWidth, nextWaterY) {
       bounds.x1 = nextWidth;
-      bounds.y0 = -(nextWaterY + 150);
+      bounds.y0 = -(nextWaterY + 70);
     },
     // Points the camera at something; `snap` jumps there at once.
     look(x, y, height = target.height, snap = false) {

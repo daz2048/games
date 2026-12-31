@@ -16,6 +16,7 @@ const game = {
   attract: false, attractTimer: 0, view: null, lastTime: 0, lastTurn: -1,
 };
 const audio = createAudio();
+const settings = { assist: 'short' };
 
 function fatal(error) {
   console.error(error);
@@ -122,16 +123,21 @@ function togglePause(force) {
   if (next) $('resume').focus();
 }
 
+const WORLD_IDS = ['meadow', 'forest', 'desert', 'frozen', 'forge', 'moon'];
+
 function buildConfig(kind) {
-  const recipePick = $('map').value;
+  const query = new URLSearchParams(location.search);
+  const worldPick = query.get('theme') ?? $('world').value;
+  const theme = worldPick === 'random' ? WORLD_IDS[Math.floor(Math.random() * WORLD_IDS.length)] : worldPick;
+  const recipePick = query.get('map') ?? $('map').value;
   const recipe = recipePick === 'random' ? RECIPE_IDS[Math.floor(Math.random() * RECIPE_IDS.length)] : recipePick;
   const seed = 1 + Math.floor(Math.random() * 99999);
   const size = Number($('size').value);
   const difficulty = $('difficulty').value;
   const computer = kind === 'computer';
   return {
-    kind, seed, map: { recipe, seed },
-    world: { windMax: 4 },
+    kind, seed, theme, map: { recipe, seed },
+    world: { windMax: 4, water: theme === 'forge' ? 'lava' : theme === 'moon' ? 'void' : 'water', gravity: theme === 'moon' ? 0.45 : 1, friction: theme === 'frozen' ? 0.12 : 1 },
     teams: [
       { size, controller: 'human', color: 0, arsenal: ARSENALS.classic },
       { size, controller: computer ? 'cpu' : 'human', difficulty, color: 1, arsenal: ARSENALS.classic },
@@ -167,8 +173,9 @@ function startMatch(config) {
 function startAttract() {
   const seed = 1 + Math.floor(Math.random() * 99999);
   const recipe = RECIPE_IDS[Math.floor(Math.random() * RECIPE_IDS.length)];
+  const theme = WORLD_IDS[Math.floor(Math.random() * WORLD_IDS.length)];
   launch({
-    kind: 'attract', seed, map: { recipe, seed }, world: { windMax: 3 },
+    kind: 'attract', seed, theme, map: { recipe, seed }, world: { windMax: 3 },
     teams: [{ size: 3, controller: 'cpu', difficulty: 'normal', color: 0 }, { size: 3, controller: 'cpu', difficulty: 'normal', color: 1 }],
   }, { attract: true });
   hud.show(false);
@@ -264,8 +271,10 @@ function frame(now) {
     hud.announce(text);
   }
   if (!document.hidden) {
+    const mouse = input.mouse();
     view.render(dt, running ? game.accumulator / DT : 1, {
       paused: game.paused, cameraMode: game.attract ? 'follow' : game.cameraMode, humanTurn: isAiming(), sway: true,
+      assist: settings.assist, cursor: mouse && isAiming() ? view.pick(mouse.x, mouse.y) : null,
     });
   }
 }

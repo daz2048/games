@@ -141,6 +141,7 @@ export function createInput({ canvas, controls, pickWorld, getAim, command, cycl
       if (!value) clear();
     },
     clear,
+    mouse: () => (mouse.active ? { x: mouse.x, y: mouse.y } : null),
     // Builds this tick's input. `aim` comes from the mouse when it is in charge of aiming.
     read() {
       const input = neutralInput();

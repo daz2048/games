@@ -9,13 +9,12 @@ export const TEAM_COLORS = [
   { name: 'Violet', body: 0x8a6be0, light: 0xc0a8ff, dark: 0x5a3fa8, shape: '◆' },
 ];
 
-const BODY_HEIGHT = 23;
-const BONES = [0, 7, 7, 6];
+const BONES = [0, 8, 7, 5];
 
 function wormGeometry(color) {
   const profile = [
-    [0, 0], [3.6, 0.2], [6.2, 1.4], [7.5, 3.6], [7.7, 6.4], [7.2, 9.2], [6.8, 12], [7.2, 14.8], [8.4, 17.6],
-    [8.9, 20.2], [8.1, 22.6], [5.8, 24.4], [2.8, 25.4], [0, 25.7],
+    [0, 0], [3.2, 0.25], [5.2, 1.3], [6.3, 3.2], [6.6, 7], [6, 11], [6.1, 15], [7.1, 18.5], [8.3, 21.4],
+    [8, 24], [5.8, 25.8], [3, 26.8], [0, 27.1],
   ].map(([r, y]) => new THREE.Vector2(r, y));
   const geometry = new THREE.LatheGeometry(profile, 28);
   const position = geometry.attributes.position;
@@ -27,7 +26,7 @@ function wormGeometry(color) {
   const belly = base.clone().lerp(new THREE.Color(0xffffff), 0.42);
   const dark = base.clone().multiplyScalar(0.72);
   const tmp = new THREE.Color();
-  const boneY = [0, 7, 14, 20];
+  const boneY = [0, 8, 15, 20];
   for (let i = 0; i < count; i++) {
     const x = position.getX(i);
     const y = position.getY(i);
@@ -60,7 +59,7 @@ export function createModels({ anisotropy = 4 } = {}) {
   const box = new THREE.BoxGeometry(1, 1, 1);
   const torus = new THREE.TorusGeometry(1, 0.28, 8, 20, Math.PI);
 
-  const skin = color => new THREE.MeshPhysicalMaterial({ vertexColors: true, color, roughness: 0.46, clearcoat: 0.45, clearcoatRoughness: 0.35 });
+  const skin = color => new THREE.MeshPhysicalMaterial({ vertexColors: true, color: 0xffffff, roughness: 0.46, clearcoat: 0.45, clearcoatRoughness: 0.35, emissive: color, emissiveIntensity: 0.16 });
   const gloss = (color, roughness = 0.42) => new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.35, clearcoatRoughness: 0.4 });
   const matte = (color, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
   const metal = (color, roughness = 0.35) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.75 });
@@ -69,11 +68,7 @@ export function createModels({ anisotropy = 4 } = {}) {
   const pupilMaterial = new THREE.MeshStandardMaterial({ color: 0x1c1f2c, roughness: 0.2 });
   const browMaterial = new THREE.MeshStandardMaterial({ color: 0x2a2230, roughness: 0.7 });
   const mouthMaterial = new THREE.MeshStandardMaterial({ color: 0x5a1f2a, roughness: 0.6 });
-  const bodyMaterials = new Map();
-  const bodyFor = color => {
-    if (!bodyMaterials.has(color)) bodyMaterials.set(color, skin(0xffffff));
-    return bodyMaterials.get(color);
-  };
+  const bodyFor = color => skin(color);
   const geometries = new Map();
   const bodyGeometry = color => {
     if (!geometries.has(color)) geometries.set(color, wormGeometry(color));
@@ -91,23 +86,21 @@ export function createModels({ anisotropy = 4 } = {}) {
   const HATS = {
     bandana(team) {
       const g = new THREE.Group();
-      const band = mesh(new THREE.CylinderGeometry(8.4, 8.8, 3.6, 24, 1, true), gloss(team.dark, 0.6));
+      const band = mesh(new THREE.CylinderGeometry(8.5, 8.9, 3.4, 26, 1, true), gloss(team.dark, 0.6));
       band.material.side = THREE.DoubleSide;
-      band.position.y = -2.2;
+      band.position.y = 0.6;
       g.add(band);
-      const top = mesh(new THREE.SphereGeometry(8.3, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), gloss(team.body, 0.5));
-      top.position.y = -2.4;
-      top.scale.y = 0.55;
-      g.add(top);
       const knot = mesh(sphere, gloss(team.dark, 0.6));
-      knot.scale.set(2.2, 1.8, 1.4);
-      knot.position.set(-8.6, -2.4, 0);
+      knot.scale.set(2.2, 1.9, 1.5);
+      knot.position.set(-8.8, 0.6, 0);
       g.add(knot);
-      const tail = mesh(cone, gloss(team.dark, 0.6));
-      tail.scale.set(1.5, 5, 1);
-      tail.rotation.z = Math.PI / 2 + 0.5;
-      tail.position.set(-11.4, -3.6, 0);
-      g.add(tail);
+      for (const [angle, length] of [[0.55, 5.5], [-0.35, 4.4]]) {
+        const tail = mesh(cone, gloss(team.dark, 0.6));
+        tail.scale.set(1.5, length, 0.9);
+        tail.rotation.z = Math.PI / 2 + angle;
+        tail.position.set(-11.2, 0.4 - angle * 2.2, 0);
+        g.add(tail);
+      }
       return g;
     },
   };
@@ -285,49 +278,49 @@ export function createModels({ anisotropy = 4 } = {}) {
     pivot.add(body);
 
     const head = new THREE.Group();
-    head.position.set(0, 3.2, 0);
+    head.position.set(0, 1.6, 0);
     bones[3].add(head);
     const face = new THREE.Group();
-    face.rotation.y = -0.5;
+    face.rotation.y = -0.72;
     head.add(face);
     const eyes = [];
     for (const side of [-1, 1]) {
       const eye = new THREE.Group();
-      eye.position.set(7.1, 1.6, side * 3.3);
+      eye.position.set(6.7, 1.9, side * 3.2);
       const white = mesh(sphere, eyeWhite, { castShadow: false });
-      white.scale.set(2.5, 3.1, 2.4);
+      white.scale.set(2.9, 3.5, 2.8);
       eye.add(white);
       const pupil = mesh(sphere, pupilMaterial, { castShadow: false });
-      pupil.scale.set(1.0, 1.5, 1.2);
-      pupil.position.set(1.9, 0, 0);
+      pupil.scale.set(1.2, 1.7, 1.4);
+      pupil.position.set(2.3, 0, 0);
       eye.add(pupil);
       const shine = mesh(sphere, eyeWhite, { castShadow: false });
-      shine.scale.set(0.5, 0.5, 0.5);
-      shine.position.set(2.4, 0.9, 0.5);
+      shine.scale.set(0.6, 0.6, 0.6);
+      shine.position.set(2.9, 1.1, 0.6);
       eye.add(shine);
       const brow = mesh(box, browMaterial, { castShadow: false });
-      brow.scale.set(0.8, 0.8, 3.6);
-      brow.position.set(0.8, 4.2, 0);
+      brow.scale.set(0.9, 0.9, 4);
+      brow.position.set(0.9, 4.6, 0);
       eye.add(brow);
       face.add(eye);
       eyes.push({ group: eye, white, pupil, brow, side });
     }
     const smile = mesh(torus, mouthMaterial, { castShadow: false });
-    smile.scale.set(2.6, 2.6, 2.6);
+    smile.scale.set(3, 3, 3);
     smile.rotation.set(0, Math.PI / 2, Math.PI);
-    smile.position.set(7.6, -2.2, 0);
+    smile.position.set(7.4, -2.4, 0);
     face.add(smile);
     const open = mesh(sphere, mouthMaterial, { castShadow: false });
-    open.scale.set(1.2, 2.0, 1.7);
-    open.position.set(7.9, -2.6, 0);
+    open.scale.set(1.3, 2.2, 1.9);
+    open.position.set(7.6, -3.2, 0);
     face.add(open);
 
     const hatGroup = (HATS[hat] ?? HATS.bandana)(team);
-    hatGroup.position.set(0, 3.6, 0);
+    hatGroup.position.set(0, 4.4, 0);
     bones[3].add(hatGroup);
 
     const hand = new THREE.Group();
-    hand.position.set(2.5, 12.5, 4.2);
+    hand.position.set(2.2, 11, 4.6);
     pivot.add(hand);
     let tool = null;
     let toolId = null;
@@ -386,7 +379,7 @@ export function createModels({ anisotropy = 4 } = {}) {
         bones[2].rotation.z = b3;
         bones[3].rotation.z = aiming ? -ctx.aimTilt * 0.5 : b3 * 0.5;
         pivot.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
-        pivot.position.y = bob - 8.6;
+        pivot.position.y = bob - 9;
         pivot.rotation.z = spin;
         if (airborne && s.state === 'tumble') pivot.position.y = 3;
         // face
@@ -411,7 +404,7 @@ export function createModels({ anisotropy = 4 } = {}) {
           hand.rotation.z = ctx.aimAngle;
           tool.visible = aiming || ctx.showTool;
         }
-        body.material.emissive?.setHex(hurt ? 0x661a14 : 0x000000);
+        body.material.emissiveIntensity = hurt ? 0.55 : 0.16;
         return api;
       },
       dispose() {

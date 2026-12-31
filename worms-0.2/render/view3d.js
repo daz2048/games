@@ -4,11 +4,14 @@ import { FOV, createRig } from '#render/camera-rig';
 import { createModels, TEAM_COLORS } from '#render/models3d';
 import { createTerrainView } from '#render/terrain3d';
 import { createWorld } from '#render/world3d';
-import { DEFAULT_THEME, THEMES } from '#render/themes3d';
+import { DEFAULT_THEME, THEMES, themeFor } from '#render/themes3d';
+import { createAmbient } from '#render/ambient3d';
 import { canvasTexture } from '#render/shapes3d';
 import { createEffects } from '#render/effects3d';
+import { createScenery } from '#render/scenery3d';
 import { drawLabels } from '#render/labels2d';
 import { WEAPONS } from '#sim/weapons';
+import { canPreview, previewShot } from '#sim/preview';
 
 const QUALITY = [
   { ratio: 2, shadows: true }, { ratio: 1.5, shadows: true }, { ratio: 1, shadows: true },
@@ -20,7 +23,7 @@ const css = n => `#${n.toString(16).padStart(6, '0')}`;
 
 export function createView({ canvas, overlay, reducedMotion, onLost }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
@@ -35,6 +38,8 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
   let world = null;
   let terrain = null;
   let effects = null;
+  let scenery = null;
+  let ambient = null;
   let theme = THEMES[DEFAULT_THEME];
   let quality = 0;
   let frames = 0;
@@ -81,6 +86,24 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
   marker.renderOrder = 20;
   marker.visible = false;
   scene.add(marker);
+  const cursor = new THREE.Sprite(new THREE.SpriteMaterial({ map: crossTexture, depthTest: false, transparent: true, color: 0xffffff, opacity: 0.85 }));
+  cursor.scale.set(20, 20, 1);
+  cursor.renderOrder = 20;
+  cursor.visible = false;
+  scene.add(cursor);
+  const path = [];
+  for (let i = 0; i < 48; i++) {
+    const dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTexture, depthTest: false, transparent: true, color: 0xffffff, opacity: 0.7 }));
+    dot.renderOrder = 18;
+    dot.visible = false;
+    dot.scale.setScalar(3.2);
+    scene.add(dot);
+    path.push(dot);
+  }
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xe0a860, transparent: true, opacity: 0.55, depthTest: false }));
+  plank.renderOrder = 17;
+  plank.visible = false;
+  scene.add(plank);
   const pointer = models.pointer;
   pointer.visible = false;
   scene.add(pointer);
@@ -99,6 +122,7 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
     camera.updateProjectionMatrix();
     rig?.setAspect(camera.aspect);
     effects?.setScale(overlay.height, FOV);
+    ambient?.setScale(overlay.height, FOV);
   }
 
   function setQuality(level) {
@@ -123,13 +147,15 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
     bodies.clear();
   }
 
-  function load(nextMatch, nextTheme = theme) {
+  function load(nextMatch, nextTheme = themeFor(nextMatch.config.theme)) {
     match = nextMatch;
     theme = nextTheme;
     clearActors();
     terrain?.dispose();
     world?.dispose();
     effects?.dispose();
+    scenery?.dispose();
+    ambient?.dispose();
     scene.remove(...scene.children.filter(c => c.userData.worldRoot));
     renderer.toneMappingExposure = theme.exposure;
     terrain = createTerrainView({ width: match.terrain.w, height: match.terrain.h, theme, anisotropy: renderer.capabilities.getMaxAnisotropy() });
@@ -138,6 +164,10 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
     scene.add(terrain.group);
     terrain.reset(match.terrain);
     world = createWorld({ scene, width: match.terrain.w, waterY: match.waterY, theme });
+    scenery = createScenery({ scene, theme });
+    scenery.build(match);
+    ambient = createAmbient({ scene, theme });
+    ambient.setScale(overlay.height || 1, FOV);
     effects = createEffects({ scene, theme, waterY: () => match.waterY });
     effects.setScale(overlay.height || 1, FOV);
     rig = createRig({ width: match.terrain.w, waterY: match.waterY, aspect: camera.aspect });
@@ -290,6 +320,29 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
     const target = t.target;
     marker.visible = Boolean(aiming && target);
     if (marker.visible) marker.position.set(target.x, -target.y, 10);
+    const targeting = aiming && def?.mode === 'target' && ui.cursor;
+    cursor.visible = Boolean(targeting);
+    if (targeting) cursor.position.set(ui.cursor.x, -ui.cursor.y, 12);
+    plank.visible = Boolean(targeting && t.weapon === 'plank');
+    if (plank.visible) {
+      const length = WEAPONS.plank.length;
+      plank.scale.set(length, WEAPONS.plank.thickness, 10);
+      plank.position.set(ui.cursor.x, -ui.cursor.y, 8);
+      plank.rotation.z = angle;
+    }
+    const assist = ui.assist ?? 'short';
+    const showPath = aiming && assist !== 'off' && canPreview(t.weapon) && t.charging && t.charge > 0.04;
+    if (showPath) {
+      const points = previewShot(match, w, t.weapon, { power: Math.max(0.12, t.charge), fuse: t.fuse, seconds: assist === 'long' ? 5 : 0.85 });
+      path.forEach((dot, i) => {
+        const p = points[i + 3];
+        dot.visible = Boolean(p) && i < path.length;
+        if (dot.visible) {
+          dot.position.set(p.x, -p.y, 9);
+          dot.material.opacity = 0.75 * (1 - i / path.length * 0.55);
+        }
+      });
+    } else path.forEach(dot => { dot.visible = false; });
   }
 
   function updateLabels() {
@@ -348,7 +401,9 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
     time += step;
     director.impactAge += step;
     if (!ui.paused) measure(Math.min(dt, 0.1) * 1000);
-    terrain.sync(match.terrain);
+    const changed = terrain.sync(match.terrain);
+    if (changed) scenery.sync(match.terrain, changed);
+    scenery.update(step, time, match.wind);
     if (lastWater !== match.waterY) {
       world.setWaterLevel(match.waterY);
       lastWater = match.waterY;
@@ -361,6 +416,7 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
     placeCamera();
     world.update(step, camera, { x: rig.state.x, y: rig.state.y, reach: rig.state.height * camera.aspect * 0.8 }, match.wind);
     effects.update(step, camera, ui.paused ? null : match);
+    ambient.update(step, { x: rig.state.x, y: rig.state.y, width: rig.state.height * camera.aspect, height: rig.state.height }, match.wind, calm);
     renderer.render(scene, camera);
     updateLabels();
     overlayContext.setTransform(size.ratio, 0, 0, size.ratio, 0, 0);
@@ -389,6 +445,8 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
       terrain?.dispose();
       world?.dispose();
       effects?.dispose();
+      scenery?.dispose();
+      ambient?.dispose();
       renderer.dispose();
     },
   };

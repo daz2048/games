@@ -22,13 +22,16 @@
       "#sim/objectives": "./sim/objectives.js?v=1",
       "#sim/ordnance": "./sim/ordnance.js?v=1",
       "#sim/physics": "./sim/physics.js?v=1",
+      "#sim/preview": "./sim/preview.js?v=1",
       "#sim/rng": "./sim/rng.js?v=1",
       "#sim/terrain": "./sim/terrain.js?v=1",
       "#sim/weapons": "./sim/weapons.js?v=1",
+      "#render/ambient3d": "./render/ambient3d.js?v=1",
       "#render/camera-rig": "./render/camera-rig.js?v=1",
       "#render/effects3d": "./render/effects3d.js?v=1",
       "#render/labels2d": "./render/labels2d.js?v=1",
       "#render/models3d": "./render/models3d.js?v=1",
+      "#render/scenery3d": "./render/scenery3d.js?v=1",
       "#render/shapes3d": "./render/shapes3d.js?v=1",
       "#render/terrain-field": "./render/terrain-field.js?v=1",
       "#render/terrain3d": "./render/terrain3d.js?v=1",
@@ -85,6 +88,17 @@
             <h1>Worms <em>Armageddon 1999</em></h1>
             <p>Take turns, blast the island apart and be the last team standing.</p>
             <div class="form">
+              <label>World
+                <select id="world">
+                  <option value="meadow">Podlasie Meadows</option>
+                  <option value="forest">Białowieża Forest</option>
+                  <option value="desert">Amber Dunes</option>
+                  <option value="frozen">Frozen Peaks</option>
+                  <option value="forge">Forge of Fire</option>
+                  <option value="moon">Moon Base</option>
+                  <option value="random">Surprise me</option>
+                </select>
+              </label>
               <label>Battlefield
                 <select id="map">
                   <option value="island">Moonlit Island</option>

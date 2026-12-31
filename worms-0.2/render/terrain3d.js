@@ -38,11 +38,10 @@ const FRONT_COLOR = `
   dirt *= 0.82 + 0.34 * n1.r + 0.12 * (n2.g - 0.5);
   float strata = 0.5 + 0.5 * sin(vWorld.y * 0.05 + n1.r * 5.0);
   dirt = mix(dirt, dirt * vec3(1.14, 1.06, 0.94), smoothstep(0.55, 0.9, strata) * 0.55);
-  float bigRock = smoothstep(0.84, 0.9, n1.b) * smoothstep(0.4, 0.6, n2.g);
+  float bigRock = smoothstep(0.84, 0.9, n1.b) * smoothstep(0.3, 0.5, n1.r);
   float pebble = smoothstep(0.86, 0.92, n2.b) * smoothstep(0.35, 0.6, n1.r);
   vec3 stoneCol = uStone * (0.75 + 0.35 * n2.r);
   dirt = mix(dirt, stoneCol * 0.82, max(bigRock * 0.9, pebble * 0.65));
-  dirt *= 1.0 - 0.12 * smoothstep(0.78, 0.84, n1.b) * (1.0 - bigRock);
   vec3 grass = mix(uGrass, uGrassDark, n2.r * 0.65);
   grass = mix(grass, uGrassLight, smoothstep(3.2, 0.0, depth) * 0.9 * (0.6 + 0.4 * n3.g));
   float under = smoothstep(-0.15, -0.55, up);
@@ -73,7 +72,7 @@ const WALL_COLOR = `
   float topMix = smoothstep(0.34, 0.72, up);
   vec3 dirt = mix(uDirt, uDirtDeep, 0.3 + 0.5 * depthZ);
   dirt *= 0.82 + 0.34 * a.r + 0.12 * (b.g - 0.5);
-  dirt = mix(dirt, uStone * (0.8 + 0.3 * b.r) * 0.82, smoothstep(0.84, 0.9, a.b) * smoothstep(0.4, 0.6, b.g) * 0.85);
+  dirt = mix(dirt, uStone * (0.8 + 0.3 * b.r) * 0.82, smoothstep(0.84, 0.9, a.b) * smoothstep(0.3, 0.5, a.r) * 0.85);
   dirt *= 0.93 + 0.1 * (0.5 + 0.5 * sin(vWorld.y * 0.05 + a.r * 5.0));
   vec3 grass = mix(uGrass, uGrassDark, a.r * 0.7);
   grass = mix(grass, uGrassLight, b.g * 0.35);
@@ -201,10 +200,10 @@ export function createTerrainView({ width, height, theme, anisotropy = 4 }) {
       chunks.clear();
       for (let cy = 0; cy < chunkRows; cy++) for (let cx = 0; cx < chunkColumns; cx++) buildChunk(terrain.cells, cx, cy);
     },
-    // Applies whatever the simulation changed since the last call. Returns true when something was redrawn.
+    // Applies whatever the simulation changed since the last call. Returns the changed rectangle (mask units) or null.
     sync(terrain) {
       const dirty = terrain.dirty;
-      if (!dirty) return false;
+      if (!dirty) return null;
       takeDirty(terrain);
       updateField(field, terrain.cells, dirty);
       uploadField();
@@ -214,7 +213,7 @@ export function createTerrainView({ width, height, theme, anisotropy = 4 }) {
       const y0 = Math.max(0, Math.floor((dirty.y0 - pad) / CHUNK));
       const y1 = Math.min(chunkRows - 1, Math.floor((dirty.y1 + pad) / CHUNK));
       for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) buildChunk(terrain.cells, cx, cy);
-      return true;
+      return dirty;
     },
     dispose() {
       for (const mesh of chunks.values()) mesh.geometry.dispose();
