@@ -37,13 +37,13 @@ renderers, the tests and the solver all use that one engine.
 |---|---|
 | `index.html`, `style.css` | Shell, panels, shop dialog, 960×540 playfield |
 | `engine.js` | Verlet rope and candy physics, mechanics, win and loss rules |
-| `levels.js`, `levels/world1.js` … `world6.js` | Level data and reference solutions |
+| `levels.js` | Level data and reference solutions, generated from `scripts/cut_the_rope_levels/` |
 | `game.js` | Loop, input, screens, progress, saves |
 | `i18n.js` | All interface text in `en` and `pl` |
 | `audio.js` | Sound effects and gentle music |
 | `skins.js` | Shop items shared by 2D and 3D |
-| `draw2d.js` | 2D fallback |
-| `view3d.js`, `models3d.js`, `themes3d.js`, `effects3d.js` | 3D scene, bison and props, worlds, particles |
+| `draw2d.js` | 2D fallback, plus swipe trail, hints and particles in both views |
+| `view3d.js`, `models3d.js`, `themes3d.js` | 3D scene, bison and props, worlds |
 | `README.md`, `PLAN.md` | Player and developer notes, this plan with progress |
 
 Scripts: `scripts/test_cut_the_rope.js` (tests), `scripts/build_cut_the_rope_levels.js` (builds and checks

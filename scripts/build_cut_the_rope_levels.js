@@ -42,8 +42,8 @@ function window(def, plan, index, succeeds = wins) {
   let high = 0;
   while (low > -TOLERANCE * 2 && at + low > 0 && succeeds(def, shifted(low - 1))) low -= 1;
   while (high < TOLERANCE * 2 && succeeds(def, shifted(high + 1))) high += 1;
-  // A move on the very first frame cannot be made early, only late.
-  return { low, high, width: high - low + 1 + (at + low === 0 ? TOLERANCE : 0) };
+  // A move on the very first frame has nothing earlier, so it must work when made late.
+  return { low, high, width: high - low + 1 };
 }
 
 // Whether a level can be finished by cutting a single rope at some moment, without its new mechanic.
@@ -389,11 +389,14 @@ function main(argv) {
   let debug = false;
   while (rest.length) {
     const option = rest.shift();
-    if (option === '--world') only = Number(rest.shift());
-    else if (option === '--check') verify = true;
+    let valid = true;
+    if (option === '--world') {
+      only = Number(rest.shift());
+      valid = Number.isInteger(only) && only >= 1 && only <= WORLD_IDS.length;
+    } else if (option === '--check') verify = true;
     else if (option === '-debug' || option === '--debug') debug = true;
-    else only = NaN;
-    if (Number.isNaN(only) || only < 0 || only > WORLD_IDS.length) {
+    else valid = false;
+    if (!valid) {
       process.stderr.write('Unknown option. See -h.\n');
       return 2;
     }
@@ -432,7 +435,7 @@ function main(argv) {
       process.stderr.write('levels.js is out of date; run the builder.\n');
       return 1;
     }
-  } else {
+  } else if (!failures) {
     fs.writeFileSync(OUTPUT, text);
   }
   return failures ? 1 : 0;

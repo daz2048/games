@@ -31,7 +31,7 @@ module.exports = [
   // 85: spider race
   { candy: [180, 200], ropes: [R(300, 60, { spider: { speed: 70, delay: 0.2 } }), R(560, 50, { length: 420, spider: { speed: 55, delay: 1.4 } })], plan: [cut(24, 0), cut(122, 1)], goal: { y: 390 } },
   // 86: sling shot
-  { candy: [160, 200], ropes: [{ rail: [160, 80, 560, 80], length: 120 }], plan: [pin(5, 0, 1), cut(70, 0)], goal: { y: 385 } },
+  { candy: [160, 200], ropes: [{ rail: [160, 80, 560, 80], length: 120 }], plan: [pin(16, 0, 1), cut(85, 0)], goal: { y: 305 }, stars: [0.23, 0.43, 0.63] },
   // 87: swing, then slide
   { candy: [360, 190], ropes: [{ rail: [480, 70, 760, 70], length: 170 }], plan: [pin(48, 0, 0.9), cut(110, 0)], goal: { y: 455 } },
   // 88: spiders overhead
@@ -57,7 +57,7 @@ module.exports = [
   // 98: three pins of light
   { candy: [480, 280], ropes: [R(300, 140, spider(55, 1)), R(660, 140, spider(55, 1)), { rail: [480, 100, 480, 40], length: 180 }], plan: [cut(10, 0), pin(20, 2, 0.6), cut(60, 1), cut(130, 2)], goal: { y: 450 } },
   // 99: bellows and rail
-  { candy: [220, 250], ropes: [{ rail: [220, 80, 620, 80], length: 170 }], bellows: [{ on: 111, angle: -25, back: 85 }], plan: [pin(3, 0, 0.75), cut(100, 0), puff(110, 0)], goal: { y: 465 } },
+  { candy: [220, 250], ropes: [{ rail: [220, 80, 620, 80], length: 170 }], bellows: [{ on: 111, angle: -30, back: 85 }], plan: [pin(10, 0, 0.7), cut(109, 0), puff(114, 0)], goal: { y: 465 } },
   // 100: village finale
   { candy: [130, 230], ropes: [{ rail: [130, 90, 430, 90], length: 140, spider: { speed: 30, delay: 1 } }], autos: [{ on: 116, r: 75, dx: 40, dy: 20, spider: { speed: 50 } }], thorns: [{ x: 130, y: 460, length: 130, angle: 0 }, { x: 330, y: 500, length: 140, angle: 0 }], plan: [pin(40, 0, 0.7), cut(98, 0), cut(180, 1)], goal: { y: 440 } },
 ];

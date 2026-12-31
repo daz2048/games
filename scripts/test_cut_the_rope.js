@@ -161,6 +161,12 @@ test('levels.js matches the designs and each move has at least 0.2 s of slack', 
   assert.equal(file, builder.render(worlds), 'run node scripts/build_cut_the_rope_levels.js');
 });
 
+test('shop items have unique ids, because purchases are remembered by id', () => {
+  const { OUTFITS, WRAPPERS, TRAILS } = require('../cut-the-rope-0.1/skins.js');
+  const ids = [...OUTFITS, ...WRAPPERS, ...TRAILS].map(item => item.id);
+  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+});
+
 test('mushrooms bounce, logs teleport and switches turn gravity over', () => {
   const bounce = engine.createWorld({ candy: [480, 100], mushrooms: [{ x: 480, y: 400, length: 120 }] });
   const events = run(bounce, FPS);

@@ -101,8 +101,8 @@
     trail('petals', 'Petals', 'Płatki', 100, ['#ffd0e4', '#ff7ab0'], 'leaf'),
     trail('hearts', 'Hearts', 'Serduszka', 130, ['#ff5a6e', '#ffb0bc'], 'heart'),
     trail('stars', 'Star dust', 'Gwiezdny pył', 160, ['#fff3a8', '#ffb000'], 'star'),
-    trail('rainbow', 'Rainbow', 'Tęcza', 250, ['#ff5a4a', '#ffd23d', '#4caf50', '#3a9bff', '#a45ad8'], 'star'),
-    trail('gold', 'Gold', 'Złoto', 400, ['#fff6b0', '#e6a81c'], 'heart'),
+    trail('rainbow-trail', 'Rainbow', 'Tęcza', 250, ['#ff5a4a', '#ffd23d', '#4caf50', '#3a9bff', '#a45ad8'], 'star'),
+    trail('gold-trail', 'Gold', 'Złoto', 400, ['#fff6b0', '#e6a81c'], 'heart'),
   ];
 
   return { OUTFITS, WRAPPERS, TRAILS };

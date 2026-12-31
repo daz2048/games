@@ -20,7 +20,7 @@ module.exports = [
   // 129: first crystal
   { candy: [480, 430], ropes: [R(480, 330)], switches: [[860, 380]], plan: [flip(20, 0), cut(90, 0)], goal: { y: 100 }, tip: 'tipGravity' },
   // 130: fall upwards
-  { candy: [260, 400], ropes: [R(380, 440)], switches: [[870, 90]], plan: [flip(0, 0), cut(51, 0)], goal: { y: 250 } },
+  { candy: [260, 400], ropes: [R(380, 440)], switches: [[870, 90]], plan: [flip(0, 0), cut(59, 0)], goal: { y: 325 }, stars: [0.26, 0.42, 0.67] },
   // 131: up, over and down
   { candy: [180, 130], ropes: [R(300, 60)], switches: [[870, 440]], plan: [cut(57, 0), flip(82, 0), flip(108, 0)], goal: { y: 320 } },
   // 132: log to log
@@ -30,7 +30,7 @@ module.exports = [
   // 134: flip the bubble
   { candy: [480, 120], ropes: [R(480, 40)], bubbles: [[480, 320]], switches: [[860, 260]], plan: [cut(10, 0), flip(80), flip(130), pop(170)], goal: { y: 450 } },
   // 135: upside down swing
-  { candy: [330, 300], ropes: [R(470, 430)], switches: [[870, 440]], plan: [flip(0, 0), cut(49, 0), flip(52, 0)], goal: { y: 440 } },
+  { candy: [330, 300], ropes: [R(470, 430)], switches: [[870, 440]], plan: [flip(0, 0), cut(52, 0), flip(55, 0)], goal: { y: 465 }, stars: [0.25, 0.46, 0.74] },
   // 136: thorn gate
   { candy: [200, 180], ropes: [R(320, 60)], logs: [{ on: 68, exit: [500, 200], angle: -30 }], thorns: [{ x: 200, y: 470, length: 140, angle: 0 }], plan: [cut(42, 0)], goal: { y: 410 } },
   // 137: spider portal

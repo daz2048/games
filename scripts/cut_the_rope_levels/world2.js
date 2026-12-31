@@ -54,7 +54,7 @@ module.exports = [
   // 48: bubble twice over
   { candy: [200, 140], ropes: [R(200, 40)], bubbles: [[200, 310], { on: 192 }], bellows: [{ on: 76, angle: 0, back: 75 }], plan: [cut(10, 0), puff(93, 0), pop(162), pop(270)], goal: { y: 465 } },
   // 49: cross wind
-  { candy: [800, 260], ropes: [R(680, 90), R(860, 120)], bellows: [{ on: 50, angle: 175, back: 95 }, { on: 89, angle: -90, back: 85 }], plan: [cut(3, 1), puff(76, 0), cut(78, 0), puff(79, 1)], goal: { y: 460 } },
+  { candy: [800, 260], ropes: [R(680, 90), R(860, 120)], bellows: [{ on: 50, angle: 175, back: 95 }, { on: 92, angle: -85, back: 90 }], plan: [cut(3, 1), puff(92, 0), cut(92, 0), puff(92, 1)], goal: { y: 440 }, stars: [0.12, 0.49, 0.95] },
   // 50: forest finale
   { candy: [180, 330], ropes: [R(180, 460)], bubbles: [[180, 330], { on: 239 }], bellows: [{ on: 58, angle: -5, back: 80 }, { on: 131, angle: -10, back: 90 }], plan: [cut(27, 0), puff(70, 0), puff(120, 1), pop(199), pop(310)], goal: { y: 360 } },
 ];

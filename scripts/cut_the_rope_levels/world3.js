@@ -39,7 +39,7 @@ module.exports = [
   // 65: ring and bellows
   { candy: [200, 90], ropes: [R(200, 30)], autos: [{ on: 35, r: 75, dx: 60 }], bellows: [{ on: 110, angle: -5, back: 90 }], thorns: [{ x: 200, y: 440, length: 110, angle: 0 }], plan: [cut(1, 0), puff(112, 0), cut(133, 1)], goal: { y: 415 } },
   // 66: cross the brambles
-  { candy: [180, 170], ropes: [R(180, 60), R(330, 50, { length: 300 })], thorns: [{ x: 180, y: 440, length: 120, angle: 0 }, { x: 330, y: 470, length: 90, angle: 0 }], plan: [cut(0, 0), cut(60, 1)], goal: { y: 460 } },
+  { candy: [180, 170], ropes: [R(180, 60), R(330, 50, { length: 300 })], thorns: [{ x: 180, y: 440, length: 120, angle: 0 }, { x: 330, y: 470, length: 90, angle: 0 }], plan: [cut(0, 0), cut(77, 1)], goal: { y: 465 } },
   // 67: hop the hedge
   { candy: [300, 260], ropes: [R(420, 150)], thorns: [{ x: 520, y: 420, length: 140, angle: 90 }], plan: [cut(57, 0)], goal: { y: 465 } },
   // 68: ring above the ledge

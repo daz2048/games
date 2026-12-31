@@ -598,7 +598,7 @@
           circle(ctx, lasso.x2, lasso.y2, 24, null, '#ffd23d', 5);
         }
       }
-      const pulse = 1 + Math.sin(state.time * 8) * 0.12;
+      const pulse = state.reducedMotion ? 1 : 1 + Math.sin(state.time * 8) * 0.12;
       if (state.showNumbers && world.state === 'playing') {
         ctx.font = '800 15px system-ui, sans-serif';
         ctx.textAlign = 'center';
@@ -620,7 +620,7 @@
           line(ctx, [[hint.at.x, hint.at.y], [hint.ghost.x, hint.ghost.y]], color, 3, [6, 8]);
         }
         if (hint.ready) {
-          const bob = Math.sin(state.time * 10) * 5;
+          const bob = state.reducedMotion ? 0 : Math.sin(state.time * 10) * 5;
           const up = hint.at.y > 90 ? -1 : 1;
           polygon(ctx, [[hint.at.x, hint.at.y + up * (40 + bob)], [hint.at.x - 11, hint.at.y + up * (60 + bob)], [hint.at.x + 11, hint.at.y + up * (60 + bob)]], '#fff200');
         }
