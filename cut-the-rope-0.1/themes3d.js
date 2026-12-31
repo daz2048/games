@@ -10,9 +10,9 @@ export const THEMES = [
   { sky: ['#4aa8f0', '#bfe8ff', '#e8f8ff'], fog: '#cfeeff', hill: ['#8fd068', '#6cbc4c', '#55a83e'], ground: '#5aa63c', sun: '#fff6d8', hemi: ['#dff2ff', '#5a7a34'], light: 2.6 },
   { sky: ['#5ab0a8', '#bfe6cc', '#eef8da'], fog: '#b8dcc4', hill: ['#4f9a68', '#3a8252', '#2c6c42'], ground: '#3f7034', sun: '#fff2c0', hemi: ['#d8f0e0', '#3a5a2a'], light: 2.4 },
   { sky: ['#c86a5a', '#ffb878', '#ffe6b0'], fog: '#f2c890', hill: ['#8a9a50', '#74863c', '#5c7030'], ground: '#566e32', sun: '#ffd8a0', hemi: ['#ffe8c8', '#4a5a30'], light: 2.6 },
-  { sky: ['#070c2c', '#1c2660', '#4a4a90'], fog: '#222c60', hill: ['#243060', '#1c2a50', '#18303c'], ground: '#1e3a34', sun: '#b8c8ff', hemi: ['#8898e0', '#18281c'], light: 1.9 },
+  { sky: ['#070c2c', '#1c2660', '#4a4a90'], fog: '#222c60', hill: ['#243060', '#1c2a50', '#18303c'], ground: '#1e3a34', sun: '#d0dcff', hemi: ['#aab8f8', '#4a4a68'], light: 2.3 },
   { sky: ['#7aa6dc', '#c4dcf6', '#f4f9ff'], fog: '#dcebfa', hill: ['#dbe8fa', '#e8f1fd', '#f4f8ff'], ground: '#f2f7ff', sun: '#fff0e0', hemi: ['#e8f2ff', '#8a9ab8'], light: 2.2 },
-  { sky: ['#1c0c40', '#5a2a84', '#c05a9a'], fog: '#5a3478', hill: ['#4a3484', '#362868', '#2a2458'], ground: '#1f3e50', sun: '#e8c0ff', hemi: ['#c0a0ff', '#203848'], light: 2.1 },
+  { sky: ['#1c0c40', '#5a2a84', '#c05a9a'], fog: '#5a3478', hill: ['#4a3484', '#362868', '#2a2458'], ground: '#1f3e50', sun: '#f4dcff', hemi: ['#d8c0ff', '#5a4a70'], light: 2.4 },
 ];
 
 export function createThemes(kit, { scene, sun, hemisphere }) {

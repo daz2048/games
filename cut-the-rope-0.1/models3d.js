@@ -183,7 +183,8 @@ export function createBison(kit, outfit) {
     const { mood = 'idle', look, time = 0 } = bison;
     at(root, toX(goal.x), toY(goal.y), 0);
     const height = toY(goal.y) - 66 - GROUND_Y;
-    post.visible = height > 0;
+    // A bison high up sits on a floating stump, so no long post crosses the play area.
+    post.visible = height > 0 && goal.y >= 300;
     post.scale.y = Math.max(1, height + 8);
     post.position.y = -66 - height / 2;
     const breathe = Math.sin(time * 2.4);

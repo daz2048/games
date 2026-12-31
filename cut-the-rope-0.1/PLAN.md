@@ -149,8 +149,8 @@ Updated in `cut-the-rope-0.1/PLAN.md` after each phase, so a later session can r
 | 8 Features | done |
 | 9 Site | done |
 | 10 Playtest | done: all 150 levels beaten in Chromium with mouse and with touch |
-| 11 PR | pending |
-| 12 Review | pending |
+| 11 PR | done: daz2048/games#29 |
+| 12 Review | done: code review and gameplay critique, findings fixed. Failed levels still restart by themselves (by design). |
 
 ## Commit rules
 

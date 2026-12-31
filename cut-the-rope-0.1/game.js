@@ -133,7 +133,10 @@
   }
 
   function loadLevel(index, { hint = false } = {}) {
-    if (index !== game.index) game.fails = 0;
+    if (index !== game.index) {
+      game.fails = 0;
+      ui.notice.hidden = true;
+    }
     game.index = index;
     game.level = LEVELS[index];
     game.world = engine.createWorld(game.level);

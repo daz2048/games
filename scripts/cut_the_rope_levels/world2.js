@@ -32,7 +32,7 @@ module.exports = [
   // 37: floating with a tailwind
   { candy: [150, 250], ropes: [R(150, 170)], bubbles: [{ on: 24 }], bellows: [{ on: 70, angle: 0, back: 80 }, { on: 110, angle: 0, back: 80 }], plan: [cut(10, 0), puff(70, 0), puff(110, 1), pop(170)], goal: { y: 440 } },
   // 38: balloon pendulum
-  { candy: [360, 340], ropes: [R(500, 420)], bubbles: [[360, 340]], plan: [cut(96, 0), pop(150)], goal: { y: 460 } },
+  { candy: [360, 340], ropes: [R(500, 420)], bubbles: [[360, 340]], plan: [cut(96, 0), pop(150)], goal: { y: 465 } },
   // 39: side puff off a swing
   { candy: [700, 170], ropes: [R(560, 60)], bellows: [{ on: 73, angle: 180, back: 75 }], plan: [cut(55, 0), puff(75, 0)], goal: { y: 395 } },
   // 40: lift with a puff
@@ -42,7 +42,7 @@ module.exports = [
   // 42: rise, drift, drop
   { candy: [760, 130], ropes: [R(760, 40)], bubbles: [[760, 320]], bellows: [{ on: 90, angle: 180, back: 100 }, { on: 140, angle: 180, back: 100 }], plan: [cut(10, 0), puff(90, 0), puff(140, 1), pop(200)], goal: { y: 460 } },
   // 43: cut the lower tie
-  { candy: [480, 300], ropes: [R(330, 430), R(630, 430)], bubbles: [[480, 300]], plan: [cut(10, 0), cut(80, 1), pop(130)], goal: { y: 440 } },
+  { candy: [480, 300], ropes: [R(330, 430), R(630, 430)], bubbles: [[480, 300]], plan: [cut(10, 0), cut(80, 1), pop(130)], goal: { y: 465 } },
   // 44: swing, puff, bubble
   { candy: [220, 200], ropes: [R(330, 70)], bellows: [{ on: 56, angle: -45, back: 80 }], bubbles: [{ on: 90 }], plan: [cut(45, 0), puff(56, 0), pop(194)], goal: { y: 440 } },
   // 45: three ropes and a fan

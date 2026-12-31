@@ -248,9 +248,11 @@ function check(level) {
     return dist(body, [near.x, near.y]) < gap;
   };
   if ((level.mushrooms || []).some(bar => covers(engine.barShape(bar), 74))) problems.push('a mushroom covers the bison');
-  // The stump stands on a post that reaches the ground.
+  const pegs = (level.ropes || []).flatMap(rope => (rope.rail ? [0, 0.5, 1].map(t => engine.railPoint(rope.rail, t)) : [rope]));
+  if (pegs.some(({ x, y }) => dist(body, [x, y]) < 66)) problems.push('the bison hides a rope peg');
+  // A low stump stands on a post that reaches the ground.
   const post = [];
-  for (let y = gy + 64; y <= 520; y += 14) post.push([gx, y]);
+  for (let y = gy + 64; gy >= 300 && y <= 520; y += 14) post.push([gx, y]);
   const crosses = bar => post.some(([x, y]) => {
     const near = engine.closestOnSegment(x, y, bar.x1, bar.y1, bar.x2, bar.y2);
     return dist([x, y], [near.x, near.y]) < 34;

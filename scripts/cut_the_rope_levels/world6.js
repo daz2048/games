@@ -18,7 +18,7 @@ module.exports = [
   // 128: swing into the hollow
   { candy: [200, 190], ropes: [R(320, 60)], logs: [{ on: 66, exit: [700, 100], angle: 45 }], plan: [cut(42, 0)], goal: { y: 430 } },
   // 129: first crystal
-  { candy: [480, 230], ropes: [R(480, 130)], switches: [[860, 380]], plan: [cut(10, 0), flip(34, 0)], goal: { y: 120 }, tip: 'tipGravity' },
+  { candy: [480, 430], ropes: [R(480, 330)], switches: [[860, 380]], plan: [flip(20, 0), cut(90, 0)], goal: { y: 100 }, tip: 'tipGravity' },
   // 130: fall upwards
   { candy: [260, 400], ropes: [R(380, 440)], switches: [[870, 90]], plan: [flip(0, 0), cut(51, 0)], goal: { y: 250 } },
   // 131: up, over and down

@@ -35,7 +35,7 @@ node scripts/build_cut_the_rope_levels.js          # build and check all levels
 node scripts/build_cut_the_rope_levels.js -h --full
 ```
 
-It rejects a level unless the stored moves collect three stars, doing nothing neither wins nor collects a star, every move matters, each move still works within a window of at least 0.2 s, cutting every rope at once is not enough (intro levels are marked `easy`), and nothing overlaps the bison, a rope peg or another control. Do not edit `levels.js` by hand.
+It rejects a level unless the stored moves collect three stars, doing nothing neither wins nor collects a star, every move matters and works within a window of at least 0.2 s (0.15 s to keep all three stars), cutting every rope at once is not enough (intro levels are marked `easy`), a level that introduces a mechanic cannot be finished by cutting alone, and nothing overlaps the bison, a rope peg or another control. Do not edit `levels.js` by hand.
 
 ## Technology
 
