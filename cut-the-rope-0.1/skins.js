@@ -30,9 +30,9 @@
     ball(0, 37, 22, 3.5, gem),
   ];
   const scarf = (color, stripe) => [ring(0, -30, 2, 24, 6, color, true), box(16, -40, 24, 9, 22, 5, color, 12), box(17, -46, 27, 9, 4, 3, stripe, 12)];
-  const cap = (color, brim) => [ball(0, 27, 4, 20, color, 1, 0.62, 1), box(0, 27, 26, 26, 5, 16, brim), ball(0, 39, 4, 3.5, brim)];
+  const cap = (color, brim) => [ball(0, 28, 4, 26, color, 1, 0.66, 1), box(0, 28, 31, 30, 6, 18, brim), ball(0, 46, 4, 4, brim)];
   const tophat = (color, band) => [rod(0, 35, 4, 23, 4, color), rod(0, 49, 4, 15, 28, color), rod(0, 40, 4, 16, 6, band)];
-  const beanie = (color, pom) => [ball(0, 25, 2, 23, color, 1, 0.78, 1), ring(0, 27, 2, 21, 4, pom, true), ball(0, 47, 2, 8, pom)];
+  const beanie = (color, pom) => [ball(0, 26, 2, 29, color, 1, 0.78, 1.05), ring(0, 29, 2, 27, 4.5, pom, true), ball(0, 51, 2, 9, pom)];
 
   const outfit = (id, en, pl, price, parts, more) => ({ id, name: { en, pl }, price, parts, ...more });
 
@@ -70,6 +70,10 @@
     outfit('rainbow', 'Rainbow', 'Tęcza', 380, ['#e8453c', '#ff9a2e', '#ffd23d', '#4caf50', '#3a7bd8'].map((color, i) => ring(0, 12, -14 - i, 56 - i * 4.2, 2.3, color))),
     outfit('golden', 'Golden fur', 'Złote futro', 500, crown('#fff0a0', '#ffffff'), { fur: ['#e6a81c', '#ffd44a'] }),
   ];
+
+  // Hats sit on the head itself, so the forelock is tucked away under them.
+  const HATS = ['red-cap', 'beanie', 'straw-hat', 'party', 'chef', 'top-hat', 'pirate', 'viking', 'winter', 'wizard', 'king', 'queen', 'detective', 'knight', 'golden'];
+  OUTFITS.forEach(item => { item.hat = HATS.includes(item.id); });
 
   const wrapper = (id, en, pl, price, colors, pattern) => ({ id, name: { en, pl }, price, colors, pattern });
   const WRAPPERS = [

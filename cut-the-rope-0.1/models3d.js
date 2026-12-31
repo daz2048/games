@@ -145,6 +145,7 @@ export function createBison(kit, outfit) {
     head.add(ear, inner, hornMesh, at(ball('#efe2c0', 4.6), side * 36, 44, -2));
   }
   [[-14, 27, 9, 12], [0, 32, 7, 15], [14, 27, 9, 12], [-7, 22, 21, 11], [8, 22, 21, 11], [-24, 18, 8, 10], [24, 18, 8, 10], [0, -28, 12, 13], [-10, -24, 14, 9], [10, -24, 14, 9]]
+    .filter(([, y]) => !(outfit.hat && y >= 22))
     .forEach(([x, y, z, r]) => head.add(at(ball(fur[1], r, r, r, gold), x, y, z)));
 
   const eyes = [-13, 13].map(x => {

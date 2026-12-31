@@ -412,7 +412,7 @@
         world.state = 'won';
         golden.lassos = [];
         emit({ type: 'win' });
-        game.ending = golden.quick ? 0.6 : 2.6;
+        game.ending = golden.quick ? 0.6 : 2.1;
       }
     }
   }

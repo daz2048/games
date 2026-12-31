@@ -177,7 +177,13 @@
   function drawPart(ctx, part, cx, cy) {
     const [x, y] = [cx + part.at[0], cy - part.at[1]];
     const tilt = (part.tilt || 0) * Math.PI / 180;
-    if (part.kind === 'ball') ellipse(ctx, x, y, part.r * part.scale[0], part.r * part.scale[1], part.color);
+    if (part.kind === 'ball' && part.r >= 20 && part.at[1] > 20) {
+      // A hat crown: only the dome above the brim shows, so it never hides the eyes.
+      ctx.beginPath();
+      ctx.ellipse(x, y, part.r * part.scale[0], part.r * part.scale[1], 0, Math.PI, TAU);
+      ctx.fillStyle = part.color;
+      ctx.fill();
+    } else if (part.kind === 'ball') ellipse(ctx, x, y, part.r * part.scale[0], part.r * part.scale[1], part.color);
     else if (part.kind === 'disc') circle(ctx, x, y, part.r, part.color);
     else if (part.kind === 'ring') {
       ctx.beginPath();
@@ -238,7 +244,7 @@
       ctx.stroke();
     });
     circle(ctx, x, y, 34, fur[0]);
-    [[-14, -28, 12], [0, -32, 14], [14, -28, 12], [-6, -22, 12], [8, -22, 12]].forEach(([dx, dy, r]) => circle(ctx, x + dx, y + dy, r, fur[1]));
+    if (!outfit.hat) [[-14, -28, 12], [0, -32, 14], [14, -28, 12], [-6, -22, 12], [8, -22, 12]].forEach(([dx, dy, r]) => circle(ctx, x + dx, y + dy, r, fur[1]));
 
     const angle = Math.atan2(look[1] - y, look[0] - x);
     const blink = Math.sin(time * 1.7) > 0.985;
@@ -580,7 +586,15 @@
       const { world, hint, selected } = state;
       if (state.golden) {
         for (const lasso of state.golden.lassos) {
-          line(ctx, [[lasso.x1, lasso.y1], [(lasso.x1 + lasso.x2) / 2, (lasso.y1 + lasso.y2) / 2 - 40], [lasso.x2, lasso.y2]], '#fff0a0', 6);
+          for (const [color, width] of [['#8a5c10', 9], ['#ffe27a', 5]]) {
+            ctx.beginPath();
+            ctx.moveTo(lasso.x1, lasso.y1);
+            ctx.quadraticCurveTo((lasso.x1 + lasso.x2) / 2, Math.min(lasso.y1, lasso.y2) - 50, lasso.x2, lasso.y2);
+            ctx.lineWidth = width;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = color;
+            ctx.stroke();
+          }
           circle(ctx, lasso.x2, lasso.y2, 24, null, '#ffd23d', 5);
         }
       }
