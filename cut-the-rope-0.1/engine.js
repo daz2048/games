@@ -388,21 +388,27 @@
     });
   }
 
-  // Ropes crossed by a swipe from (x1, y1) to (x2, y2).
+  // Where a swipe from (x1, y1) to (x2, y2) crosses an attached rope, or null.
+  function crossing(world, index, x1, y1, x2, y2) {
+    if (!world.ropes[index] || !world.ropes[index].attached) return null;
+    const points = ropeShape(world, index, 24);
+    for (let i = 1; i < points.length; i += 1) {
+      const [ax, ay] = points[i - 1];
+      const [bx, by] = points[i];
+      if (segmentsCross(x1, y1, x2, y2, ax, ay, bx, by)) return { x: (ax + bx) / 2, y: (ay + by) / 2 };
+    }
+    return null;
+  }
+
+  // Cuts every rope crossed by the swipe and returns their numbers.
   function cutAlong(world, x1, y1, x2, y2) {
     const hit = [];
     if (world.state !== 'playing') return hit;
     world.ropes.forEach((rope, index) => {
-      if (!rope.attached) return;
-      const points = ropeShape(world, index, 24);
-      for (let i = 1; i < points.length; i += 1) {
-        const [ax, ay] = points[i - 1];
-        const [bx, by] = points[i];
-        if (!segmentsCross(x1, y1, x2, y2, ax, ay, bx, by)) continue;
-        cut(world, index, { x: (ax + bx) / 2, y: (ay + by) / 2 });
-        hit.push(index);
-        break;
-      }
+      const at = crossing(world, index, x1, y1, x2, y2);
+      if (!at) return;
+      cut(world, index, at);
+      hit.push(index);
     });
     return hit;
   }
@@ -436,6 +442,6 @@
 
   return {
     WIDTH, HEIGHT, FPS, RADIUS, PUFF, BOUNDS,
-    createWorld, step, act, simulate, ropeShape, cutAlong, railPoint, thornShape, barShape, velocity, closestOnSegment,
+    createWorld, step, act, simulate, ropeShape, crossing, cutAlong, railPoint, thornShape, barShape, velocity, closestOnSegment,
   };
 });

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f7a4a">
+  <meta name="description" content="Cut the Rope: cut ropes, swing the honey drop to a baby bison and catch the stars. Free 3D puzzle browser game from Ekipa spod Lipy, in English and Polish.">
+  <title>Cut the Rope 0.1 | Ekipa spod Lipy</title>
+  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="../player-links.css">
+  <link rel="stylesheet" href="../game-fullscreen.css">
+  <script defer src="../game-fullscreen.js"></script>
+  <script defer src="../game-menu-shortcut.js"></script>
+  <script defer src="engine.js?v=1"></script>
+  <script defer src="levels.js?v=1"></script>
+  <script defer src="i18n.js?v=1"></script>
+  <script defer src="skins.js?v=1"></script>
+  <script defer src="audio.js?v=1"></script>
+  <script defer src="draw2d.js?v=1"></script>
+  <script defer src="game.js?v=1"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="icon" href="../index.html" data-i18n-title="menuTitle" title="Games menu (H / Esc)" aria-label="Games menu (H / Esc)" aria-keyshortcuts="H">&#8962;</a>
+      <div class="brand">CUT THE <strong>ROPE</strong></div>
+      <div class="stats">
+        <span><span data-i18n="level">LEVEL</span> <b id="levelname">-</b></span>
+        <span><span data-i18n="starsLabel">STARS</span> <b id="levelstars" class="level-stars">&#9734;&#9734;&#9734;</b></span>
+      </div>
+      <div class="tools">
+        <span class="wallet" data-i18n-aria="coins" aria-label="Coins"><span aria-hidden="true">&#9670;</span> <b id="wallet">0</b></span>
+        <button id="hint-button" class="icon" type="button" data-i18n-title="hint" title="Hint (T)" aria-label="Hint (T)" aria-pressed="false" aria-keyshortcuts="T" disabled>?</button>
+        <button id="golden" class="icon gold" type="button" data-i18n-title="golden" title="Golden Żubr (M)" aria-label="Golden Żubr (M)" aria-keyshortcuts="M" disabled>&#10022;</button>
+        <button id="language" class="icon text" type="button" data-i18n-title="language" title="Polski (L)" aria-label="Polski (L)" aria-keyshortcuts="L">EN</button>
+        <button id="fullscreen" class="icon" type="button" title="Fullscreen (F)" aria-label="Fullscreen" aria-keyshortcuts="F" aria-pressed="false" disabled>&#9974;</button>
+        <button id="shop-open" class="icon" type="button" data-i18n-title="shop" title="Shop (B)" aria-label="Shop (B)" aria-keyshortcuts="B">&#9733;</button>
+        <button id="restart" class="icon" type="button" data-i18n-title="restart" title="Restart level (R)" aria-label="Restart level (R)" aria-keyshortcuts="R" disabled>&#8635;</button>
+        <button id="sound" class="icon" type="button" data-i18n-title="sound" title="Sound (S)" aria-label="Sound (S)" aria-pressed="true" aria-keyshortcuts="S">&#9835;</button>
+        <button id="pause" class="icon" type="button" data-i18n-title="pause" title="Pause (P)" aria-label="Pause (P)" aria-pressed="false" aria-keyshortcuts="P" disabled>&#9208;</button>
+      </div>
+    </header>
+    <div class="fullscreen-area">
+    <section id="playfield" class="playfield" tabindex="0" data-i18n-aria="playfield" aria-label="Cut the Rope playfield">
+      <canvas id="stage" aria-hidden="true"></canvas>
+      <canvas id="flat" aria-hidden="true"></canvas>
+      <p id="hint" class="hint" hidden></p>
+      <div id="overlay" class="overlay">
+        <section id="panel-menu" class="panel">
+          <span class="eyebrow">EKIPA SPOD LIPY</span>
+          <h1>Cut the <em>Rope</em></h1>
+          <p data-i18n="tagline">Cut the ropes, swing the honey drop to the baby bison and catch three stars on the way.</p>
+          <div class="actions">
+            <button id="play" class="primary" type="button"><span data-i18n="play">Play</span> <span aria-hidden="true">&#8594;</span></button>
+            <button id="open-levels" class="secondary" type="button" data-i18n="levels">Levels</button>
+            <button id="music" class="secondary" type="button" aria-pressed="true">Music: on</button>
+          </div>
+          <a class="player-guide" href="../help.html#cut-the-rope" target="_blank" rel="noopener" data-i18n="help">Help (new tab)</a>
+        </section>
+        <section id="panel-levels" class="panel" hidden>
+          <div id="world-tabs" class="world-tabs" role="toolbar" data-i18n-aria="worldMap" aria-label="Choose a world"></div>
+          <h2 id="world-name" aria-live="polite">-</h2>
+          <p id="world-info" class="world-info"></p>
+          <div id="level-grid" class="level-grid"></div>
+          <button id="levels-back" class="secondary" type="button" data-i18n="back">Back</button>
+        </section>
+        <section id="panel-result" class="panel" hidden>
+          <h2 id="result-title">Yummy!</h2>
+          <p id="result-stars" class="stars" role="img"></p>
+          <p id="result-detail" role="status"></p>
+          <div class="actions">
+            <button id="result-next" class="primary" type="button"><span data-i18n="next">Next level</span> <span aria-hidden="true">&#8594;</span></button>
+            <button id="result-retry" class="secondary" type="button" data-i18n="retry">Retry</button>
+            <button id="result-levels" class="secondary" type="button" data-i18n="levels">Levels</button>
+          </div>
+        </section>
+        <section id="panel-paused" class="panel" hidden>
+          <h2 data-i18n="paused">Paused</h2>
+          <div class="actions">
+            <button id="resume" class="primary" type="button" data-i18n="resume">Resume</button>
+            <button id="paused-restart" class="secondary" type="button" data-i18n="retry">Retry</button>
+            <button id="paused-levels" class="secondary" type="button" data-i18n="levels">Levels</button>
+          </div>
+          <a class="player-guide" href="../help.html#cut-the-rope" target="_blank" rel="noopener" data-i18n="help">Help (new tab)</a>
+        </section>
+      </div>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div id="fatal" class="fatal" role="alert" hidden>The game could not start. Reload the page or <a href="../index.html">return to the menu</a>.</div>
+    </section>
+    <p id="fullscreen-status" class="fullscreen-status" role="status"></p>
+    </div>
+    <footer><span data-i18n="footer">HAJNOWKA / PODLASIE</span><span data-i18n="version">VERSION 0.1</span></footer>
+  </main>
+  <dialog id="shop" aria-labelledby="shop-title">
+    <header class="shop-header">
+      <div><span class="eyebrow" data-i18n="shopEyebrow">DRESS UP</span><h2 id="shop-title" data-i18n="shopTitle">Shop</h2></div>
+      <button id="shop-close" class="icon" type="button" data-i18n-title="close" title="Close shop" aria-label="Close shop">&#215;</button>
+    </header>
+    <div class="shop-toolbar"><span class="shop-balance"><span aria-hidden="true">&#9670;</span> <b id="shop-wallet">0</b></span>
+      <div class="shop-tabs">
+        <button id="tab-outfits" type="button" data-i18n="outfits" aria-pressed="true">Outfits</button>
+        <button id="tab-wrappers" type="button" data-i18n="wrappers" aria-pressed="false">Sweets</button>
+        <button id="tab-trails" type="button" data-i18n="trails" aria-pressed="false">Cut trails</button>
+      </div></div>
+    <div id="shop-grid" class="shop-grid"></div>
+    <p id="shop-status" role="status"></p>
+  </dialog>
+</body>
+</html>

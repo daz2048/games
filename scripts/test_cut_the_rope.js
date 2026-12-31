@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const engine = require('../cut-the-rope-0.1/engine.js');
@@ -123,6 +124,17 @@ test('sliding pins and winches move at a limited speed', () => {
   run(reel, FPS);
   assert.equal(reel.ropes[0].length, 50);
   assert.ok(Math.abs(distance(reel.candy, reel.ropes[0]) - 50) < 1);
+});
+
+test('every text exists in English and Polish, including level tips and page labels', () => {
+  const { TEXT } = require('../cut-the-rope-0.1/i18n.js');
+  const { LEVELS } = require('../cut-the-rope-0.1/levels.js');
+  const page = fs.readFileSync(path.join(__dirname, '../cut-the-rope-0.1/index.html'), 'utf8');
+  assert.deepEqual(Object.keys(TEXT.pl).sort(), Object.keys(TEXT.en).sort());
+  const used = [...page.matchAll(/data-i18n(?:-title|-aria)?="([^"]+)"/g)].map(match => match[1]);
+  for (const key of [...used, ...LEVELS.map(level => level.tip).filter(Boolean)]) {
+    assert.ok(TEXT.en[key], `missing text ${key}`);
+  }
 });
 
 test('mushrooms bounce, logs teleport and switches turn gravity over', () => {
