@@ -110,9 +110,12 @@ function placeStars(design, def, plan, goal) {
   }
   const total = lengths[lengths.length - 1];
   const start = def.candy;
+  // Stars must be earned, so none may sit where the candy goes by itself.
+  const idle = play(def, [], { frames: FPS * 8, path: true }).path;
   const usable = point => point[0] >= 28 && point[0] <= 932 && point[1] >= 28 && point[1] <= 512
     && dist(point, start) >= 48 && dist(point, goal) >= 62 && thornGap(def, point) >= 30
-    && (def.logs || []).every(([x1, y1]) => dist(point, [x1, y1]) >= 34);
+    && (def.logs || []).every(([x1, y1]) => dist(point, [x1, y1]) >= 34)
+    && idle.every(other => dist(point, other) > 37);
   const chosen = [];
   const wanted = design.stars || [0.2, 0.52, 0.82];
   wanted.forEach(want => {
@@ -135,13 +138,49 @@ function placeStars(design, def, plan, goal) {
   return chosen;
 }
 
-function build(design) {
+const RELATIVE = ['bubbles', 'bellows', 'thorns', 'autos', 'mushrooms', 'logs'];
+
+/* Items written as { on: frame, dx, dy } are placed relative to where the candy is at that frame,
+ * in order of frame, so each one builds on the route made by the earlier ones. */
+function place(design, plan) {
   const def = layout(design);
+  const later = [];
+  for (const kind of RELATIVE) {
+    if (!def[kind]) continue;
+    def[kind] = def[kind].map((item, i) => {
+      if (item.on === undefined) return item;
+      later.push({ kind, i, item });
+      return null;
+    });
+  }
+  const current = () => {
+    const copy = { ...def };
+    for (const kind of RELATIVE) if (copy[kind]) copy[kind] = copy[kind].filter(Boolean);
+    return copy;
+  };
+  for (const { kind, i, item } of later.sort((a, b) => a.item.on - b.item.on)) {
+    const { path: trail } = play(current(), plan, { frames: item.on, path: true });
+    if (trail.length <= item.on) throw new Error(`the candy is gone before frame ${item.on} (${kind})`);
+    const { on, dx = 0, dy = 0, back = 90, ...rest } = item;
+    const x = round(trail[on][0] + dx);
+    const y = round(trail[on][1] + dy);
+    if (kind === 'bubbles') def[kind][i] = [x, y];
+    else if (kind === 'bellows') {
+      const angle = rest.angle || 0;
+      def[kind][i] = [round(x - Math.cos(angle * Math.PI / 180) * back), round(y - Math.sin(angle * Math.PI / 180) * back), angle];
+    } else if (kind === 'logs') def[kind][i] = [x, y, ...rest.exit, rest.angle];
+    else def[kind][i] = { x, y, ...rest };
+  }
+  return def;
+}
+
+function build(design) {
   let plan = design.plan;
   if (plan.some(action => action[0] === '?')) {
     if (!Array.isArray(design.goal)) throw new Error('searched moves need a fixed goal');
-    plan = search({ ...def, goal: design.goal }, plan);
+    plan = search({ ...layout(design), goal: design.goal }, plan);
   }
+  const def = place(design, plan);
   const goal = placeGoal(design, def, plan);
   const stars = placeStars(design, def, plan, goal);
   return { ...def, goal, stars, solution: plan };
@@ -155,7 +194,10 @@ function check(level) {
   if (run.state !== 'won') problems.push(`solution ends ${run.state} (${run.reason || 'time'}) at frame ${run.frame}`);
   else if (run.stars !== 3) problems.push(`solution collects ${run.stars} stars`);
   if (run.used < solution.length) problems.push(`only ${run.used} of ${solution.length} moves are used`);
-  if (play(def, [], { frames: FPS * 30 }).state === 'won') problems.push('wins without any move');
+  const idle = play(def, [], { frames: FPS * 30 });
+  if (idle.state === 'won') problems.push('wins without any move');
+  if (idle.stars) problems.push('a star is collected without any move');
+  if ((level.autos || []).some(auto => dist(level.candy, [auto.x, auto.y]) < auto.r + 8)) problems.push('a ring grabs the candy at the start');
   const [gx, gy] = level.goal;
   if (gx < 55 || gx > 905 || gy < 80 || gy > 488) problems.push(`bison out of place at ${gx},${gy}`);
   if (thornGap(def, level.goal) < 44) problems.push('thorns cover the bison');
@@ -166,6 +208,28 @@ function check(level) {
   level.stars.forEach((star, i) => {
     if (level.stars.slice(i + 1).some(other => dist(star, other) < 36)) problems.push('stars overlap');
     if (dist(star, level.goal) < 45) problems.push('a star hides behind the bison');
+  });
+  if (level.bellows && level.bellows.some(([x, y]) => x < 30 || x > 930 || y < 30 || y > 510)) problems.push('bellows off screen');
+  for (const key of ['bubbles', 'autos']) {
+    const items = (level[key] || []).map(item => (Array.isArray(item) ? item : [item.x, item.y]));
+    if (items.some(([x, y]) => x < 30 || x > 930 || y < 30 || y > 510)) problems.push(`${key} off screen`);
+  }
+  if ((level.mushrooms || []).some(({ x, y }) => x < 40 || x > 920 || y < 60 || y > 520)) problems.push('mushroom off screen');
+  if ((level.logs || []).some(([x1, y1, x2, y2]) => [x1, x2].some(x => x < 36 || x > 924) || [y1, y2].some(y => y < 36 || y > 504))) problems.push('log off screen');
+  (level.ropes || []).forEach(rope => {
+    const [x, y] = rope.rail ? rope.rail : [rope.x, rope.y];
+    if (x < 14 || x > 946 || y < 14 || y > 520) problems.push('rope anchor off screen');
+  });
+  (level.thorns || []).forEach(thorn => {
+    const { x1, y1, x2, y2 } = engine.thornShape(thorn, 0);
+    const near = engine.closestOnSegment(level.candy[0], level.candy[1], x1, y1, x2, y2);
+    if (dist(level.candy, [near.x, near.y]) < 40) problems.push('thorns touch the candy at the start');
+    const anchored = world.ropes.some(rope => {
+      if (!rope.attached) return false;
+      const at = engine.closestOnSegment(rope.x, rope.y, x1, y1, x2, y2);
+      return dist([rope.x, rope.y], [at.x, at.y]) < 20;
+    });
+    if (anchored) problems.push('thorns cover a rope anchor');
   });
   if (run.state === 'won') {
     solution.forEach((action, i) => {

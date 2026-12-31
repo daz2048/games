@@ -137,6 +137,30 @@ test('every text exists in English and Polish, including level tips and page lab
   }
 });
 
+test('every level is beatable with three stars and none wins by itself', () => {
+  const { LEVELS } = require('../cut-the-rope-0.1/levels.js');
+  LEVELS.forEach((level, i) => {
+    const run = engine.simulate(level, level.solution);
+    assert.deepEqual([run.state, run.stars, run.failed], ['won', 3, 0], `level ${i + 1}: ${run.reason}`);
+    assert.notEqual(engine.simulate(level, [], { frames: FPS * 30 }).state, 'won', `level ${i + 1} wins by itself`);
+  });
+});
+
+test('levels.js matches the designs and each move has at least 0.2 s of slack', () => {
+  const builder = require('./build_cut_the_rope_levels.js');
+  const { LEVELS } = require('../cut-the-rope-0.1/levels.js');
+  const layouts = new Set();
+  LEVELS.forEach((level, i) => {
+    const { world, index, ...data } = level;
+    assert.deepEqual(builder.check(data), [], `level ${i + 1}`);
+    layouts.add(JSON.stringify([data.candy, data.ropes, data.goal, data.thorns, data.bubbles]));
+  });
+  assert.equal(layouts.size, LEVELS.length, 'two levels share a layout');
+  const worlds = builder.sources().map(({ id, designs }) => ({ id, levels: designs.map(builder.build) }));
+  const file = fs.readFileSync(path.join(__dirname, '../cut-the-rope-0.1/levels.js'), 'utf8');
+  assert.equal(file, builder.render(worlds), 'run node scripts/build_cut_the_rope_levels.js');
+});
+
 test('mushrooms bounce, logs teleport and switches turn gravity over', () => {
   const bounce = engine.createWorld({ candy: [480, 100], mushrooms: [{ x: 480, y: 400, length: 120 }] });
   const events = run(bounce, FPS);
