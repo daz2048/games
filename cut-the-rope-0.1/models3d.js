@@ -214,10 +214,14 @@ export function createBison(kit, outfit) {
   return { root, update };
 }
 
-export function createCandy(kit, wrapper) {
-  const { THREE, ball, cone, at, group, texture } = kit;
+const candyMaps = new WeakMap();
+
+function wrapperTexture(kit, wrapper) {
   const [base, accent] = wrapper.colors;
-  const map = texture(256, (ctx, size) => {
+  if (!candyMaps.has(kit)) candyMaps.set(kit, new Map());
+  const cache = candyMaps.get(kit);
+  if (cache.has(wrapper.id)) return cache.get(wrapper.id);
+  const map = kit.texture(256, (ctx, size) => {
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, size, size);
     ctx.fillStyle = accent;
@@ -250,6 +254,14 @@ export function createCandy(kit, wrapper) {
       }
     }
   });
+  cache.set(wrapper.id, map);
+  return map;
+}
+
+export function createCandy(kit, wrapper) {
+  const { THREE, ball, cone, at, group } = kit;
+  const accent = wrapper.colors[1];
+  const map = wrapperTexture(kit, wrapper);
   const shine = wrapper.id === 'gold' ? { metalness: 0.55, roughness: 0.25 } : { roughness: 0.22 };
   const core = new THREE.Mesh(kit.sphere(), new THREE.MeshStandardMaterial({ map, ...shine }));
   core.scale.set(18, 18, 18);
