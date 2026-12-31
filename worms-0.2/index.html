@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#16314a">
+  <meta name="description" content="Worms Armageddon 1999 · 0.2: an unofficial 3D turn-based artillery game with a campaign, skirmish matches and a computer opponent. Free in the browser from Ekipa spod Lipy.">
+  <title>Worms Armageddon 1999 · 0.2 | Ekipa spod Lipy</title>
+  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="../player-links.css">
+  <link rel="stylesheet" href="../game-fullscreen.css">
+  <script defer src="../game-menu-shortcut.js"></script>
+  <script defer src="../game-fullscreen.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "#sim/ai": "./sim/ai.js?v=1",
+      "#sim/combat": "./sim/combat.js?v=1",
+      "#sim/constants": "./sim/constants.js?v=1",
+      "#sim/mapgen": "./sim/mapgen.js?v=1",
+      "#sim/match": "./sim/match.js?v=1",
+      "#sim/objectives": "./sim/objectives.js?v=1",
+      "#sim/ordnance": "./sim/ordnance.js?v=1",
+      "#sim/physics": "./sim/physics.js?v=1",
+      "#sim/rng": "./sim/rng.js?v=1",
+      "#sim/terrain": "./sim/terrain.js?v=1",
+      "#sim/weapons": "./sim/weapons.js?v=1",
+      "#render/camera-rig": "./render/camera-rig.js?v=1",
+      "#render/effects3d": "./render/effects3d.js?v=1",
+      "#render/labels2d": "./render/labels2d.js?v=1",
+      "#render/models3d": "./render/models3d.js?v=1",
+      "#render/shapes3d": "./render/shapes3d.js?v=1",
+      "#render/terrain-field": "./render/terrain-field.js?v=1",
+      "#render/terrain3d": "./render/terrain3d.js?v=1",
+      "#render/themes3d": "./render/themes3d.js?v=1",
+      "#render/three": "./render/three.js?v=1",
+      "#render/view3d": "./render/view3d.js?v=1",
+      "#render/world3d": "./render/world3d.js?v=1",
+      "#ui/audio": "./ui/audio.js?v=1",
+      "#ui/hud": "./ui/hud.js?v=1",
+      "#ui/icons": "./ui/icons.js?v=1",
+      "#ui/input": "./ui/input.js?v=1"
+    }
+  }
+  </script>
+  <script type="module" src="main.js?v=1"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="icon home" href="../index.html" title="Games menu (H)" aria-label="Games menu" aria-keyshortcuts="H">&#8962;</a>
+      <div class="brand"><span>EKIPA SPOD LIPY PRESENTS</span><strong>Worms <em>Armageddon 1999</em> <small>0.2 · 3D</small></strong></div>
+      <div class="tools">
+        <button id="fullscreen" class="icon" type="button" title="Fullscreen (F)" aria-label="Fullscreen" aria-keyshortcuts="F" aria-pressed="false" disabled>&#9974;</button>
+        <button id="camera" class="icon" type="button" title="Camera: follow (C)" aria-label="Camera: follow" aria-keyshortcuts="C" disabled>&#127909;</button>
+        <button id="sound" class="icon" type="button" title="Sound (S)" aria-label="Sound" aria-pressed="false" aria-keyshortcuts="S">&#9835;</button>
+        <button id="pause" class="icon" type="button" title="Pause (P)" aria-label="Pause" aria-keyshortcuts="P" disabled>&#9208;</button>
+        <button id="restart" class="icon" type="button" title="Restart (R)" aria-label="Restart" aria-keyshortcuts="R" disabled>&#8635;</button>
+      </div>
+    </header>
+
+    <div class="fullscreen-area">
+      <section id="playfield" class="playfield" aria-label="Worms battlefield">
+        <canvas id="stage" aria-hidden="true"></canvas>
+        <canvas id="labels" aria-hidden="true"></canvas>
+        <div id="hud" class="hud" hidden>
+          <div class="hud-top">
+            <div id="team-bars" class="team-bars" aria-label="Team health"></div>
+            <div class="turn-box">
+              <div class="timer" id="timer" role="timer" aria-label="Turn timer"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="19"/><circle id="timer-ring" class="ring" cx="22" cy="22" r="19"/></svg><b id="timer-text">45</b></div>
+              <div id="turn-name" class="turn-name"></div>
+            </div>
+            <div class="wind-box" aria-label="Wind"><span class="wind-label">WIND</span><div class="wind-bar"><i id="wind-fill"></i></div><b id="wind-text">calm</b></div>
+          </div>
+          <div id="banner" class="banner" aria-hidden="true"></div>
+          <div class="hud-bottom">
+            <div id="weapon-info" class="weapon-info"><b id="weapon-name"></b><span id="weapon-note"></span><span id="weapon-fuse"></span></div>
+            <div class="power" aria-hidden="true"><i id="power-fill"></i></div>
+            <div id="weapon-bar" class="weapon-bar" role="toolbar" aria-label="Tools"></div>
+          </div>
+        </div>
+        <div id="overlay" class="overlay">
+          <section id="panel-menu" class="panel">
+            <span class="eyebrow">UNOFFICIAL 3D BROWSER GAME</span>
+            <h1>Worms <em>Armageddon 1999</em></h1>
+            <p>Take turns, blast the island apart and be the last team standing.</p>
+            <div class="form">
+              <label>Battlefield
+                <select id="map">
+                  <option value="island">Moonlit Island</option>
+                  <option value="cliffs">Twin Cliffs</option>
+                  <option value="archipelago">Archipelago</option>
+                  <option value="valley">Wooden Bridge</option>
+                  <option value="caverns">Caverns</option>
+                  <option value="random">Surprise me</option>
+                </select>
+              </label>
+              <label>Computer
+                <select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select>
+              </label>
+              <label>Wormlings per team
+                <select id="size"><option>2</option><option selected>3</option><option>4</option></select>
+              </label>
+            </div>
+            <div class="actions">
+              <button id="play-computer" class="primary" type="button">Play the computer</button>
+              <button id="play-local" class="secondary" type="button">Two players</button>
+            </div>
+            <p class="instructions"><strong>Keyboard:</strong> arrows move and aim, <kbd>W</kbd> jumps, hold <kbd>Space</kbd> and release to fire, <kbd>1</kbd>–<kbd>9</kbd> or <kbd>Q</kbd>/<kbd>E</kbd> change tool, <kbd>P</kbd> pauses. <strong>Mouse:</strong> point to aim, hold the left button to charge.</p>
+            <a class="player-guide" href="../help.html#worms" target="_blank" rel="noopener">Help (new tab)</a>
+          </section>
+          <section id="panel-paused" class="panel" hidden>
+            <h2>Taking a breather</h2>
+            <div class="actions">
+              <button id="resume" class="primary" type="button">Resume</button>
+              <button id="paused-menu" class="secondary" type="button">Quit to menu</button>
+            </div>
+            <a class="player-guide" href="../help.html#worms" target="_blank" rel="noopener">Help (new tab)</a>
+          </section>
+          <section id="panel-result" class="panel" hidden>
+            <span class="eyebrow">MATCH COMPLETE</span>
+            <h2 id="result-title" tabindex="-1"></h2>
+            <p id="result-detail" role="status"></p>
+            <div class="actions">
+              <button id="again" class="primary" type="button">Play again</button>
+              <button id="result-menu" class="secondary" type="button">Menu</button>
+            </div>
+          </section>
+        </div>
+        <div id="file-notice" class="notice" hidden>
+          <h2>Start the local server</h2>
+          <p>Worms 0.2 uses modern browser features that cannot run from a file. Run <code>python3 scripts/game-server.py start</code> in the repository and open <code>http://localhost:8765/worms-0.2/</code>, or play it online.</p>
+          <p><a href="../worms-0.1/">Worms 0.1</a> still works from a file.</p>
+        </div>
+        <div id="fatal" class="notice" role="alert" hidden>The game could not start. Reload the page or <a href="../index.html">return to the games menu</a>.</div>
+        <p id="announcement" class="sr-only" aria-live="polite"></p>
+      </section>
+    </div>
+    <p id="fullscreen-status" class="fullscreen-status" role="status"></p>
+
+    <div id="controls" class="controls" aria-label="On-screen controls">
+      <div class="control-group">
+        <button type="button" data-hold="left" aria-label="Move left">&#9664;</button>
+        <button type="button" data-hold="right" aria-label="Move right">&#9654;</button>
+        <button type="button" data-tap="jump">Jump</button>
+      </div>
+      <div class="control-group">
+        <button type="button" data-hold="down" aria-label="Aim lower">&#9660;</button>
+        <button type="button" data-hold="up" aria-label="Aim higher">&#9650;</button>
+        <button type="button" data-tap="prev" aria-label="Previous tool">&#9664; Tool</button>
+        <button type="button" data-tap="next" aria-label="Next tool">Tool &#9654;</button>
+        <button type="button" id="fire" class="fire">Hold to fire</button>
+      </div>
+    </div>
+    <p class="footnote">Arrows: move / aim · W: jump · Hold Space: charge, release to fire · 1–9, Q / E: tool · [ ]: fuse · P: pause · F: fullscreen · H: games menu</p>
+    <footer><span>ORIGINAL ISLAND BATTLES</span><span>VERSION 0.2</span></footer>
+  </main>
+  <script>if (location.protocol === 'file:') { document.getElementById('file-notice').hidden = false; document.getElementById('overlay').hidden = true; }</script>
+</body>
+</html>

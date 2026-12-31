@@ -1,10 +1,10 @@
 // The computer opponent. It plans with the simulation's own projectile stepper, then plays the plan
 // through the same input object a person uses: it walks, switches tool, aims, charges and fires.
-import { createRng } from './rng.js';
-import { WEAPONS } from './weapons.js';
-import { activeWorm, ammoFor, neutralInput } from './match.js';
-import { traceShot } from './combat.js';
-import { simulateShot } from './ordnance.js';
+import { createRng } from '#sim/rng';
+import { WEAPONS } from '#sim/weapons';
+import { activeWorm, ammoFor, neutralInput } from '#sim/match';
+import { traceShot } from '#sim/combat';
+import { simulateShot } from '#sim/ordnance';
 
 export const DIFFICULTIES = {
   easy: { angleError: 7, powerError: 0.13, pickTop: 6, think: [1.4, 2.4], greed: 0.7, walk: 2 },
@@ -172,8 +172,7 @@ export function createAI({ difficulty = 'normal', seed = 11 } = {}) {
           return input;
         }
         if (worm.facing !== plan.facing) {
-          if (plan.facing > 0) input.right = true;
-          else input.left = true;
+          input.face = plan.facing;
           return input;
         }
         const diff = plan.angle - worm.aim;

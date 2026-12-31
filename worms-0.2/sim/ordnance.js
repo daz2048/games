@@ -1,7 +1,7 @@
 // Projectiles and other placed ordnance: creation, per-tick movement and what happens when they finish.
-import { explode, pushEvent } from './combat.js';
-import { moveBody, stepWorm } from './physics.js';
-import { WEAPONS, shotSpeed } from './weapons.js';
+import { explode, pushEvent } from '#sim/combat';
+import { moveBody, stepWorm } from '#sim/physics';
+import { WEAPONS, shotSpeed } from '#sim/weapons';
 
 export const WIND_ACCEL = 9;
 

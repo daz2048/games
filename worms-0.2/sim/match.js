@@ -9,16 +9,17 @@
 //   fuse                    -1 | +1    change grenade/keg fuse
 //   target                  {x, y}     map click for targeted tools
 //   aim                     degrees    absolute aim (mouse), overrides up/down
+//   face                    -1 | 1     turn to face a side without walking (mouse aiming)
 //   skip                    edge       end the turn without attacking
-import { ARSENALS, WEAPONS, WEAPON_IDS, isCharged } from './weapons.js';
-import { CHARGE_MIN_SPEED, DT, TURN, WORM } from './constants.js';
-import { explode, hurt, kill, meleeTargets, pushEvent, traceShot } from './combat.js';
-import { findStandable, generateTerrain } from './mapgen.js';
-import { launch, moveBody, stepWorm } from './physics.js';
-import { createRng } from './rng.js';
-import { carveCircle, fillSegment, overlaps, surfaceBelow } from './terrain.js';
-import { checkObjective } from './objectives.js';
-import { finishProjectile, makeAirstrike, makeBison, makeDrop, makeSeeker, makeShot, stepProjectile } from './ordnance.js';
+import { ARSENALS, WEAPONS, WEAPON_IDS, isCharged } from '#sim/weapons';
+import { CHARGE_MIN_SPEED, DT, TURN, WORM } from '#sim/constants';
+import { explode, hurt, kill, meleeTargets, pushEvent, traceShot } from '#sim/combat';
+import { findStandable, generateTerrain } from '#sim/mapgen';
+import { launch, moveBody, stepWorm } from '#sim/physics';
+import { createRng } from '#sim/rng';
+import { carveCircle, fillSegment, overlaps, surfaceBelow } from '#sim/terrain';
+import { checkObjective } from '#sim/objectives';
+import { finishProjectile, makeAirstrike, makeBison, makeDrop, makeSeeker, makeShot, stepProjectile } from '#sim/ordnance';
 
 export const AIM_RATE = 75;
 const NAMES = ['Pip', 'Pebble', 'Moss', 'Cove', 'Bruno', 'Maks', 'Hela', 'Burek', 'Zbyszek', 'Basia', 'Kuba', 'Tosia',
@@ -28,7 +29,7 @@ const BARREL = { radius: 60, damage: 48, push: 320 };
 
 export const neutralInput = () => ({
   left: false, right: false, up: false, down: false, jump: false, hop: false, charge: false,
-  select: null, fuse: 0, target: null, aim: null, skip: false,
+  select: null, fuse: 0, target: null, aim: null, face: 0, skip: false,
 });
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
@@ -346,6 +347,7 @@ function controlTurn(match, input, dt) {
   t.timer = Math.max(0, t.timer - dt);
   if (t.cooldown > 0) t.cooldown -= dt;
   if (input.select) selectWeapon(match, input.select);
+  if (input.face && !t.charging) w.facing = input.face > 0 ? 1 : -1;
   const def = WEAPONS[t.weapon];
   if (input.fuse && def.fuse) t.fuse = clamp(t.fuse + Math.sign(input.fuse), def.fuse[0], def.fuse[1]);
   if (input.aim !== null && input.aim !== undefined) w.aim = clamp(input.aim, -90, 90);

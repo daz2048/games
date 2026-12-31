@@ -1,6 +1,6 @@
 // Procedural battlefields. Every recipe is deterministic for a seed so levels and shared skirmish seeds repeat.
-import { createRng } from './rng.js';
-import { AIR, DIRT, PLANK, createTerrain, fillCircle, fillEllipse, fillRect, fillSegment, overlaps, removeSpecks, smooth, solidAt, surfaceBelow } from './terrain.js';
+import { createRng } from '#sim/rng';
+import { AIR, DIRT, PLANK, createTerrain, fillCircle, fillEllipse, fillRect, fillSegment, overlaps, removeSpecks, smooth, solidAt, surfaceBelow } from '#sim/terrain';
 
 export const DEFAULT_SIZE = { width: 2000, height: 900 };
 export const WATER_MARGIN = 140;

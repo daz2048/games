@@ -1,7 +1,7 @@
 // Damage, deaths and explosions.
-import { carveCircle } from './terrain.js';
-import { launch } from './physics.js';
-import { WEAPONS } from './weapons.js';
+import { carveCircle } from '#sim/terrain';
+import { launch } from '#sim/physics';
+import { WEAPONS } from '#sim/weapons';
 
 export function pushEvent(match, event) {
   if (match.events.length < 600) match.events.push(event);

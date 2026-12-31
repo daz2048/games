@@ -1,0 +1,21 @@
+// Tool icons: simple pictograms that use the current text colour plus a couple of accents.
+const wrap = body => `<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">${body}</svg>`;
+const OUT = 'stroke="#0b1622" stroke-width="1.2" stroke-linejoin="round"';
+
+export const ICONS = {
+  rocket: wrap(`<g transform="rotate(-38 16 16)"><path d="M3 14l7-3v10l-7-3z" fill="#ffb347"/><rect x="9" y="11" width="15" height="10" rx="3" fill="currentColor" ${OUT}/><path d="M24 11l7 5-7 5z" fill="#e8553a" ${OUT}/><path d="M10 11l-4-5h6zM10 21l-4 5h6z" fill="#e8553a" ${OUT}/></g>`),
+  grenade: wrap(`<circle cx="15" cy="19" r="9" fill="currentColor" ${OUT}/><rect x="11" y="6" width="8" height="5" rx="1.5" fill="#9aa4ae" ${OUT}/><path d="M19 7l6-3" stroke="#ffd36a" stroke-width="2" fill="none"/><circle cx="26" cy="4.5" r="2.5" fill="none" stroke="#ffd36a" stroke-width="1.6"/><path d="M9 17q2-4 6-4" stroke="#ffffff88" stroke-width="1.6" fill="none"/>`),
+  shotgun: wrap(`<rect x="2" y="11" width="22" height="4" rx="1.5" fill="currentColor" ${OUT}/><rect x="2" y="16" width="22" height="4" rx="1.5" fill="currentColor" ${OUT}/><path d="M22 12l8 4-4 8-6-3z" fill="#b8793e" ${OUT}/><circle cx="29" cy="9" r="1.4" fill="#ffd36a"/><circle cx="27" cy="6" r="1.2" fill="#ffd36a"/>`),
+  cluster: wrap(`<circle cx="16" cy="19" r="8" fill="currentColor" ${OUT}/><circle cx="8" cy="9" r="3.4" fill="#ffb347" ${OUT}/><circle cx="16" cy="6" r="3.4" fill="#ffb347" ${OUT}/><circle cx="24" cy="9" r="3.4" fill="#ffb347" ${OUT}/>`),
+  dynamite: wrap(`<rect x="6" y="12" width="6" height="16" rx="2" fill="#e0452f" ${OUT}/><rect x="13" y="12" width="6" height="16" rx="2" fill="#e0452f" ${OUT}/><rect x="20" y="12" width="6" height="16" rx="2" fill="#e0452f" ${OUT}/><rect x="5" y="17" width="22" height="3" fill="#f2e3b3"/><path d="M16 12q0-5 6-7" stroke="#8a6a3a" stroke-width="1.8" fill="none"/><circle cx="23" cy="5" r="2.6" fill="#ffd36a"/>`),
+  mine: wrap(`<ellipse cx="16" cy="20" rx="12" ry="5" fill="currentColor" ${OUT}/><path d="M8 20a8 7 0 0 1 16 0z" fill="#7c8894" ${OUT}/><path d="M16 12v-5M9 14l-4-4M23 14l4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="17" r="2" fill="#ff4c3a"/>`),
+  seeker: wrap(`<g transform="rotate(-30 12 20)"><rect x="3" y="17" width="14" height="6" rx="2.5" fill="currentColor" ${OUT}/><path d="M17 17l5 3-5 3z" fill="#f0c040" ${OUT}/></g><circle cx="22" cy="10" r="6.5" fill="none" stroke="#ff6a4a" stroke-width="2"/><path d="M22 1.5v5M22 13.5v5M13.5 10h5M25.5 10h5" stroke="#ff6a4a" stroke-width="2"/>`),
+  airstrike: wrap(`<path d="M3 8l12 1 9-5 2 1-4 6 5 2v2l-8-1-4 6-3-1 1-6-10-2z" fill="currentColor" ${OUT}/><circle cx="12" cy="24" r="2.6" fill="#ff8a3d"/><circle cx="19" cy="27" r="2.6" fill="#ff8a3d"/><circle cx="26" cy="23" r="2.6" fill="#ff8a3d"/>`),
+  bison: wrap(`<path d="M4 8q4-4 8 0M28 8q-4-4-8 0" stroke="#f0e6cc" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M7 10q-3 10 1 15l6 4h4l6-4q4-5 1-15-4-3-9-3t-9 3z" fill="#6a4630" ${OUT}/><ellipse cx="16" cy="24" rx="5" ry="3.4" fill="#3e2a1d"/><circle cx="12" cy="16" r="1.5" fill="#fff"/><circle cx="20" cy="16" r="1.5" fill="#fff"/>`),
+  haymaker: wrap(`<path d="M7 14q0-6 6-6h9q5 0 5 6v7q0 6-6 6h-7q-7 0-7-7z" fill="#e0452f" ${OUT}/><path d="M13 8v7M18 8v7M23 9v6" stroke="#8c1f12" stroke-width="1.4"/><rect x="2" y="12" width="6" height="12" rx="2" fill="#f2e3b3" ${OUT}/>`),
+  drill: wrap(`<path d="M30 16l-14-6v12z" fill="#c8cdd4" ${OUT}/><path d="M19 12l3 8M23 13.5l2 5" stroke="#6a7480" stroke-width="1.4"/><rect x="3" y="11" width="13" height="10" rx="3" fill="currentColor" ${OUT}/><rect x="6" y="8" width="4" height="4" fill="#ffb347"/>`),
+  warp: wrap(`<circle cx="16" cy="16" r="12" fill="none" stroke="#6fe0ff" stroke-width="2.4"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#a8f0ff" stroke-width="2.2"/><circle cx="16" cy="16" r="3" fill="#e8fbff"/><path d="M16 4a12 12 0 0 1 10 6" stroke="#fff" stroke-width="1.6" fill="none"/>`),
+  plank: wrap(`<g transform="rotate(-18 16 16)"><rect x="2" y="12" width="28" height="8" rx="1.5" fill="#b8793e" ${OUT}/><path d="M8 12v8M16 12v8M24 12v8" stroke="#7a4a1f" stroke-width="1.2"/><circle cx="5" cy="16" r="1.1" fill="#3a2a14"/><circle cx="27" cy="16" r="1.1" fill="#3a2a14"/></g>`),
+};
+
+export const icon = id => ICONS[id] ?? ICONS.grenade;

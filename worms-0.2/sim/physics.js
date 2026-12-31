@@ -1,6 +1,6 @@
 // Shared movement for everything that falls: wormlings, projectiles, crates and barrels.
-import { GRAVITY, TERMINAL_SPEED, WORM } from './constants.js';
-import { contact, overlaps } from './terrain.js';
+import { GRAVITY, TERMINAL_SPEED, WORM } from '#sim/constants';
+import { contact, overlaps } from '#sim/terrain';
 
 const probe = { nx: 0, ny: -1, count: 0 };
 const outcome = { hit: false, speed: 0, nx: 0, ny: -1, grounded: false };

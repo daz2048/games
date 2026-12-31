@@ -380,6 +380,11 @@ colour-blind patterns on terrain markers, gamepad support.
 ## 12. Progress log
 
 - 2026-12-31: plan written and committed (M0).
+- 2026-12-31: M2 vertical slice playable in the browser (WebGL): shaded destructible slab terrain with extruded walls,
+  sea, sky and ridges, skinned wormlings with bandanas and tools, projectiles, explosions with scorched craters, debris,
+  splashes, HUD, keyboard/mouse/touch input, synthesised sound, and an AI-vs-AI attract mode behind the menu. Modules load
+  through an import map with per-file `?v=` tokens (`npm run importmap`). Three full human/AI turns ran with a clean console
+  at ~120 fps (59 draw calls). Note for playtesting: the screenshot tool can lag one capture behind, so take two.
 - 2026-12-31: M1 simulation core done: terrain, five map recipes, physics, 13 tools, crates, barrels, mines,
   turn engine, baseline AI. 59 Node tests pass (`node --test worms-0.2/tests/*.test.js`), including AI-vs-AI
   matches on every recipe, determinism and a hard-beats-easy check. Found and fixed while testing: standable
