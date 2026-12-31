@@ -1,0 +1,305 @@
+#!/usr/bin/env node
+'use strict';
+
+/* Turns the hand-made level designs in cut_the_rope_levels/ into cut-the-rope-0.1/levels.js.
+ * A design is a layout plus the moves that solve it. The builder plays those moves on the real
+ * engine, puts the bison and the stars on the route and checks that the level is fair. */
+
+const fs = require('node:fs');
+const path = require('node:path');
+const engine = require('../cut-the-rope-0.1/engine.js');
+
+const ROOT = path.resolve(__dirname, '..');
+const SOURCES = path.join(__dirname, 'cut_the_rope_levels');
+const OUTPUT = path.join(ROOT, 'cut-the-rope-0.1/levels.js');
+const WORLD_IDS = ['clearing', 'forest', 'marsh', 'night', 'winter', 'grove'];
+const LEVELS_PER_WORLD = 25;
+const TOLERANCE = 12; // frames: every timed move has a window at least 0.2 s wide
+const SEARCH_FRAMES = 420;
+const { FPS } = engine;
+
+const round = value => Math.round(value * 10) / 10;
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+function layout(design) {
+  const { plan, goal, stars, ...rest } = design;
+  return rest;
+}
+
+const play = (def, plan, options) => engine.simulate(def, plan, options);
+const wins = (def, plan) => play(def, plan, { frames: FPS * 16 }).state === 'won';
+
+// Widest run of start frames around `plan[index]` that still wins.
+function window(def, plan, index) {
+  const at = plan[index][0];
+  const shifted = offset => plan.map((action, i) => (i === index ? [at + offset, ...action.slice(1)] : action));
+  let low = 0;
+  let high = 0;
+  while (low > -TOLERANCE * 2 && at + low > 0 && wins(def, shifted(low - 1))) low -= 1;
+  while (high < TOLERANCE * 2 && wins(def, shifted(high + 1))) high += 1;
+  // A move on the very first frame cannot be made early, only late.
+  return { low, high, width: high - low + 1 + (at + low === 0 ? TOLERANCE : 0) };
+}
+
+/* Finds frames for moves written as '?', choosing the middle of the widest winning window. */
+function search(def, plan) {
+  const unknown = plan.map((action, i) => (action[0] === '?' ? i : -1)).filter(i => i >= 0);
+  const filled = frames => plan.map((action, i) => (action[0] === '?' ? [frames[unknown.indexOf(i)], ...action.slice(1)] : action));
+  const winners = [];
+  const coarse = unknown.length === 1 ? 2 : unknown.length === 2 ? 6 : 12;
+  const visit = (chosen, from) => {
+    if (chosen.length === unknown.length) {
+      if (wins(def, filled(chosen))) winners.push(chosen);
+      return;
+    }
+    for (let frame = from; frame <= SEARCH_FRAMES; frame += coarse) visit([...chosen, frame], frame);
+  };
+  visit([], 0);
+  let best = null;
+  for (const frames of winners) {
+    const solved = filled(frames);
+    const slack = Math.min(...unknown.map(i => window(def, solved, i).width));
+    const score = slack * 1000 - frames.reduce((sum, frame) => sum + frame, 0);
+    if (!best || score > best.score) best = { score, plan: solved };
+    if (slack >= TOLERANCE * 3) break;
+  }
+  if (!best) throw new Error('no timing solves this level');
+  // Nudge every searched move to the middle of its window.
+  for (const i of unknown) {
+    const { low, high } = window(def, best.plan, i);
+    const centred = best.plan.map((action, k) => (k === i ? [action[0] + Math.round((low + high) / 2), ...action.slice(1)] : action));
+    if (wins(def, centred)) best.plan = centred;
+  }
+  return best.plan;
+}
+
+function placeGoal(design, def, plan) {
+  if (Array.isArray(design.goal)) return design.goal;
+  const { path: trail } = play(def, plan, { frames: FPS * 16, path: true });
+  const goal = design.goal || {};
+  if (goal.at !== undefined) {
+    if (!trail[goal.at]) throw new Error(`the candy is gone before frame ${goal.at}`);
+    return trail[goal.at].map(round);
+  }
+  const height = goal.y || 440;
+  const after = goal.after !== undefined ? goal.after : (plan.length ? plan[plan.length - 1][0] : 0) + 6;
+  for (let i = Math.max(1, after); i < trail.length; i += 1) {
+    const [before, now] = [trail[i - 1], trail[i]];
+    if ((before[1] - height) * (now[1] - height) <= 0 && before[1] !== now[1]
+      && now[0] > 55 && now[0] < 905) return [round(now[0]), height];
+  }
+  throw new Error(`the candy never crosses height ${height} after frame ${after}`);
+}
+
+function thornGap(def, point) {
+  const world = engine.createWorld(def);
+  return Math.min(1e9, ...world.thorns.map(({ shape }) => {
+    const near = engine.closestOnSegment(point[0], point[1], shape.x1, shape.y1, shape.x2, shape.y2);
+    return dist(point, [near.x, near.y]);
+  }));
+}
+
+// Three well spread points on the winning route.
+function placeStars(design, def, plan, goal) {
+  const run = play({ ...def, goal }, plan, { path: true });
+  const trail = run.path;
+  const lengths = [0];
+  for (let i = 1; i < trail.length; i += 1) {
+    const step = dist(trail[i - 1], trail[i]);
+    lengths.push(lengths[i - 1] + (step > 60 ? 0 : step)); // a teleport jump is not route
+  }
+  const total = lengths[lengths.length - 1];
+  const start = def.candy;
+  const usable = point => point[0] >= 28 && point[0] <= 932 && point[1] >= 28 && point[1] <= 512
+    && dist(point, start) >= 48 && dist(point, goal) >= 62 && thornGap(def, point) >= 30
+    && (def.logs || []).every(([x1, y1]) => dist(point, [x1, y1]) >= 34);
+  const chosen = [];
+  const wanted = design.stars || [0.2, 0.52, 0.82];
+  wanted.forEach(want => {
+    if (Array.isArray(want)) {
+      chosen.push(want);
+      return;
+    }
+    let best = null;
+    for (const spacing of [62, 48, 40]) {
+      trail.forEach((point, i) => {
+        const gap = Math.abs(lengths[i] - want * total);
+        if ((best && gap >= best.gap) || !usable(point) || chosen.some(other => dist(other, point) < spacing)) return;
+        best = { gap, point };
+      });
+      if (best) break;
+    }
+    if (!best) throw new Error(`no room for a star at ${want} of the route`);
+    chosen.push(best.point.map(round));
+  });
+  return chosen;
+}
+
+function build(design) {
+  const def = layout(design);
+  let plan = design.plan;
+  if (plan.some(action => action[0] === '?')) {
+    if (!Array.isArray(design.goal)) throw new Error('searched moves need a fixed goal');
+    plan = search({ ...def, goal: design.goal }, plan);
+  }
+  const goal = placeGoal(design, def, plan);
+  const stars = placeStars(design, def, plan, goal);
+  return { ...def, goal, stars, solution: plan };
+}
+
+// Problems that make a built level unfair or broken. An empty list means it is good.
+function check(level) {
+  const problems = [];
+  const { solution, ...def } = level;
+  const run = play(def, solution);
+  if (run.state !== 'won') problems.push(`solution ends ${run.state} (${run.reason || 'time'}) at frame ${run.frame}`);
+  else if (run.stars !== 3) problems.push(`solution collects ${run.stars} stars`);
+  if (run.used < solution.length) problems.push(`only ${run.used} of ${solution.length} moves are used`);
+  if (play(def, [], { frames: FPS * 30 }).state === 'won') problems.push('wins without any move');
+  const [gx, gy] = level.goal;
+  if (gx < 55 || gx > 905 || gy < 80 || gy > 488) problems.push(`bison out of place at ${gx},${gy}`);
+  if (thornGap(def, level.goal) < 44) problems.push('thorns cover the bison');
+  if (dist(level.goal, level.candy) < 70) problems.push('candy starts at the bison');
+  const world = engine.createWorld(def);
+  engine.step(world);
+  if (world.stars.some(star => star.taken)) problems.push('a star is collected at the start');
+  level.stars.forEach((star, i) => {
+    if (level.stars.slice(i + 1).some(other => dist(star, other) < 36)) problems.push('stars overlap');
+    if (dist(star, level.goal) < 45) problems.push('a star hides behind the bison');
+  });
+  if (run.state === 'won') {
+    solution.forEach((action, i) => {
+      const { width } = window(def, solution, i);
+      if (width < TOLERANCE) problems.push(`move ${i + 1} (${action.slice(1).join(' ')} at ${action[0]}) has only ${width} frames of slack`);
+    });
+  }
+  return problems;
+}
+
+function sources() {
+  return WORLD_IDS.map((id, i) => {
+    const file = path.join(SOURCES, `world${i + 1}.js`);
+    return { id, number: i + 1, designs: fs.existsSync(file) ? require(file) : [] };
+  });
+}
+
+function fingerprint(level) {
+  const { solution, stars, tip, goal, ...rest } = level;
+  return JSON.stringify([rest, goal]);
+}
+
+function render(worlds) {
+  const lines = worlds.map(({ id, levels }) => `    { id: '${id}', levels: [\n${levels.map(level => `      ${JSON.stringify(level)},`).join('\n')}\n    ] },`);
+  return `// Generated by scripts/build_cut_the_rope_levels.js from scripts/cut_the_rope_levels/. Do not edit by hand.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.RopeLevels = api;
+})(typeof self !== 'undefined' ? self : this, () => {
+  'use strict';
+  const WORLDS = [
+${lines.join('\n')}
+  ];
+  const LEVELS = WORLDS.flatMap((world, w) => world.levels.map((level, i) => ({ ...level, world: w, index: i })));
+  return { WORLDS, LEVELS, LEVELS_PER_WORLD: ${LEVELS_PER_WORLD} };
+});
+`;
+}
+
+function help(full) {
+  const colour = process.stdout.isTTY && !process.env.NO_COLOR && process.env.TERM !== 'dumb';
+  const paint = (code, text) => (colour ? `\u001b[${code}m${text}\u001b[0m` : text);
+  const lines = [
+    'Usage: node scripts/build_cut_the_rope_levels.js [options]',
+    '',
+    paint('1;36', 'CUT THE ROPE // LEVEL BUILDER'),
+    '',
+    paint('1', 'QUICK START'),
+    '  node scripts/build_cut_the_rope_levels.js              build and check every level',
+    '  node scripts/build_cut_the_rope_levels.js --world 2    check one world, write nothing',
+    '',
+    paint('1', 'OPTIONS'),
+    `  ${paint('32', '--world N')}   only world N (1-6); nothing is written`,
+    `  ${paint('32', '--check')}     fail if levels.js is out of date; nothing is written`,
+    `  ${paint('32', '-debug')}      print timings to stderr`,
+    `  ${paint('32', '-h')}          this help; add --full for details`,
+  ];
+  if (full) {
+    lines.push('', paint('1', 'DESIGNS'),
+      '  scripts/cut_the_rope_levels/worldN.js exports an array of layouts, each with a plan of',
+      "  [frame, move, index, value] moves. A frame of '?' is searched for (needs a fixed goal).",
+      '  goal: [x, y], { y } (first crossing after the last move) or { at: frame }.',
+      '  stars: optional route fractions or fixed points.',
+      '', paint('1', 'CHECKS'),
+      `  Three stars with the plan, no win without moves, every move has ${TOLERANCE} frames of slack.`,
+      '', paint('1', 'EXIT STATUS'), '  0 all good, 1 a level has problems or levels.js is stale, 2 bad options.',
+      '', paint('1', 'TROUBLESHOOTING'), '  "never crosses height": change the goal height or the move timing.',
+      '  Reads and writes only files in this repository; no network.');
+  }
+  lines.push('', full ? '' : 'Details: -h --full');
+  process.stdout.write(`${lines.join('\n').trimEnd()}\n`);
+}
+
+function main(argv) {
+  if (argv.includes('-h') || argv.includes('--help')) {
+    help(argv.includes('--full'));
+    return 0;
+  }
+  let only = 0;
+  const rest = [...argv];
+  let verify = false;
+  let debug = false;
+  while (rest.length) {
+    const option = rest.shift();
+    if (option === '--world') only = Number(rest.shift());
+    else if (option === '--check') verify = true;
+    else if (option === '-debug' || option === '--debug') debug = true;
+    else only = NaN;
+    if (Number.isNaN(only) || only < 0 || only > WORLD_IDS.length) {
+      process.stderr.write('Unknown option. See -h.\n');
+      return 2;
+    }
+  }
+  let failures = 0;
+  const seen = new Map();
+  const worlds = sources().filter(world => !only || world.number === only).map(({ id, number, designs }) => {
+    const levels = designs.map((design, i) => {
+      const started = Date.now();
+      const name = `level ${(number - 1) * LEVELS_PER_WORLD + i + 1}`;
+      let level = null;
+      try {
+        level = build(design);
+        const problems = check(level);
+        const twin = seen.get(fingerprint(level));
+        if (twin) problems.push(`same layout as ${twin}`);
+        seen.set(fingerprint(level), name);
+        problems.forEach(problem => process.stderr.write(`${name}: ${problem}\n`));
+        if (problems.length) failures += 1;
+      } catch (error) {
+        process.stderr.write(`${name}: ${error.message}\n`);
+        failures += 1;
+      }
+      if (debug) process.stderr.write(`  ${name} took ${Date.now() - started} ms\n`);
+      return level;
+    }).filter(Boolean);
+    process.stdout.write(`world ${number} (${id}): ${levels.length} levels\n`);
+    return { id, levels };
+  });
+  if (failures) process.stderr.write(`${failures} level(s) need attention.${debug ? '' : ' Re-run with -debug for timings.'}\n`);
+  if (only) return failures ? 1 : 0;
+  const text = render(worlds);
+  if (verify) {
+    const current = fs.existsSync(OUTPUT) ? fs.readFileSync(OUTPUT, 'utf8') : '';
+    if (current !== text) {
+      process.stderr.write('levels.js is out of date; run the builder.\n');
+      return 1;
+    }
+  } else {
+    fs.writeFileSync(OUTPUT, text);
+  }
+  return failures ? 1 : 0;
+}
+
+module.exports = { build, check, render, sources, window, TOLERANCE, LEVELS_PER_WORLD, WORLD_IDS };
+
+if (require.main === module) process.exitCode = main(process.argv.slice(2));
