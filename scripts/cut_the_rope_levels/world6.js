@@ -18,7 +18,7 @@ module.exports = [
   // 128: swing into the hollow
   { candy: [200, 190], ropes: [R(320, 60)], logs: [{ on: 66, exit: [700, 100], angle: 45 }], plan: [cut(42, 0)], goal: { y: 430 } },
   // 129: first crystal
-  { candy: [480, 360], ropes: [R(480, 250)], switches: [[860, 420]], plan: [cut(19, 0), flip(30, 0), flip(66, 0)], goal: { y: 460 }, tip: 'tipGravity' },
+  { candy: [480, 230], ropes: [R(480, 130)], switches: [[860, 380]], plan: [cut(10, 0), flip(34, 0)], goal: { y: 120 }, tip: 'tipGravity' },
   // 130: fall upwards
   { candy: [260, 400], ropes: [R(380, 440)], switches: [[870, 90]], plan: [flip(0, 0), cut(51, 0)], goal: { y: 250 } },
   // 131: up, over and down
@@ -36,7 +36,7 @@ module.exports = [
   // 137: spider portal
   { candy: [350, 220], ropes: [R(470, 80, { spider: { speed: 60, delay: 0.5 } })], logs: [{ on: 68, exit: [150, 160], angle: 0, dx: 2 }], plan: [cut(42, 0)], goal: { y: 465 } },
   // 138: ceiling of brambles
-  { candy: [200, 310], ropes: [R(320, 370)], switches: [[60, 270]], thorns: [{ x: 200, y: 40, length: 140, angle: 0 }], plan: [cut(85, 0), flip(85, 0), flip(124, 0)], goal: { y: 425 } },
+  { candy: [200, 310], ropes: [R(320, 370)], switches: [[60, 270]], thorns: [{ x: 200, y: 40, length: 140, angle: 0 }], plan: [cut(71, 0), flip(82, 0), flip(110, 0)], goal: { y: 465 }, stars: [0.18, 0.49, 0.76] },
   // 139: winch to the hollow
   { candy: [200, 250], ropes: [R(300, 80, { winch: [50, 320] })], logs: [{ on: 76, exit: [640, 130], angle: 30, dx: 8 }], plan: [reel(17, 0, 93), cut(51, 0)], goal: { y: 450 } },
   // 140: pin, log, drop
@@ -60,5 +60,5 @@ module.exports = [
   // 149: the long grove
   { candy: [120, 100], ropes: [R(120, 30)], logs: [{ on: 34, exit: [380, 440], angle: -75 }], bubbles: [{ on: 76 }], bellows: [{ on: 125, angle: 0, back: 95 }], plan: [cut(7, 0), puff(130, 0), pop(183)], goal: { y: 440 } },
   // 150: grand finale
-  { candy: [180, 200], ropes: [R(180, 70, { spider: { speed: 45, delay: 1 } }), R(330, 110)], logs: [{ on: 150, exit: [620, 250], angle: -90, dx: 2 }], switches: [[900, 60]], autos: [{ on: 61, r: 75, dx: 5, dy: 40 }], thorns: [{ x: 180, y: 480, length: 140, angle: 0 }, { x: 560, y: 420, length: 100, angle: 90 }], plan: [cut(0, 1), cut(44, 0), cut(136, 2), flip(180, 0), flip(235, 0)], goal: { y: 465 } },
+  { candy: [180, 200], ropes: [R(180, 70, { spider: { speed: 45, delay: 1 } }), R(330, 110)], logs: [{ on: 117, exit: [520, 130], angle: 0, dx: -6 }], switches: [[900, 60]], autos: [{ on: 130, r: 75, dx: -30, dy: 40 }], thorns: [{ x: 180, y: 480, length: 140, angle: 0 }, { x: 560, y: 420, length: 100, angle: 90 }], plan: [cut(10, 1), cut(92, 0), cut(180, 2), flip(191, 0), flip(232, 0)], goal: { y: 450 } },
 ];

@@ -24,7 +24,7 @@ module.exports = [
   // 9: from the right-hand post
   { candy: [760, 190], ropes: [R(620, 80), R(850, 60)], plan: [cut(15, 1), cut(54, 0)], goal: { y: 465 } },
   // 10: swing back before letting go
-  { candy: [640, 140], ropes: [R(480, 80)], plan: [cut(115, 0)], goal: { y: 435 } },
+  { candy: [640, 140], ropes: [R(480, 80)], plan: [cut(127, 0)], goal: { y: 465 } },
   // 11: low ropes, high bison
   { candy: [200, 260], ropes: [R(330, 90), R(200, 140)], plan: [cut(20, 1), cut(64, 0)], goal: { y: 420 } },
   // 12: two swings
@@ -46,7 +46,7 @@ module.exports = [
   // 20: rope triangle
   { candy: [620, 260], ropes: [R(470, 80), R(770, 80), R(620, 440, { length: 190 })], plan: [cut(18, 2), cut(33, 0), cut(69, 1)], goal: { y: 445 } },
   // 21: all the way across
-  { candy: [110, 130], ropes: [R(270, 60)], plan: [cut(41, 0)], goal: { y: 465 } },
+  { candy: [110, 130], ropes: [R(270, 60)], plan: [cut(51, 0)], goal: { y: 460 } },
   // 22: catch, swing, drop
   { candy: [700, 80], ropes: [R(700, 30), R(540, 40, { length: 260 })], plan: [cut(20, 0), cut(96, 1)], goal: { y: 450 } },
   // 23: three hand-overs

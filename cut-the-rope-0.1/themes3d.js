@@ -18,14 +18,19 @@ export const THEMES = [
 export function createThemes(kit, { scene, sun, hemisphere }) {
   const { THREE, ball, box, rod, cone, at, group, material, geometry, texture } = kit;
   let current = null;
+  const skies = new Map();
 
+  // One sky per world, kept for the life of the view.
   function skyTexture(theme) {
-    return texture(256, (ctx, size) => {
-      const fill = ctx.createLinearGradient(0, 0, 0, size);
-      theme.sky.forEach((color, i) => fill.addColorStop(i / (theme.sky.length - 1) * 0.8, color));
-      ctx.fillStyle = fill;
-      ctx.fillRect(0, 0, size, size);
-    });
+    if (!skies.has(theme)) {
+      skies.set(theme, texture(256, (ctx, size) => {
+        const fill = ctx.createLinearGradient(0, 0, 0, size);
+        theme.sky.forEach((color, i) => fill.addColorStop(i / (theme.sky.length - 1) * 0.8, color));
+        ctx.fillStyle = fill;
+        ctx.fillRect(0, 0, size, size);
+      }));
+    }
+    return skies.get(theme);
   }
 
   const still = object => {
@@ -132,7 +137,6 @@ export function createThemes(kit, { scene, sun, hemisphere }) {
     const ambient = [];
 
     scene.background = skyTexture(theme);
-    owned.push(scene.background);
     scene.fog = new THREE.Fog(theme.fog, 1500, 3400);
     sun.color.set(theme.sun);
     sun.intensity = theme.light;

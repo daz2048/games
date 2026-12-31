@@ -20,11 +20,11 @@ module.exports = [
   // 104: double bounce
   { candy: [180, 110], ropes: [R(180, 40)], mushrooms: [{ on: 40, length: 80, angle: 18, dy: 27 }, { on: 90, length: 80, angle: 12, dy: 27 }], plan: [cut(10, 0)], goal: { y: 440 }, easy: true },
   // 105: first winch
-  { candy: [330, 160], ropes: [R(480, 50, winch(60, 340))], plan: [reel(10, 0, 100), cut(70, 0)], goal: { y: 450 }, tip: 'tipWinch' },
+  { candy: [330, 160], ropes: [R(480, 50, { winch: [60, 340] })], plan: [reel(10, 0, 127), cut(105, 0)], goal: { y: 325 }, tip: 'tipWinch' },
   // 106: let it out
   { candy: [480, 130], ropes: [R(480, 50, winch(40, 320)), R(330, 120, { length: 260 })], plan: [reel(10, 0, 260), cut(70, 0), cut(120, 1)], goal: { y: 460 } },
   // 107: whip it round
-  { candy: [260, 250], ropes: [R(430, 80, { winch: [60, 300] })], plan: [reel(24, 0, 110), cut(53, 0)], goal: { y: 425 } },
+  { candy: [260, 250], ropes: [R(430, 80, { winch: [60, 300] })], plan: [reel(32, 0, 113), cut(55, 0)], goal: { y: 425 } },
   // 108: first moving thorns
   { candy: [480, 120], ropes: [R(480, 40)], thorns: [thorn(300, 330, 110, 0, { move: [360, 0, 3, 0] })], plan: [cut(70, 0)], goal: { y: 460 }, tip: 'tipMoving' },
   // 109: spinning bramble

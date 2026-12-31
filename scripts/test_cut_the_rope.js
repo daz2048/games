@@ -173,6 +173,12 @@ test('mushrooms bounce, logs teleport and switches turn gravity over', () => {
   assert.equal(logs.ropes[0].attached, false, 'logs take the candy off its ropes');
   assert.equal(logs.candy.x, 700);
 
+  const tied = engine.createWorld({ candy: [200, 100], ropes: [{ x: 200, y: 40, length: 900, spider: { delay: 9, speed: 1 } }], logs: [[200, 300, 700, 200, -90]] });
+  const loose = run(tied, FPS * 2 / 3);
+  const [x, y] = loose.find(event => event.type === 'cut').shape.at(-1);
+  assert.ok(Math.hypot(x - 200, y - 300) < 40, 'the loose rope ends at the entrance, not the exit');
+  assert.ok(loose.some(event => event.type === 'spider-fall' && Math.abs(event.x - 200) < 1));
+
   const flip = engine.createWorld({ candy: [480, 300], switches: [[100, 100]] });
   engine.act(flip, ['gravity', 0]);
   run(flip, FPS / 3);

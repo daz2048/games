@@ -135,11 +135,14 @@
   function cut(world, index, at) {
     const rope = world.ropes[index];
     if (!rope || !rope.attached) return false;
+    // Taken now, because a hollow log moves the candy before anyone reads the event.
+    const shape = ropeShape(world, index, 18);
     rope.attached = false;
-    emit(world, 'cut', { rope: index, x: at ? at.x : null, y: at ? at.y : null });
+    emit(world, 'cut', { rope: index, x: at ? at.x : null, y: at ? at.y : null, shape });
     if (rope.spider && !rope.spider.gone) {
       rope.spider.gone = true;
-      emit(world, 'spider-fall', { rope: index });
+      const [x, y] = shape[Math.round(clamp(rope.spider.along / rope.length, 0, 1) * (shape.length - 1))];
+      emit(world, 'spider-fall', { rope: index, x, y });
     }
     return true;
   }

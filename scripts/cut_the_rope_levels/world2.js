@@ -10,7 +10,7 @@ module.exports = [
   // 26: first bubble
   { candy: [480, 130], ropes: [R(480, 40)], bubbles: [[480, 340]], plan: [cut(10, 0), pop(150)], goal: { y: 460 }, tip: 'tipBubble' },
   // 27: swing into a bubble
-  { candy: [340, 190], ropes: [R(460, 60)], bubbles: [{ on: 68 }], plan: [cut(36, 0), pop(150)], goal: { y: 465 } },
+  { candy: [340, 190], ropes: [R(460, 60)], bubbles: [{ on: 60 }], plan: [cut(36, 0), pop(150)], goal: { y: 465 } },
   // 28: first bellows
   { candy: [480, 210], ropes: [R(480, 60)], bellows: [{ on: 20, angle: 0, back: 100 }], plan: [puff(20, 0), cut(48, 0)], goal: { y: 460 }, tip: 'tipBellows' },
   // 29: blow it sideways while it falls
@@ -54,7 +54,7 @@ module.exports = [
   // 48: bubble twice over
   { candy: [200, 140], ropes: [R(200, 40)], bubbles: [[200, 310], { on: 192 }], bellows: [{ on: 76, angle: 0, back: 75 }], plan: [cut(10, 0), puff(93, 0), pop(162), pop(270)], goal: { y: 465 } },
   // 49: cross wind
-  { candy: [800, 260], ropes: [R(680, 90), R(860, 120)], bellows: [{ on: 50, angle: 180, back: 90 }, { on: 89, angle: -90, back: 85 }], plan: [cut(10, 1), puff(62, 0), cut(62, 0), puff(90, 1)], goal: { y: 440 } },
+  { candy: [800, 260], ropes: [R(680, 90), R(860, 120)], bellows: [{ on: 50, angle: 175, back: 95 }, { on: 89, angle: -90, back: 85 }], plan: [cut(3, 1), puff(76, 0), cut(78, 0), puff(79, 1)], goal: { y: 460 } },
   // 50: forest finale
   { candy: [180, 330], ropes: [R(180, 460)], bubbles: [[180, 330], { on: 239 }], bellows: [{ on: 58, angle: -5, back: 80 }, { on: 131, angle: -10, back: 90 }], plan: [cut(27, 0), puff(70, 0), puff(120, 1), pop(199), pop(310)], goal: { y: 360 } },
 ];

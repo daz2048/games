@@ -110,7 +110,14 @@
     screen: 'menu', index: nextToPlay(), world: null, level: null, clock: 0, accumulator: 0,
     stubs: [], falls: new Map(), swipe: [], selected: -1, showNumbers: false, hint: null, golden: null,
     ending: 0, candy: { x: 0, y: 0, scale: 1, angle: 0, visible: true }, tipShown: true, noticeTimer: 0,
+    pointer: null, fails: 0, result: null,
   };
+
+  // A finger or button still held must not act on a new or resumed level.
+  function dropPointer() {
+    game.pointer = null;
+    game.swipe = [];
+  }
 
   function notify(text, time = 2200) {
     ui.notice.textContent = text;
@@ -126,6 +133,7 @@
   }
 
   function loadLevel(index, { hint = false } = {}) {
+    if (index !== game.index) game.fails = 0;
     game.index = index;
     game.level = LEVELS[index];
     game.world = engine.createWorld(game.level);
@@ -133,7 +141,7 @@
     game.accumulator = 0;
     game.stubs = [];
     game.falls = new Map();
-    game.swipe = [];
+    dropPointer();
     game.selected = -1;
     game.golden = null;
     game.ending = 0;
@@ -152,7 +160,7 @@
     if (game.screen === 'playing' && game.hint) {
       const action = game.level.solution[game.hint.next];
       const names = { cut: 'hintCut', pop: 'hintPop', puff: 'hintPuff', pin: 'hintPin', reel: 'hintReel', gravity: 'hintGravity' };
-      text = !action ? '' : t(game.hint.ready ? names[action[1]] : 'hintWait');
+      text = !action ? '' : t(game.hint.ready ? names[action[1]] : 'hintWait', { n: (action[2] || 0) + 1 });
     } else if (game.screen === 'playing' && game.level.tip && game.world.state === 'playing') {
       text = t(game.level.tip);
     }
@@ -173,6 +181,7 @@
 
   function show(screen) {
     game.screen = screen;
+    if (screen !== 'playing') dropPointer();
     ui.overlay.hidden = screen === 'playing';
     for (const name of ['menu', 'levels', 'result', 'paused']) ui[`panel-${name}`].hidden = screen !== name;
     updateTip();
@@ -213,6 +222,13 @@
     }
   }
 
+  function describeResult() {
+    const { stars, coins, title } = game.result;
+    ui['result-title'].textContent = t(title);
+    ui['result-stars'].setAttribute('aria-label', t('starsGot', { stars }));
+    ui['result-detail'].textContent = [t('starsGot', { stars }), coins ? t('earned', { coins }) : ''].filter(Boolean).join(' \u00b7 ');
+  }
+
   function finish() {
     const { world, index } = game;
     const stars = world.stars.filter(star => star.taken).length;
@@ -221,8 +237,9 @@
     save.stars[index] = Math.max(before, stars);
     save.coins += coins;
     store();
+    game.fails = 0;
     const last = index === LEVELS.length - 1;
-    ui['result-title'].textContent = t(last && save.stars.every(value => value >= 0) ? 'allCleared' : 'cleared');
+    game.result = { stars, coins, title: last && save.stars.every(value => value >= 0) ? 'allCleared' : 'cleared' };
     ui['result-stars'].replaceChildren(...[0, 1, 2].map(i => {
       const star = document.createElement('span');
       star.className = i < stars ? 'star earned' : 'star';
@@ -230,21 +247,19 @@
       star.setAttribute('aria-hidden', 'true');
       return star;
     }));
-    ui['result-stars'].setAttribute('aria-label', t('starsGot', { stars }));
-    ui['result-detail'].textContent = [t('starsGot', { stars }), coins ? t('earned', { coins }) : ''].filter(Boolean).join(' \u00b7 ');
+    describeResult();
     ui['result-next'].hidden = last;
     show('result');
     (last ? ui['result-levels'] : ui['result-next']).focus();
   }
 
   // ---------- engine events ----------
-  function cutStub(index, at) {
-    const points = engine.ropeShape(game.world, index, 18);
+  function cutStub({ shape: points, x: cutX, y: cutY }) {
     let split = 9;
-    if (at && at.x !== null) {
+    if (cutX !== null) {
       let nearest = Infinity;
       points.forEach(([x, y], i) => {
-        const distance = Math.hypot(x - at.x, y - at.y);
+        const distance = Math.hypot(x - cutX, y - cutY);
         if (distance < nearest) { nearest = distance; split = i; }
       });
     }
@@ -303,12 +318,10 @@
     if (view) view.event(type, detail, state);
     const { world } = game;
     if (type === 'cut') {
-      cutStub(detail.rope, detail);
+      cutStub(detail);
       audio.play('cut');
     } else if (type === 'spider-fall') {
-      const rope = world.ropes[detail.rope];
-      const [x, y] = RopeDraw.ropePoint(engine.ropeShape(world, detail.rope, 18), rope.spider.along / rope.length);
-      game.falls.set(detail.rope, { x, y, vy: -80 });
+      game.falls.set(detail.rope, { x: detail.x, y: detail.y, vy: -80 });
     } else if (type === 'star') {
       const count = world.stars.filter(star => star.taken).length;
       setStars(count);
@@ -322,7 +335,9 @@
     } else if (type === 'lose') {
       audio.play('lose');
       game.ending = 1.5;
-      notify(t({ gone: 'lostGone', thorn: 'lostThorn', spider: 'lostSpider' }[detail.reason]), 1500);
+      game.fails += 1;
+      const reason = t({ gone: 'lostGone', thorn: 'lostThorn', spider: 'lostSpider' }[detail.reason]);
+      notify(game.fails >= 3 && !game.hint ? `${reason} ${t('stuck')}` : reason, game.fails >= 3 ? 3000 : 1500);
       updateTip();
       updateTools();
     } else {
@@ -333,12 +348,17 @@
   const flush = () => game.world.events.splice(0).forEach(emit);
 
   // ---------- actions ----------
+  // A short drag turns a winch a long way, and dragging to the top of the screen always reaches its shortest rope.
+  const winchGain = (rope, length) => Math.max(2.5, (length - rope.winch.min) / Math.max(20, rope.y - 16));
+
+  // In hint mode a drag counts once it reaches or passes the mark.
   function matches(action, [, type, index = 0, value = 0]) {
     if (action[0] !== type) return false;
     if (type === 'pop') return true;
     if ((action[1] || 0) !== index) return false;
-    if (type === 'pin') return Math.abs(action[2] - value) <= 0.06;
-    if (type === 'reel') return Math.abs(action[2] - value) <= 8;
+    const rope = game.world.ropes[index];
+    if (type === 'pin') return (action[2] - value) * Math.sign(value - rope.pin.t) >= -0.06;
+    if (type === 'reel') return (action[2] - value) * Math.sign(value - rope.length) >= -8;
     return true;
   }
 
@@ -494,7 +514,7 @@
     else if (type === 'puff') at = world.bellows[index];
     else if (type === 'gravity') at = world.switches[index];
     else if (type === 'pin') { at = rope; ghost = engine.railPoint(rope.pin.rail, value); }
-    else if (type === 'reel') { at = rope; ghost = { x: rope.x, y: rope.y + value - rope.length }; }
+    else if (type === 'reel') { at = rope; ghost = { x: rope.x, y: rope.y + (value - rope.length) / winchGain(rope, rope.length) }; }
     return { at, ghost, ready: hint.ready };
   }
 
@@ -531,7 +551,7 @@
       golden: game.golden,
       hint: hintState(),
       selected: list[game.selected] || null,
-      showNumbers: game.showNumbers,
+      showNumbers: game.showNumbers || Boolean(game.hint),
       reducedMotion: reducedMotion.matches,
     };
   }
@@ -603,8 +623,6 @@
   }
 
   // ---------- input ----------
-  let pointer = null;
-
   function toWorld(event) {
     const box = ui.flat.getBoundingClientRect();
     return { x: (event.clientX - box.left) * engine.WIDTH / box.width, y: (event.clientY - box.top) * engine.HEIGHT / box.height };
@@ -624,12 +642,14 @@
 
   ui.flat.addEventListener('pointerdown', event => {
     audio.unlock();
-    if (game.screen !== 'playing' || pointer || event.button > 0) return;
+    if (game.screen !== 'playing' || game.pointer || event.button > 0) return;
     event.preventDefault();
     ui.playfield.focus({ preventScroll: true });
+    game.showNumbers = false;
     const point = toWorld(event);
     const control = hit(point);
-    pointer = { id: event.pointerId, start: point, last: point, mode: 'swipe', travelled: 0 };
+    const pointer = { id: event.pointerId, start: point, last: point, mode: 'swipe', travelled: 0 };
+    game.pointer = pointer;
     try {
       ui.flat.setPointerCapture(event.pointerId);
     } catch (error) {
@@ -640,6 +660,7 @@
       pointer.mode = control.type;
       pointer.index = control.index;
       pointer.base = control.type === 'reel' ? rope.length : 0;
+      pointer.gain = control.type === 'reel' ? winchGain(rope, rope.length) : 1;
     } else if (control && control.type === 'pop') {
       // A tap pops the bubble; a swipe that starts there still cuts.
       pointer.bubble = true;
@@ -652,6 +673,7 @@
   });
 
   ui.flat.addEventListener('pointermove', event => {
+    const { pointer } = game;
     if (!pointer || event.pointerId !== pointer.id || game.screen !== 'playing') return;
     const point = toWorld(event);
     pointer.travelled += Math.hypot(point.x - pointer.last.x, point.y - pointer.last.y);
@@ -663,7 +685,8 @@
       if (Math.abs(value - rope.pin.target) > 0.01) doAction(['pin', pointer.index, value]);
     } else if (pointer.mode === 'reel') {
       const rope = game.world.ropes[pointer.index];
-      const value = Math.min(rope.winch.max, Math.max(rope.winch.min, pointer.base + point.y - pointer.start.y));
+      const wanted = pointer.base + (point.y - pointer.start.y) * pointer.gain;
+      const value = Math.min(rope.winch.max, Math.max(rope.winch.min, wanted));
       if (Math.abs(value - rope.winch.target) > 3) doAction(['reel', pointer.index, value]);
     } else if (pointer.mode === 'swipe') {
       const now = performance.now();
@@ -688,6 +711,7 @@
   }
 
   function release(event) {
+    const { pointer } = game;
     if (!pointer || event.pointerId !== pointer.id) return;
     const tap = event.type === 'pointerup' && pointer.mode === 'swipe' && pointer.travelled < 10 && game.screen === 'playing';
     if (tap && pointer.bubble) {
@@ -697,7 +721,7 @@
       const { x, y } = pointer.start;
       if (!cutAcross({ x: x - 10, y }, { x: x + 10, y })) cutAcross({ x, y: y - 10 }, { x, y: y + 10 });
     }
-    pointer = null;
+    game.pointer = null;
   }
   ui.flat.addEventListener('pointerup', release);
   ui.flat.addEventListener('pointercancel', release);
@@ -768,6 +792,8 @@
       return;
     }
     if (event.repeat && !key.startsWith('arrow')) return;
+    // Keyboard players need to see which number belongs to which rope.
+    game.showNumbers = true;
     const commands = { r: restart, p: togglePause, s: toggleSound, b: openShop, t: toggleHint, m: goGolden, l: toggleLanguage };
     if (commands[key]) {
       event.preventDefault();
@@ -811,11 +837,7 @@
     setStars(game.world.stars.filter(star => star.taken).length);
     updateTip();
     if (game.screen === 'levels') renderLevels(shownWorld);
-    if (game.screen === 'result') {
-      const stars = game.world.stars.filter(star => star.taken).length;
-      ui['result-title'].textContent = t('cleared');
-      ui['result-detail'].textContent = t('starsGot', { stars });
-    }
+    if (game.screen === 'result') describeResult();
     if (ui.shop.open) renderShop();
   }
 

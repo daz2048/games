@@ -19,7 +19,7 @@ module.exports = [
   // 55: ring to ring
   { candy: [160, 100], ropes: [R(160, 40)], autos: [{ on: 30, r: 70, dx: 65 }, { on: 120, r: 70, dx: 65 }], plan: [cut(10, 0), cut(108, 1), cut(132, 2)], goal: { y: 435 } },
   // 56: thorn floor with a gap
-  { candy: [700, 170], ropes: [R(570, 60)], thorns: [thorn(700, 420, 120), thorn(100, 420, 160)], plan: [cut(36, 0)], goal: { y: 450 } },
+  { candy: [700, 170], ropes: [R(570, 60)], thorns: [{ x: 700, y: 420, length: 120, angle: 0 }, { x: 100, y: 420, length: 160, angle: 0 }], plan: [cut(37, 0)], goal: { y: 465 } },
   // 57: low bar
   { candy: [200, 140], ropes: [R(330, 50)], thorns: [thorn(200, 370, 100), thorn(560, 200, 90, 90)], plan: [cut(40, 0)], goal: { y: 450 } },
   // 58: ring over thorns

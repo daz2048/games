@@ -59,5 +59,5 @@ module.exports = [
   // 99: bellows and rail
   { candy: [220, 250], ropes: [{ rail: [220, 80, 620, 80], length: 170 }], bellows: [{ on: 111, angle: -25, back: 85 }], plan: [pin(3, 0, 0.75), cut(100, 0), puff(110, 0)], goal: { y: 465 } },
   // 100: village finale
-  { candy: [130, 230], ropes: [{ rail: [130, 90, 430, 90], length: 140, spider: { speed: 30, delay: 1 } }], autos: [{ on: 130, r: 75, dx: 105, dy: 20, spider: { speed: 50 } }], thorns: [{ x: 130, y: 460, length: 130, angle: 0 }, { x: 330, y: 500, length: 140, angle: 0 }], plan: [pin(28, 0, 1), cut(98, 0), cut(180, 1)], goal: { y: 440 } },
+  { candy: [130, 230], ropes: [{ rail: [130, 90, 430, 90], length: 140, spider: { speed: 30, delay: 1 } }], autos: [{ on: 116, r: 75, dx: 40, dy: 20, spider: { speed: 50 } }], thorns: [{ x: 130, y: 460, length: 130, angle: 0 }, { x: 330, y: 500, length: 140, angle: 0 }], plan: [pin(40, 0, 0.7), cut(98, 0), cut(180, 1)], goal: { y: 440 } },
 ];

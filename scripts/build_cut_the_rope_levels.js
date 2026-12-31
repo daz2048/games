@@ -15,6 +15,7 @@ const OUTPUT = path.join(ROOT, 'cut-the-rope-0.1/levels.js');
 const WORLD_IDS = ['clearing', 'forest', 'marsh', 'night', 'winter', 'grove'];
 const LEVELS_PER_WORLD = 25;
 const TOLERANCE = 12; // frames: every timed move has a window at least 0.2 s wide
+const STAR_TOLERANCE = 9; // frames: and collecting all three stars at least 0.15 s
 const SEARCH_FRAMES = 420;
 const { FPS } = engine;
 
@@ -28,17 +29,31 @@ function layout(design) {
 
 const play = (def, plan, options) => engine.simulate(def, plan, options);
 const wins = (def, plan) => play(def, plan, { frames: FPS * 16 }).state === 'won';
+const perfect = (def, plan) => {
+  const run = play(def, plan, { frames: FPS * 16 });
+  return run.state === 'won' && run.stars === 3;
+};
 
-// Widest run of start frames around `plan[index]` that still wins.
-function window(def, plan, index) {
+// Widest run of start frames around `plan[index]` that still succeeds.
+function window(def, plan, index, succeeds = wins) {
   const at = plan[index][0];
   const shifted = offset => plan.map((action, i) => (i === index ? [at + offset, ...action.slice(1)] : action));
   let low = 0;
   let high = 0;
-  while (low > -TOLERANCE * 2 && at + low > 0 && wins(def, shifted(low - 1))) low -= 1;
-  while (high < TOLERANCE * 2 && wins(def, shifted(high + 1))) high += 1;
+  while (low > -TOLERANCE * 2 && at + low > 0 && succeeds(def, shifted(low - 1))) low -= 1;
+  while (high < TOLERANCE * 2 && succeeds(def, shifted(high + 1))) high += 1;
   // A move on the very first frame cannot be made early, only late.
   return { low, high, width: high - low + 1 + (at + low === 0 ? TOLERANCE : 0) };
+}
+
+// Whether a level can be finished by cutting a single rope at some moment, without its new mechanic.
+function cutOnly(def) {
+  return (def.ropes || []).some((rope, i) => {
+    for (let frame = 1; frame < 400; frame += 4) {
+      if (wins(def, [[frame, 'cut', i]])) return true;
+    }
+    return false;
+  });
 }
 
 /* Finds frames for moves written as '?', choosing the middle of the widest winning window. */
@@ -287,7 +302,10 @@ function check(level) {
       if (without.state === 'won' && without.stars === 3) problems.push(`move ${i + 1} (${action.slice(1).join(' ')}) is not needed`);
       const { width } = window(def, solution, i);
       if (width < TOLERANCE) problems.push(`move ${i + 1} (${action.slice(1).join(' ')} at ${action[0]}) has only ${width} frames of slack`);
+      const starred = window(def, solution, i, perfect).width;
+      if (starred < STAR_TOLERANCE) problems.push(`move ${i + 1} (${action.slice(1).join(' ')}) keeps three stars for only ${starred} frames`);
     });
+    if (level.tip && solution.some(action => action[1] !== 'cut') && cutOnly(def)) problems.push('the lesson can be skipped by just cutting');
   }
   return problems;
 }
@@ -347,7 +365,9 @@ function help(full) {
       '  goal: [x, y], { y } (first crossing after the last move) or { at: frame }.',
       '  stars: optional route fractions or fixed points.',
       '', paint('1', 'CHECKS'),
-      `  Three stars with the plan, no win without moves, every move has ${TOLERANCE} frames of slack.`,
+      `  Three stars with the plan, no win without moves, every move has ${TOLERANCE} frames of slack`,
+      `  (${STAR_TOLERANCE} to keep all three stars), every move matters, intro levels need their new`,
+      '  mechanic, and nothing overlaps the bison, a rope peg or another control.',
       '', paint('1', 'EXIT STATUS'), '  0 all good, 1 a level has problems or levels.js is stale, 2 bad options.',
       '', paint('1', 'TROUBLESHOOTING'), '  "never crosses height": change the goal height or the move timing.',
       '  Reads and writes only files in this repository; no network.');
