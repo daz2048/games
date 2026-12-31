@@ -46,8 +46,9 @@ renderers, the tests and the solver all use that one engine.
 | `view3d.js`, `models3d.js`, `themes3d.js`, `effects3d.js` | 3D scene, bison and props, worlds, particles |
 | `README.md`, `PLAN.md` | Player and developer notes, this plan with progress |
 
-Scripts: `scripts/test_cut_the_rope.js` (tests), `scripts/solve_cut_the_rope.js` (finds and checks
-level solutions).
+Scripts: `scripts/test_cut_the_rope.js` (tests), `scripts/build_cut_the_rope_levels.js` (builds and checks
+levels from the designs in `scripts/cut_the_rope_levels/`). The builder replaced the planned separate
+solver: it places the bison and stars on the route of each design's moves, and can search unknown timings.
 
 Engine, level and skin files are classic scripts that also work with Node `require`, as in Angry
 Bird. 3D modules are loaded with a dynamic import. All files share one `?v=` cache number.
@@ -137,17 +138,17 @@ Updated in `cut-the-rope-0.1/PLAN.md` after each phase, so a later session can r
 
 | Phase | State |
 |---|---|
-| 0 Plan | pending |
-| 1 Engine | pending |
-| 2 Playable 2D | pending |
-| 3 Solver and world 1 | pending |
-| 4 3D view | pending |
-| 5 Worlds 2–3 | pending |
-| 6 Worlds 4–5 | pending |
-| 7 World 6 | pending |
-| 8 Features | pending |
-| 9 Site | pending |
-| 10 Playtest | pending |
+| 0 Plan | done |
+| 1 Engine | done |
+| 2 Playable 2D | done |
+| 3 Level builder and world 1 | done |
+| 4 3D view | done |
+| 5 Worlds 2–3 | done |
+| 6 Worlds 4–5 | done |
+| 7 World 6 | done |
+| 8 Features | done |
+| 9 Site | done |
+| 10 Playtest | done: all 150 levels beaten in Chromium with mouse and with touch |
 | 11 PR | pending |
 | 12 Review | pending |
 

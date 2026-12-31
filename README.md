@@ -350,6 +350,12 @@ Gra fizyczna z procą w grafice 3D: naciągnij ptaka, wystrzel i zburz wieże dz
 - [Szczegóły](angry-bird-0.2/README.md)
 - Starsza wersja: [Zagraj w Angry Bird 0.1 »](angry-bird-0.1/) · [Szczegóły 0.1](angry-bird-0.1/README.md)
 
+### Cut the Rope 0.1
+Gra logiczna z linami w grafice 3D: przetnij liny i wrzuć kroplę miodu do pyszczka żubrzątka, zbierając po drodze trzy gwiazdki. 150 poziomów w 6 światach (bańki i miechy, ciernie i chwytające liny, pająki i przesuwane kołki, grzyby i kołowrotki, dziuple i grawitacja), podpowiedzi, Złoty Żubr i sklep ze strojami. Po polsku i po angielsku, grafika i dźwięki własne.
+- **Sterowanie:** przeciągnij przez linę (mysz lub dotyk) albo naciśnij jej numer; Tab i Spacja obsługują przedmioty; T: podpowiedź; L: język; R: restart; P: pauza; H / Esc: menu gier.
+- [Zagraj »](cut-the-rope-0.1/)
+- [Szczegóły](cut-the-rope-0.1/README.md)
+
 ### Flappy Bird 0.2
 Wersja rozwojowa, skopiowana z 0.1. W menu portfolio wersja 0.1 jest pierwsza, a 0.2 druga. Dalsze zmiany na galezi `archer-0.4-works-starts-n0w` dotycza domyslnie katalogu `flappy-0.2/`.
 - [Zagraj »](flappy-0.2/)
