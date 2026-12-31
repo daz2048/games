@@ -12,11 +12,11 @@ module.exports = [
   // 3: first swing
   { candy: [345, 190], ropes: [R(460, 60)], plan: [cut(36, 0)], goal: { y: 450 }, tip: 'tipSwing' },
   // 4: swing the other way
-  { candy: [640, 190], ropes: [R(505, 55)], plan: [cut(38, 0)], goal: { y: 470 } },
+  { candy: [640, 190], ropes: [R(505, 55)], plan: [cut(43, 0)], goal: { y: 430 } },
   // 5: hand over from one rope to the other
   { candy: [300, 240], ropes: [R(300, 60), R(500, 70)], plan: [cut(3, 0), cut(76, 1)], goal: { y: 460 }, tip: 'tipOrder' },
   // 6: a loose rope catches the fall
-  { candy: [480, 110], ropes: [R(480, 40), R(350, 55, { length: 250 })], plan: [cut(3, 0), cut(63, 1)], goal: { y: 480 }, tip: 'tipSlack' },
+  { candy: [480, 110], ropes: [R(480, 40), R(350, 55, { length: 250 })], plan: [cut(3, 0), cut(72, 1)], goal: { y: 460 }, tip: 'tipSlack' },
   // 7: a long swing to a high ledge
   { candy: [230, 130], ropes: [R(400, 70)], plan: [cut(58, 0)], goal: { y: 330 } },
   // 8: three ropes
@@ -24,7 +24,7 @@ module.exports = [
   // 9: from the right-hand post
   { candy: [760, 190], ropes: [R(620, 80), R(850, 60)], plan: [cut(15, 1), cut(54, 0)], goal: { y: 465 } },
   // 10: swing back before letting go
-  { candy: [640, 140], ropes: [R(480, 80)], plan: [cut(128, 0)], goal: { y: 470 } },
+  { candy: [640, 140], ropes: [R(480, 80)], plan: [cut(115, 0)], goal: { y: 435 } },
   // 11: low ropes, high bison
   { candy: [200, 260], ropes: [R(330, 90), R(200, 140)], plan: [cut(20, 1), cut(64, 0)], goal: { y: 420 } },
   // 12: two swings
@@ -34,7 +34,7 @@ module.exports = [
   // 14: cradle
   { candy: [480, 300], ropes: [R(220, 130), R(740, 130)], plan: [cut(20, 1), cut(46, 0)], goal: { y: 465 } },
   // 15: waterfall of ropes
-  { candy: [180, 130], ropes: [R(180, 40), R(330, 60, { length: 240 }), R(620, 80, { length: 470 })], plan: [cut(40, 0), cut(46, 1), cut(73, 2)], goal: { y: 480 } },
+  { candy: [180, 130], ropes: [R(180, 40), R(330, 60, { length: 240 }), R(620, 80, { length: 470 })], plan: [cut(44, 0), cut(44, 1), cut(73, 2)], goal: { y: 440 } },
   // 16: swing under and up
   { candy: [720, 250], ropes: [R(560, 40)], plan: [cut(60, 0)], goal: { y: 460 } },
   // 17: pick the right moment
@@ -50,7 +50,7 @@ module.exports = [
   // 22: catch, swing, drop
   { candy: [700, 80], ropes: [R(700, 30), R(540, 40, { length: 260 })], plan: [cut(20, 0), cut(96, 1)], goal: { y: 450 } },
   // 23: three hand-overs
-  { candy: [200, 200], ropes: [R(200, 60), R(360, 70), R(580, 60, { length: 430 })], plan: [cut(23, 0), cut(53, 1), cut(107, 2)], goal: { y: 480 } },
+  { candy: [200, 200], ropes: [R(200, 60), R(360, 70), R(580, 60, { length: 430 })], plan: [cut(52, 0), cut(52, 1), cut(82, 2)], goal: { y: 465 } },
   // 24: swing high
   { candy: [320, 240], ropes: [R(470, 90), R(320, 130)], plan: [cut(20, 1), cut(70, 0)], goal: { y: 380 } },
   // 25: finale

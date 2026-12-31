@@ -45,7 +45,7 @@ module.exports = [
   // 92: pass the parcel
   { candy: [150, 200], ropes: [R(150, 70, { spider: { speed: 45, delay: 0.5 } })], autos: [{ on: 61, r: 75, dx: 70, dy: 30 }], plan: [cut(36, 0), cut(135, 1)], goal: { y: 460 } },
   // 93: pull the other way
-  { candy: [480, 240], ropes: [{ rail: [360, 90, 120, 90], length: 191 }, R(600, 90, { spider: { speed: 40, delay: 1 } })], plan: [pin(20, 0, 0.8), cut(79, 1), cut(153, 0)], goal: { y: 440 } },
+  { candy: [480, 240], ropes: [{ rail: [360, 90, 120, 90], length: 191 }, R(600, 90, { spider: { speed: 40, delay: 1 } })], plan: [pin(11, 0, 0.65), cut(79, 1), cut(153, 0)], goal: { y: 440 } },
   // 94: between the brambles
   { candy: [480, 140], ropes: [{ rail: [480, 40, 740, 40], length: 100 }], thorns: [{ x: 480, y: 360, length: 150, angle: 0 }, { x: 350, y: 300, length: 120, angle: 90 }], plan: [pin(16, 0, 1), cut(110, 0)], goal: { y: 435 } },
   // 95: spider ladder
@@ -53,7 +53,7 @@ module.exports = [
   // 96: crane
   { candy: [200, 330], ropes: [{ rail: [200, 180, 640, 180], length: 150 }], thorns: [{ x: 420, y: 500, length: 120, angle: 0 }], bubbles: [{ on: 148 }], plan: [pin(10, 0, 0.9), cut(115, 0), pop(169)], goal: { y: 455 } },
   // 97: rooftop gap
-  { candy: [800, 180], ropes: [R(680, 60, { spider: { speed: 50, delay: 0.5 } }), { rail: [800, 40, 500, 40], length: 380 }], plan: [cut(34, 0), pin(66, 1, 0.4), cut(130, 1)], goal: { y: 480 } },
+  { candy: [800, 180], ropes: [R(680, 60, { spider: { speed: 50, delay: 0.5 } }), { rail: [800, 40, 500, 40], length: 380 }], plan: [cut(37, 0), pin(66, 1, 0.35), cut(119, 1)], goal: { y: 465 } },
   // 98: three pins of light
   { candy: [480, 280], ropes: [R(300, 140, spider(55, 1)), R(660, 140, spider(55, 1)), { rail: [480, 100, 480, 40], length: 180 }], plan: [cut(10, 0), pin(20, 2, 0.6), cut(60, 1), cut(130, 2)], goal: { y: 450 } },
   // 99: bellows and rail

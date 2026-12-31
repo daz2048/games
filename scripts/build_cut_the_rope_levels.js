@@ -199,7 +199,32 @@ function check(level) {
   if (idle.stars) problems.push('a star is collected without any move');
   if ((level.autos || []).some(auto => dist(level.candy, [auto.x, auto.y]) < auto.r + 8)) problems.push('a ring grabs the candy at the start');
   const [gx, gy] = level.goal;
-  if (gx < 55 || gx > 905 || gy < 80 || gy > 488) problems.push(`bison out of place at ${gx},${gy}`);
+  if (gx < 55 || gx > 905 || gy < 80 || gy > 466) problems.push(`bison out of place at ${gx},${gy}`);
+  if (run.state === 'won') {
+    const { path: trail } = play(def, solution, { path: true });
+    const hidden = trail.find(([x, y]) => x < 14 || x > 946 || y < 14 || y > 530);
+    if (hidden) problems.push(`the candy leaves the screen at ${hidden.map(Math.round)}`);
+  }
+  // Things to press or drag need room of their own.
+  const controls = [
+    ...(level.bellows || []).map(([x, y]) => [x, y]),
+    ...(level.switches || []),
+    ...(level.ropes || []).filter(rope => rope.winch).map(rope => [rope.x, rope.y]),
+    ...(level.ropes || []).filter(rope => rope.rail).flatMap(rope => [0, 0.5, 1].map(t => Object.values(engine.railPoint(rope.rail, t)))),
+  ];
+  const owners = [
+    ...(level.bellows || []).map((item, i) => `bellows${i}`),
+    ...(level.switches || []).map((item, i) => `switch${i}`),
+    ...(level.ropes || []).filter(rope => rope.winch).map((item, i) => `winch${i}`),
+    ...(level.ropes || []).filter(rope => rope.rail).flatMap((item, i) => [`rail${i}`, `rail${i}`, `rail${i}`]),
+  ];
+  controls.forEach((a, i) => controls.forEach((b, k) => {
+    if (k > i && owners[i] !== owners[k] && dist(a, b) < 68) problems.push(`${owners[i]} and ${owners[k]} are too close`);
+  }));
+  for (const [x, y] of level.bellows || []) {
+    if ((level.ropes || []).some(rope => !rope.rail && dist([x, y], [rope.x, rope.y]) < 44)) problems.push('bellows cover a rope anchor');
+    if (dist([x, y], level.candy) < 48) problems.push('bellows cover the candy');
+  }
   if (thornGap(def, level.goal) < 44) problems.push('thorns cover the bison');
   // Keep the bison's body and stump clear.
   const body = [level.goal[0], level.goal[1] + 24];

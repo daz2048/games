@@ -488,7 +488,7 @@
     let at = null;
     let ghost = null;
     if (type === 'cut' && rope.attached) {
-      const [x, y] = RopeDraw.ropePoint(engine.ropeShape(world, index, 18), 0.55);
+      const [x, y] = RopeDraw.ropePoint(engine.ropeShape(world, index, 18), 0.7);
       at = { x, y };
     } else if (type === 'pop') at = world.candy;
     else if (type === 'puff') at = world.bellows[index];
@@ -613,10 +613,8 @@
   const near = (a, b, radius) => Math.hypot(a.x - b.x, a.y - b.y) <= radius;
 
   function hit(point) {
-    const touch = 1.2;
-    const list = controls();
-    const radius = { pin: 26, reel: 34, puff: 36, gravity: 32, pop: 40 };
-    return list.find(control => near(point, control, radius[control.type] * touch));
+    const radius = { pin: 26, reel: 30, puff: 40, gravity: 36, pop: 40 };
+    return controls().find(control => near(point, control, radius[control.type]));
   }
 
   function useControl(control) {
@@ -642,6 +640,9 @@
       pointer.mode = control.type;
       pointer.index = control.index;
       pointer.base = control.type === 'reel' ? rope.length : 0;
+    } else if (control && control.type === 'pop') {
+      // A tap pops the bubble; a swipe that starts there still cuts.
+      pointer.bubble = true;
     } else if (control) {
       pointer.mode = 'press';
       useControl(control);
@@ -688,8 +689,11 @@
 
   function release(event) {
     if (!pointer || event.pointerId !== pointer.id) return;
-    // A tap on a rope cuts it too.
-    if (event.type === 'pointerup' && pointer.mode === 'swipe' && pointer.travelled < 8 && game.screen === 'playing') {
+    const tap = event.type === 'pointerup' && pointer.mode === 'swipe' && pointer.travelled < 10 && game.screen === 'playing';
+    if (tap && pointer.bubble) {
+      doAction(['pop']);
+    } else if (tap) {
+      // A tap on a rope cuts it too.
       const { x, y } = pointer.start;
       if (!cutAcross({ x: x - 10, y }, { x: x + 10, y })) cutAcross({ x, y: y - 10 }, { x, y: y + 10 });
     }
@@ -1009,6 +1013,11 @@
       // Advances the simulation without waiting for animation frames.
       advance(frames) {
         for (let i = 0; i < frames && game.screen === 'playing' && game.world.state === 'playing'; i += 1) tick();
+      },
+      // The next hinted move and where it is on screen, for driving the game with real input.
+      target() {
+        const hint = hintState();
+        return hint && hint.ready ? { action: game.level.solution[game.hint.next], at: { x: hint.at.x, y: hint.at.y }, ghost: hint.ghost } : null;
       },
       save,
     };

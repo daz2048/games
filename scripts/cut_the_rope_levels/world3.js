@@ -41,7 +41,7 @@ module.exports = [
   // 66: cross the brambles
   { candy: [180, 170], ropes: [R(180, 60), R(330, 50, { length: 300 })], thorns: [{ x: 180, y: 440, length: 120, angle: 0 }, { x: 330, y: 470, length: 90, angle: 0 }], plan: [cut(0, 0), cut(60, 1)], goal: { y: 460 } },
   // 67: hop the hedge
-  { candy: [300, 260], ropes: [R(420, 150)], thorns: [{ x: 520, y: 420, length: 140, angle: 90 }], plan: [cut(57, 0)], goal: { y: 470 } },
+  { candy: [300, 260], ropes: [R(420, 150)], thorns: [{ x: 520, y: 420, length: 140, angle: 90 }], plan: [cut(57, 0)], goal: { y: 465 } },
   // 68: ring above the ledge
   { candy: [700, 80], ropes: [R(700, 30)], autos: [{ on: 34, r: 85, dx: -80 }], thorns: [{ x: 700, y: 420, length: 140, angle: 0 }], plan: [cut(10, 0), cut(97, 1)], goal: { y: 410 } },
   // 69: three ropes and two thickets
@@ -53,7 +53,7 @@ module.exports = [
   // 72: pendulum between pikes
   { candy: [330, 180], ropes: [R(480, 60)], thorns: [{ x: 660, y: 110, length: 100, angle: 90 }, { x: 300, y: 420, length: 100, angle: 0 }], autos: [{ on: 76, r: 60, dy: 40, dx: 40 }], plan: [cut(56, 0), cut(153, 1)], goal: { y: 425 } },
   // 73: drop through the gate
-  { candy: [480, 160], ropes: [R(330, 60), R(630, 60)], thorns: [{ x: 390, y: 380, length: 90, angle: 0 }, { x: 640, y: 380, length: 90, angle: 0 }], plan: [cut(22, 1), cut(79, 0)], goal: { y: 470 } },
+  { candy: [480, 160], ropes: [R(330, 60), R(630, 60)], thorns: [{ x: 390, y: 380, length: 90, angle: 0 }, { x: 640, y: 380, length: 90, angle: 0 }], plan: [cut(22, 1), cut(79, 0)], goal: { y: 435 } },
   // 74: rescue ring
   { candy: [200, 220], ropes: [R(320, 100)], autos: [{ on: 67, r: 70, dy: 50, dx: 10 }], thorns: [{ x: 520, y: 500, length: 200, angle: 0 }], plan: [cut(55, 0), cut(114, 1)], goal: { y: 410 } },
   // 75: marsh finale
