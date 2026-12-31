@@ -264,13 +264,13 @@ progress log, a commit and a push. The game stays loadable at every commit.
 - [x] This document, linked from the [backlog index](./README.md). Branch and worktree created.
 
 ### M1 · Simulation core
-- [ ] Scaffolding: `worms-0.2/` files, `package.json`, test runner, seeded RNG, version-token test.
-- [ ] Terrain, jagged carve, probes/normals, dirty rectangles.
-- [ ] Map generator with recipes and safe spawns; ports of Moonlit Island and Twin Cliffs.
-- [ ] Wormling physics (walk, jump, slide, fall, bounce, drown) and projectile stepper.
-- [ ] Weapons: rocket, grenade, shotgun; explosions, knockback, damage events.
-- [ ] Turn engine with retreat, wind, timers, teams, results; input object shared with the AI.
-- [ ] Baseline AI (rocket/grenade/shotgun) and tests, including headless AI-vs-AI matches.
+- [x] Scaffolding: `worms-0.2/` files, `package.json`, test runner, seeded RNG. (The version-token test arrives with the page in M2.)
+- [x] Terrain, jagged carve, probes/normals, dirty rectangles.
+- [x] Map generator with recipes and safe spawns; ports of Moonlit Island and Twin Cliffs. (Five recipes so far: island, cliffs, archipelago, valley, caverns; more arrive in M4.)
+- [x] Wormling physics (walk, jump, slide, fall, bounce, drown) and projectile stepper.
+- [x] Weapons: rocket, grenade, shotgun; explosions, knockback, damage events. (All 13 tools, crates, barrels, mines and sudden death were implemented in the simulation at this stage.)
+- [x] Turn engine with retreat, wind, timers, teams, results; input object shared with the AI. (The retreat is a timer inside the `action` phase rather than a separate phase.)
+- [x] Baseline AI (rocket/grenade/shotgun) and tests, including headless AI-vs-AI matches.
 
 ### M2 · 3D vertical slice (first playable)
 - [ ] `index.html`/`style.css`/`main.js`; WebGL bootstrap, lost-context handling, `file:` message.
@@ -380,3 +380,7 @@ colour-blind patterns on terrain markers, gamepad support.
 ## 12. Progress log
 
 - 2026-12-31: plan written and committed (M0).
+- 2026-12-31: M1 simulation core done: terrain, five map recipes, physics, 13 tools, crates, barrels, mines,
+  turn engine, baseline AI. 59 Node tests pass (`node --test worms-0.2/tests/*.test.js`), including AI-vs-AI
+  matches on every recipe, determinism and a hard-beats-easy check. Found and fixed while testing: standable
+  spots overlapped slopes, matches that were already decided waited for the turn timer, ice friction was too weak.
