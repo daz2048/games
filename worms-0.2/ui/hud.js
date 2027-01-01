@@ -88,8 +88,8 @@ export function createHud(root, { onSelect }) {
       els.windText.textContent = wind === 0 ? 'calm' : `${wind < 0 ? '◀' : '▶'} ${Math.abs(wind)}`;
       const def = WEAPONS[t.weapon];
       els.name.textContent = def.name;
-      els.note.textContent = def.mode === 'target' ? `${def.note} Click the map, or aim and press Space ([ ] sets the distance).` : def.note;
-      els.fuse.textContent = def.fuse ? `Fuse ${t.fuse} s` : '';
+      els.note.textContent = def.note;
+      els.fuse.textContent = def.fuse ? `Fuse ${t.fuse} s` : def.mode === 'target' ? 'Click the map, or Space and [ ] for distance' : '';
       els.power.style.width = `${Math.round((def.mode === 'charge' ? t.charge : 0) * 100)}%`;
       els.bar.querySelectorAll('button').forEach(button => {
         const id = button.dataset.weapon;
