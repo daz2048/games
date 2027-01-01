@@ -80,7 +80,7 @@ test('levels unlock tools world by world and the boss is bigger and tougher', ()
   assert.ok(kit(26).includes('seeker'));
   const match = createMatch(levelConfig(levelById(30)));
   const overworm = match.worms.find(w => w.boss);
-  assert.ok(overworm.scale > 2 && overworm.hp > 400 && overworm.resist > 1.5);
+  assert.ok(overworm.scale > 2 && overworm.hp >= 400 && overworm.resist > 1.5);
   assert.equal(match.teams[1].name, 'The Overworm');
   assert.equal(match.teams[0].color, 0);
   const azure = createMatch(levelConfig(levelById(19), { palette: 4 }));

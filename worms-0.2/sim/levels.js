@@ -232,7 +232,7 @@ export const LEVELS = [
   },
   {
     name: 'The Overworm', blurb: 'The final boss. Everything you have learned, in one fight.',
-    map: { recipe: 'craters', seed: 65 }, player: { size: 4 }, enemies: [boss('The Overworm', 480, 2.4, 2, 'astronaut', 2, 'hard')],
+    map: { recipe: 'craters', seed: 65 }, player: { size: 4 }, enemies: [boss('The Overworm', 400, 2.3, 1.8, 'astronaut', 2, 'hard')],
     objective: { kind: 'boss' }, bonuses: [NO_LOSS, bonus('turns', 16)], rules: { windMax: 3 }, crates: { chance: 0.4 },
   },
 ].map((level, index) => ({ id: index + 1, world: Math.floor(index / 5), boss: index % 5 === 4, ...level }));

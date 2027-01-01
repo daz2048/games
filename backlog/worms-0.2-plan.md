@@ -417,3 +417,8 @@ colour-blind patterns on terrain markers, gamepad support.
   left the finished match and HUD alive; another level's bonus goals could linger in the HUD; easy computers could aim past 90
   degrees and stall a turn; computers walked off islands and drowned; keyboard focus was lost in the wardrobe and on world tabs.
   105 Node tests pass.
+- 2027-01-01 (balance): `tools/balance.mjs --difficulty=hard` lets a Hard computer play the player's side as a stand-in for a
+  skilled player. It wins levels 1-8 almost every time (mostly three stars) and 50-100 % of the boss levels; the first version of
+  the final boss won 0 of 4, so The Overworm was softened (480 to 400 hp, scale 2.4 to 2.3, knockback resistance 2 to 1.8) and
+  now falls in 4 of 8. A Normal computer as the player wins about half of the early levels. Tutorial hints now play in
+  sequence from the start of the level, so a new player learns to fire during the first turn.
