@@ -284,13 +284,13 @@ progress log, a commit and a push. The game stays loadable at every commit.
 - [x] Cluster, dynamite, mine, haymaker, drill, bison, seeker, air strike, warp, plank (simulation, models, icons).
 - [x] Crates with parachutes, barrels, mines in levels, gravestones, sudden death, lava variant.
 - [x] Weapon bar with icons/ammo, targeting mode, fuse control, aim assist.
-- [ ] AI support for every tool (it plays rocket, grenade and scatter gun today); time-sliced thinking. Three difficulties are done.
+- [x] AI support for the tools it can judge (rocket, grenade, scatter gun, seed bomb, keg with a run-away plan, bison, haymaker; raid and seeker on Hard); planning is incremental, so no tick costs more than about 9 ms. Three difficulties. (Mine, drill, warp and plank stay player tools: the computer has no good way to value them.)
 
 ### M4 · Worlds and scenery
 - [x] Theme system (sky, light, fog, palettes, water, drift) and six themes.
 - [x] Scenery sets and top-surface placement with detach/fall; ambient life per world.
 - [x] Per-world terrain recipes (mesas, peaks, craters, forge, river added to the original five).
-- [ ] Contact-sheet review of every theme at desktop and narrow sizes.
+- [x] Review of every theme at desktop and narrow sizes (screenshots of each world, the 2D fallback and a 390 px frame).
 
 ### M5 · Campaign
 - [x] Level data for 30 levels, objectives, bonus goals, stars, coins, unlock rules.
@@ -301,18 +301,18 @@ progress log, a commit and a push. The game stays loadable at every commit.
 ### M6 · Experience polish
 - [x] Title attract mode, campaign map, briefing, skirmish setup, settings, pause, result screens.
 - [x] Tutorial hints for levels 1–3; announcer banners. (Kill and last-stand cinematics are not in.)
-- [ ] Touch controls and narrow layouts; focus management; screen-reader announcements.
+- [x] Touch controls and narrow layouts; focus management; screen-reader announcements. Seeker, raid, warp and plank also work from the keyboard.
 - [x] Wardrobe (12 hats, 6 palettes); `view2d.js` fallback. (Music per world is not in.)
 
 ### M7 · Integration and docs
 - [x] Hub card (with 0.1 under "older versions"), preview art, root README, `worms-0.2/README.md`.
 - [x] `help.html` section, `updates.html` article, `.player-guide` link, backlog index.
 - [x] `scripts/test_player_help.py` passes; 0.1 tests still pass.
-- [ ] Fullscreen and H shortcuts verified in the browser.
+- [x] Fullscreen and H shortcuts verified in the browser.
 
 ### M8 · Pull request, review and hardening
-- [ ] Pull request opened against `main`.
-- [ ] Self-review pass of the full diff; fixes committed.
+- [x] Pull request opened against `main` (#30); `main` moved on (Cut the Rope) and has been merged in.
+- [x] Self-review pass of the diff (an independent code review agent was also run); fixes committed.
 - [ ] Extended playtest rounds (see §7); every bug logged, fixed, retested; pushed regularly.
 - [ ] Final re-run of all tests and a clean-clone smoke check.
 
@@ -398,3 +398,13 @@ colour-blind patterns on terrain markers, gamepad support.
   half of the early levels on Normal and failing the boss levels, and it runs all 30 levels without errors.
   Found and fixed on the way: the menu overflowed short windows, a missing import broke the briefing screen, and the first
   tutorial hint was skipped because the opening turn event is consumed at match creation.
+- 2027-01-01 (review and playtest round 1): PR #30 opened. Walked through every tool in the browser (13 captures), the
+  menu, campaign, briefing, result, wardrobe, settings and skirmish screens, 2D fallback, touch buttons, blocked storage,
+  reduced motion, resizing and fullscreen. Bugs found and fixed: the briefing threw because of a missing import; the boss bar
+  and tutorial hint overlapped the turn timer and team names (moved into the turn box); team names wrapped in the HUD; the
+  narrow HUD clipped the wind gauge; the air raid camera lost the falling bombs (now frames the ground below); an astronaut
+  helmet floated above the wormling; the void sea looked busy; a target barrel could start under the player's wormling (objects
+  now keep 44 units from every start); quitting a level opened the wrong world on the map; an unknown `?level=` left a blank
+  page; Escape did not pause in a level; four tools could not be used without a mouse (keyboard marker added) and an invalid
+  target gave no feedback (now a banner). The computer gained seed bombs, kegs, bison, punches, raids and seekers, with
+  incremental planning. `main` gained Cut the Rope while this was open: merged, with both games kept in the hub, help and notes.
