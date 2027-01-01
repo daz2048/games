@@ -184,7 +184,7 @@ function togglePause(force) {
   const next = typeof force === 'boolean' ? force : !game.paused;
   if (next === game.paused) return;
   game.paused = next;
-  input.clear();
+  input.setEnabled(!next);
   $('pause').setAttribute('aria-label', next ? 'Resume' : 'Pause');
   showPanel(next ? 'paused' : null);
   if (!next) $('playfield').focus?.();
@@ -309,12 +309,17 @@ function openBriefing(id) {
   showPanel('briefing');
 }
 
-function leaveMatch(destination) {
-  const world = game.level?.world;
+// Ends the current match and puts the title screen's attract match behind the menus.
+function stopMatch() {
   hud.show(false);
   for (const id of ['pause', 'restart', 'camera']) $(id).disabled = true;
   game.paused = false;
   startAttract();
+}
+
+function leaveMatch(destination) {
+  const world = game.level?.world;
+  stopMatch();
   if (destination === 'campaign') openCampaign(world);
   else openMenu();
 }
@@ -397,7 +402,8 @@ function stepOnce() {
       }
       const pressed = tick.charge && !game.prevCharge;
       if (pressed && !tick.target && !input.mouse()) tick.target = keyboardTarget();
-      if (tick.target) aimed = { weapon: match.turn.weapon, turn: match.turn.number, used: match.turn.used[match.turn.weapon] ?? 0 };
+      const attempted = tick.charge || WEAPONS[match.turn.weapon].clickFires;
+      if (tick.target && attempted) aimed = { weapon: match.turn.weapon, turn: match.turn.number, used: match.turn.used[match.turn.weapon] ?? 0 };
     }
     game.prevCharge = tick.charge;
   } else {
@@ -467,7 +473,8 @@ async function use2d(reason) {
   console.warn('Using the 2D view:', reason);
   const { createView2d } = await import('#render/view2d');
   const previous = game.view;
-  $('stage').hidden = true;
+  // The WebGL canvas stays (invisible) because it is what receives the mouse and touch input.
+  $('stage').style.opacity = '0';
   game.view = createView2d({ overlay: $('labels'), reducedMotion });
   game.view.resize();
   if (game.match) game.view.load(game.match);
@@ -497,7 +504,11 @@ function wireUi() {
   click('play-computer', () => startMatch(skirmishConfig('computer')));
   click('play-local', () => startMatch(skirmishConfig('local')));
   click('again', () => startMatch(game.config));
-  click('result-next', () => openBriefing(game.nextId));
+  click('result-next', () => {
+    const next = game.nextId;
+    stopMatch();
+    openBriefing(next);
+  });
   click('result-menu', () => leaveMatch(game.level ? 'campaign' : 'menu'));
   click('paused-menu', () => leaveMatch(game.level ? 'campaign' : 'menu'));
   click('paused-restart', () => { game.paused = false; startMatch(game.config); });

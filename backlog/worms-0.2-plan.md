@@ -408,3 +408,12 @@ colour-blind patterns on terrain markers, gamepad support.
   page; Escape did not pause in a level; four tools could not be used without a mouse (keyboard marker added) and an invalid
   target gave no feedback (now a banner). The computer gained seed bombs, kegs, bison, punches, raids and seekers, with
   incremental planning. `main` gained Cut the Rope while this was open: merged, with both games kept in the hub, help and notes.
+- 2027-01-01 (review round 2, independent code review): 13 findings reproduced and fixed, each with a regression test that fails
+  on the old code where the behaviour is simulated: the shot-limit loss fired while the last shot's barrel was still fizzing
+  (now judged when the turn resolves); trip mines disappeared after 14 s and a level mine's kill threw in `kill()` (mines now
+  live until they go off and belong to nobody; they also keep 90 units from every start); bosses spawned inside the ground;
+  the 2D fallback had no mouse or touch input (canvas hidden); the pause panel could not be operated from the keyboard;
+  a touch drag fired click-to-target tools (drag now pans, tap marks); a seeker mark on touch showed "Not there"; "Next level"
+  left the finished match and HUD alive; another level's bonus goals could linger in the HUD; easy computers could aim past 90
+  degrees and stall a turn; computers walked off islands and drowned; keyboard focus was lost in the wardrobe and on world tabs.
+  105 Node tests pass.

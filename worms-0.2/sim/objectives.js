@@ -44,7 +44,8 @@ export function checkObjective(match) {
       break;
     case 'targets':
       if (targetsLeft(match) === 0) return won('targets');
-      if (objective.shots && player.stats.shots >= objective.shots && match.turn.phase !== 'action' && !match.projectiles.length) {
+      // Judged once the turn has fully resolved, so the last shot still gets to explode its barrels.
+      if (objective.shots && player.stats.shots >= objective.shots && match.turn.phase === 'resolution') {
         return { winner: alive.find(team => team.index !== PLAYER).index, reason: 'out-of-shots' };
       }
       break;

@@ -200,7 +200,7 @@ export function stepProjectile(match, p, dt) {
     if (!p.silent) pushEvent(match, { type: 'splash', x: p.x, y: match.waterY, size: 0.6 });
     return 'remove';
   }
-  if (p.x < -500 || p.x > world.w + 500 || p.y < -2600 || p.age > 14) return 'remove';
+  if (p.x < -500 || p.x > world.w + 500 || p.y < -2600 || (p.age > 14 && p.type !== 'mine')) return 'remove';
   return null;
 }
 

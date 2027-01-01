@@ -111,7 +111,7 @@ export function createHud(root, { onSelect }) {
       }
       const status = objectiveStatus(match);
       const bonuses = bonusStatus(match, goals ?? []);
-      const key = `${status.label}|${status.detail}|${bonuses.map(b => b.state).join()}`;
+      const key = `${status.label}|${status.detail}|${bonuses.map(b => `${b.label}:${b.state}`).join()}`;
       if (key !== objectiveKey) {
         objectiveKey = key;
         els.objectiveLabel.textContent = status.label;

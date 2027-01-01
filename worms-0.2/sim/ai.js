@@ -158,6 +158,15 @@ function* planSpecial(match, worm, level, enemies, options) {
 
 // Planning is a generator so the computer can think a little every tick instead of stalling a frame.
 // It yields at fixed points, so how many ticks a plan takes never depends on the machine.
+// Adds the computer's human-like error to a plan, keeping it something the controls can actually reach.
+export function roughen(best, level, rng) {
+  return {
+    weapon: best.weapon, facing: best.facing, fuse: best.fuse, target: best.target, flee: best.flee,
+    angle: Math.max(-90, Math.min(90, best.angle + gaussian(rng) * level.angleError)),
+    power: Math.max(0.12, Math.min(1, best.power + gaussian(rng) * level.powerError)),
+  };
+}
+
 export function* planSteps(match, worm, level, rng) {
   const options = [];
   const team = worm.team;
@@ -226,12 +235,7 @@ export function createAI({ difficulty = 'normal', seed = 11 } = {}) {
 
   function decide(planned) {
     if (!planned || !planned.best) return { walk: true };
-    const best = planned.best;
-    return {
-      weapon: best.weapon, facing: best.facing, fuse: best.fuse, target: best.target, flee: best.flee,
-      angle: best.angle + gaussian(rng) * level.angleError,
-      power: Math.max(0.12, Math.min(1, best.power + gaussian(rng) * level.powerError)),
-    };
+    return roughen(planned.best, level, rng);
   }
 
   // Walks in `dir`, hopping when blocked.
@@ -257,8 +261,11 @@ export function createAI({ difficulty = 'normal', seed = 11 } = {}) {
     const crates = match.objects.filter(o => o.type === 'crate' && !o.dead && !o.parachute && Math.abs(o.x - worm.x) < 420);
     if (crates.length && (state.turn + Math.round(worm.x)) % 3 !== 0) target = crates.reduce(near, crates[0]);
     state.walked += dt;
-    go(worm, input, target.x >= worm.x ? 1 : -1, dt);
-    if (state.walked >= level.walk || state.stuck > 1.2) {
+    const dir = target.x >= worm.x ? 1 : -1;
+    // Never step off the island: where the ground ends, stop walking and think again.
+    const edge = !canRun(match, worm, dir, 56, 18);
+    if (!edge) go(worm, input, dir, dt);
+    if (edge || state.walked >= level.walk || state.stuck > 1.2) {
       state.replans++;
       state.stage = 'think';
       state.wait = 0.3;

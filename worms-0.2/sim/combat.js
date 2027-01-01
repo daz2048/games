@@ -30,11 +30,12 @@ export function kill(match, w, cause) {
   w.cause = cause;
   w.diedAt = match.time;
   const victim = match.teams[w.team];
-  const byEnemy = w.lastHit && w.lastHit.team !== w.team && match.time - w.lastHit.time < 8;
-  if (byEnemy) match.teams[w.lastHit.team].stats.kills++;
+  const killer = w.lastHit && w.lastHit.team !== w.team && match.time - w.lastHit.time < 8 ? match.teams[w.lastHit.team] : null;
+  const byEnemy = Boolean(killer);
+  if (killer) killer.stats.kills++;
   if (cause === 'water') victim.stats.drowned++;
-  if (cause === 'water' && byEnemy) match.teams[w.lastHit.team].stats.splashed++;
-  pushEvent(match, { type: 'death', worm: w.id, team: w.team, cause, x: w.x, y: w.y, by: byEnemy ? w.lastHit.team : null });
+  if (cause === 'water' && killer) killer.stats.splashed++;
+  pushEvent(match, { type: 'death', worm: w.id, team: w.team, cause, x: w.x, y: w.y, by: killer ? w.lastHit.team : null });
   if (cause !== 'water' && cause !== 'edge') {
     match.graves.push({ id: match.nextId++, worm: w.id, team: w.team, name: w.name, x: w.x, y: w.y, px: w.x, py: w.y, vx: 0, vy: 0, r: 7, age: 0 });
   }

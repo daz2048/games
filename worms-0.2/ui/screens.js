@@ -54,6 +54,13 @@ const SETTING_FIELDS = [
   { key: 'fps', label: 'Show frame rate', type: 'checkbox' },
 ];
 
+// Rebuilds a list of controls but keeps keyboard focus on the same one (matched by `data-key`).
+function rebuild(container, nodes) {
+  const key = container.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+  container.replaceChildren(...nodes);
+  if (key) container.querySelector(`[data-key="${key}"]:not(:disabled)`)?.focus({ preventScroll: true });
+}
+
 export function createScreens(on) {
   const $ = id => document.getElementById(id);
   let world = 0;
@@ -68,10 +75,10 @@ export function createScreens(on) {
   function campaign(profile, focus = world) {
     world = focus;
     $('campaign-totals').textContent = `${STAR} ${totalStars(profile)} / ${maxStars()} · ${profile.coins} coins`;
-    $('world-tabs').replaceChildren(...WORLDS.map((w, index) => {
+    rebuild($('world-tabs'), WORLDS.map((w, index) => {
       const progress = worldProgress(profile, index);
       return el('button', {
-        type: 'button', class: 'world-tab', 'aria-pressed': String(index === world), disabled: !progress.unlocked,
+        type: 'button', class: 'world-tab', 'data-key': `world-${index}`, 'aria-pressed': String(index === world), disabled: !progress.unlocked,
         style: `--accent:${w.accent}`, title: progress.unlocked ? w.name : `${w.name} (locked: clear the previous boss)`,
         onClick: () => campaign(profile, index),
       }, el('b', { text: `${index + 1}` }), el('span', { text: w.name }), el('small', { text: progress.unlocked ? `${progress.stars}/${progress.max}` : 'locked' }));
@@ -132,13 +139,13 @@ export function createScreens(on) {
       const worn = kind === 'hat' ? profile.hat === id : profile.palette === id;
       const state = worn ? 'Wearing' : have ? 'Wear' : `${price} coins`;
       return el('button', {
-        type: 'button', class: `shop-item${worn ? ' worn' : ''}${have ? '' : ' locked'}`, 'aria-pressed': String(worn),
+        type: 'button', class: `shop-item${worn ? ' worn' : ''}${have ? '' : ' locked'}`, 'aria-pressed': String(worn), 'data-key': `${kind}-${id}`,
         disabled: !have && profile.coins < price, onClick: () => (have ? on.equip(kind, id) : on.buy(kind, id)),
         'aria-label': `${name}, ${worn ? 'wearing' : have ? 'owned, tap to wear' : `${price} coins, tap to buy`}`,
       }, extra, el('span', { text: name }), el('small', { text: state }));
     };
-    $('hat-grid').replaceChildren(...HATS.map(h => item('hat', h.id, h.name, h.price, el('i', { class: 'hat-icon', 'aria-hidden': 'true', text: h.icon }))));
-    $('palette-grid').replaceChildren(...PALETTES.map(p => {
+    rebuild($('hat-grid'), HATS.map(h => item('hat', h.id, h.name, h.price, el('i', { class: 'hat-icon', 'aria-hidden': 'true', text: h.icon }))));
+    rebuild($('palette-grid'), PALETTES.map(p => {
       const colors = TEAM_COLORS[p.id];
       const swatch = el('i', { class: 'swatch', 'aria-hidden': 'true', style: `background:#${colors.body.toString(16).padStart(6, '0')}`, text: colors.shape });
       return item('palette', p.id, p.name, p.price, swatch);

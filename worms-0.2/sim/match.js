@@ -15,7 +15,7 @@ import { ARSENALS, WEAPONS, WEAPON_IDS, isCharged } from '#sim/weapons';
 import { CHARGE_MIN_SPEED, DT, TURN, WORM } from '#sim/constants';
 import { explode, hurt, kill, meleeTargets, pushEvent, traceShot } from '#sim/combat';
 import { findStandable, generateTerrain } from '#sim/mapgen';
-import { launch, moveBody, stepWorm } from '#sim/physics';
+import { launch, moveBody, stepWorm, unstick } from '#sim/physics';
 import { createRng } from '#sim/rng';
 import { carveCircle, fillSegment, overlaps, surfaceBelow } from '#sim/terrain';
 import { checkObjective } from '#sim/objectives';
@@ -55,8 +55,10 @@ function rollWind(match) {
 function newWorm(match, team, name, spot, options) {
   const scale = options.scale ?? 1;
   const hp = options.hp ?? team.hp;
+  // Spawn spots fit a standard wormling; a bigger one is lifted so its feet are on the same ground.
+  const y = spot.y - WORM.radius * (scale - 1);
   return {
-    id: match.worms.length, team: team.index, name, x: spot.x, y: spot.y, px: spot.x, py: spot.y, vx: 0, vy: 0,
+    id: match.worms.length, team: team.index, name, x: spot.x, y, px: spot.x, py: y, vx: 0, vy: 0,
     r: WORM.radius * scale, scale, hp, maxHp: hp, resist: options.resist ?? 1, boss: Boolean(options.boss),
     hat: options.hat ?? team.hat, facing: team.index % 2 === 0 ? 1 : -1, aim: 25, grounded: true, state: 'idle',
     walkPhase: 0, hurt: 0, alive: true, cause: null, lastHit: null,
@@ -92,6 +94,9 @@ function placeTeams(match, teamConfigs) {
       used.push(best);
       const options = config.worms?.[k] ?? {};
       const worm = newWorm(match, team, options.name ?? names[k] ?? NAMES[(index * 6 + k) % NAMES.length], best, options);
+      unstick(terrain, worm);
+      worm.px = worm.x;
+      worm.py = worm.y;
       match.worms.push(worm);
       team.worms.push(worm.id);
     }
@@ -151,7 +156,8 @@ function nearestLand(match, x) {
 // Keeps level objects off the wormlings' starting spots, so a barrel never starts under someone's feet.
 function spaced(match, spec) {
   if (spec.y !== undefined || spec.parachute) return spec;
-  const taken = x => match.worms.some(w => Math.abs(w.x - x) < 44);
+  const room = spec.type === 'mine' ? 90 : 44;
+  const taken = x => match.worms.some(w => Math.abs(w.x - x) < room);
   for (let d = 0; d < 400; d += 24) {
     for (const x of d === 0 ? [spec.x] : [spec.x + d, spec.x - d]) {
       if (x > 20 && x < match.terrain.w - 20 && !taken(x)) return { ...spec, x };
@@ -168,7 +174,7 @@ export function addObject(match, spec) {
     y = (top < 0 ? match.waterY - 20 : top) - 12;
   }
   if (spec.type === 'mine') {
-    const p = makeDrop(match, { id: -1, team: -1, x, y, facing: 1, r: 9 }, 'mine');
+    const p = makeDrop(match, { id: -1, team: null, x, y, facing: 1, r: 9 }, 'mine');
     Object.assign(p, { x, y: y + 6, px: x, py: y + 6, vx: 0, vy: 0, arm: 0 });
     match.projectiles.push(p);
     return p;

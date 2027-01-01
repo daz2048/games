@@ -63,6 +63,7 @@ export function createInput({ canvas, controls, pickWorld, getAim, command, cycl
     mouse.y = event.clientY - box.top;
     if (event.pointerType === 'mouse' && !mouse.drag) mouse.active = true;
     if (mouse.drag) {
+      mouse.drag.moved += Math.abs(event.clientX - mouse.drag.x) + Math.abs(event.clientY - mouse.drag.y);
       command('pan', { dx: event.clientX - mouse.drag.x, dy: event.clientY - mouse.drag.y, mode: mouse.drag.mode });
       mouse.drag.x = event.clientX;
       mouse.drag.y = event.clientY;
@@ -74,14 +75,13 @@ export function createInput({ canvas, controls, pickWorld, getAim, command, cycl
     mouse.y = event.clientY - box.top;
     canvas.setPointerCapture?.(event.pointerId);
     if (event.button === 2 || event.button === 1) {
-      mouse.drag = { x: event.clientX, y: event.clientY, mode: event.button === 2 && event.shiftKey ? 'orbit' : event.button === 2 ? 'pan' : 'orbit' };
+      mouse.drag = { x: event.clientX, y: event.clientY, moved: 0, mode: event.button === 2 && event.shiftKey ? 'orbit' : event.button === 2 ? 'pan' : 'orbit' };
       return;
     }
     if (!enabled) return;
     const spot = pickWorld(mouse.x, mouse.y);
     if (event.pointerType === 'touch') {
-      mouse.drag = { x: event.clientX, y: event.clientY, mode: 'pan', moved: 0 };
-      if (spot) pending.target = spot;
+      mouse.drag = { x: event.clientX, y: event.clientY, mode: 'pan', moved: 0, tap: spot };
       return;
     }
     mouse.active = true;
@@ -91,6 +91,7 @@ export function createInput({ canvas, controls, pickWorld, getAim, command, cycl
   });
   const release = event => {
     if (event.button === 0 || event.pointerType === 'touch') held.charge = false;
+    if (event.type === 'pointerup' && mouse.drag?.tap && mouse.drag.moved < 12 && enabled) pending.target = mouse.drag.tap;
     mouse.drag = null;
   };
   canvas.addEventListener('pointerup', release);

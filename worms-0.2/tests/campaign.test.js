@@ -8,7 +8,9 @@ import { COINS, applyResult, evaluate, isUnlocked, maxStars, nextLevel, resumeLe
 import { DEFAULT_SETTINGS, STORAGE_KEY, defaultProfile, loadProfile, sanitizeProfile, saveProfile } from '../sim/save.js';
 import { HATS, PALETTES, buy, equip } from '../sim/wardrobe.js';
 import { WEAPONS } from '../sim/weapons.js';
-import { arena, run } from './helpers.js';
+import { arena, hold, run } from './helpers.js';
+import { overlaps } from '../sim/terrain.js';
+import { fire } from '../sim/match.js';
 
 const OBJECTIVES = ['eliminate', 'crates', 'survive', 'targets', 'boss'];
 
@@ -142,9 +144,11 @@ test('destroying every target wins; the shot limit loses once the last shot has 
   assert.equal(targetsLeft(match), 2);
   assert.equal(objectiveStatus(match).detail, '2 left · shots 0 / 2');
   match.teams[0].stats.shots = 2;
-  match.turn.phase = 'action';
-  assert.equal(checkObjective(match), null, 'a shot in flight is not judged yet');
-  match.turn.phase = 'aiming';
+  for (const phase of ['aiming', 'action', 'settling']) {
+    match.turn.phase = phase;
+    assert.equal(checkObjective(match), null, `not judged while the turn is ${phase}`);
+  }
+  match.turn.phase = 'resolution';
   assert.deepEqual(checkObjective(match), { winner: 1, reason: 'out-of-shots' });
   match.objects.forEach(o => { o.dead = true; });
   assert.equal(checkObjective(match).reason, 'targets', 'clearing the targets beats the shot limit');
@@ -319,4 +323,68 @@ test('a scripted victory runs through the real engine: a shot sinks the lone ene
   run(match, 90);
   assert.equal(match.result?.winner, 0);
   assert.equal(evaluate(match, levelById(1)).won, true);
+});
+
+test('the last shot of a limited level still explodes its barrel and wins', () => {
+  const match = arena({
+    config: { objective: { kind: 'targets', shots: 1, limit: 9 }, objects: [{ type: 'barrel', x: 0, target: true }] },
+    teams: [{ size: 1 }, { size: 1 }],
+  });
+  const [me, foe] = match.worms;
+  me.x = me.px = 300;
+  foe.x = foe.px = 900;
+  const barrel = match.objects[0];
+  barrel.x = barrel.px = 380;
+  run(match, 70);
+  match.teams[0].ammo.shotgun = Infinity;
+  match.turn.weapon = 'shotgun';
+  me.aim = 0;
+  me.facing = 1;
+  assert.ok(fire(match, 1));
+  assert.equal(match.result, null, 'a spent shot limit does not end the match while the barrel is still fizzing');
+  run(match, 60 * 6);
+  assert.deepEqual(match.result, { winner: 0, reason: 'targets' });
+});
+
+test('an unfired limited level is lost only after its last shot has resolved', () => {
+  const match = arena({ config: { objective: { kind: 'targets', shots: 1, limit: 9 }, objects: [{ type: 'barrel', x: 0, target: true }] }, teams: [{ size: 1 }, { size: 1 }] });
+  match.objects[0].x = match.objects[0].px = 1000;
+  match.worms[0].x = match.worms[0].px = 300;
+  run(match, 70);
+  match.turn.weapon = 'rocket';
+  match.worms[0].aim = 80;
+  assert.ok(fire(match, 0.3));
+  run(match, 60 * 12);
+  assert.deepEqual(match.result, { winner: 1, reason: 'out-of-shots' });
+});
+
+test('level mines wait as long as it takes and a kill by one is nobody\'s kill', () => {
+  const match = arena({ config: { objects: [{ type: 'mine', x: 900 }] }, teams: [{ size: 1 }, { size: 1 }] });
+  match.worms.forEach((w, i) => { w.x = w.px = 200 + i * 100; });
+  const mine = match.projectiles.find(p => p.type === 'mine');
+  assert.ok(mine && mine.team === null);
+  match.turn.phase = 'aiming';
+  for (let i = 0; i < 60 * 20; i++) {
+    match.turn.timer = 30;
+    run(match, 1, hold({}));
+  }
+  assert.ok(match.projectiles.includes(mine) && mine.alive, 'still armed after twenty seconds');
+  const victim = match.worms[1];
+  victim.hp = 5;
+  victim.x = victim.px = mine.x + 4;
+  victim.y = victim.py = mine.y - 4;
+  assert.doesNotThrow(() => run(match, 120));
+  assert.equal(victim.alive, false);
+  assert.equal(match.events.find(e => e.type === 'death' && e.worm === victim.id)?.by ?? null, null);
+  assert.equal(match.teams[0].stats.kills + match.teams[1].stats.kills, 0);
+});
+
+test('bosses start standing on the ground, free to move', () => {
+  for (const level of LEVELS.filter(l => l.boss)) {
+    const match = createMatch(levelConfig(level));
+    const boss = match.worms.find(w => w.boss);
+    assert.ok(boss.scale > 1.8);
+    assert.equal(overlaps(match.terrain, boss.x, boss.y, boss.r), false, `${level.name}: ${boss.name} starts inside the terrain`);
+    assert.equal(overlaps(match.terrain, boss.x, boss.y + 2, boss.r), true, `${level.name}: ${boss.name} floats`);
+  }
 });

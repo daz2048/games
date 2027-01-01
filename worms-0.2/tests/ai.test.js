@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canRun, createAI, planShot, DIFFICULTIES, evaluateBlast } from '../sim/ai.js';
+import { canRun, createAI, planShot, roughen, DIFFICULTIES, evaluateBlast } from '../sim/ai.js';
 import { createRng } from '../sim/rng.js';
 import { RECIPE_IDS } from '../sim/mapgen.js';
 import { createMatch, step } from '../sim/match.js';
@@ -166,5 +166,39 @@ test('computers with every tool finish matches without stalling or hurting only 
     assert.ok(match.result, `seed ${seed}: no result`);
     const used = match.teams.flatMap(t => Object.entries(t.ammo).filter(([id, n]) => Number.isFinite(n) && n < ARSENALS.everything[id]).map(([id]) => id));
     assert.ok(used.length >= 1, `seed ${seed}: nobody used a limited tool`);
+  }
+});
+
+test('a computer with nothing to shoot never walks off its island', () => {
+  const match = arena({
+    teams: [{ size: 1, controller: 'cpu', arsenal: { rocket: 0 } }, { size: 1, controller: 'cpu', arsenal: { rocket: 0 } }],
+    extra: t => { for (let y = 0; y < 800; y++) for (let x = 560; x < 700; x++) t.cells[y * t.w + x] = 0; },
+  });
+  run(match, 70);
+  const shooter = match.worms[match.turn.worm];
+  const enemy = match.worms[1 - match.turn.worm];
+  shooter.x = shooter.px = 400;
+  shooter.y = shooter.py = 490;
+  enemy.x = enemy.px = 900;
+  enemy.y = enemy.py = 490;
+  const ai = createAI({ difficulty: 'normal', seed: 2 });
+  const team = match.turn.team;
+  let ticks = 0;
+  while (match.turn.team === team && ticks < 60 * 50) {
+    step(match, ai.input(match, 1 / 60));
+    ticks++;
+  }
+  assert.ok(match.turn.team !== team, 'the turn ended');
+  assert.equal(shooter.alive, true, 'the computer stayed out of the sea');
+  assert.ok(shooter.x < 560, `stopped at the edge (x=${Math.round(shooter.x)})`);
+});
+
+test('a computer\'s aim error never asks for an angle or power the controls cannot reach', () => {
+  const wild = { ...DIFFICULTIES.easy, angleError: 60, powerError: 0.9 };
+  const rng = createRng(8);
+  for (let i = 0; i < 500; i++) {
+    const plan = roughen({ weapon: 'rocket', facing: 1, angle: i % 2 ? 85 : -25, power: 0.9 }, wild, rng);
+    assert.ok(plan.angle >= -90 && plan.angle <= 90, `angle ${plan.angle}`);
+    assert.ok(plan.power >= 0.12 && plan.power <= 1, `power ${plan.power}`);
   }
 });
