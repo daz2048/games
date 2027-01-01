@@ -281,19 +281,19 @@ export function createModels() {
     },
     astronaut() {
       const g = new THREE.Group();
-      const glass = mesh(new THREE.SphereGeometry(10.6, 24, 16), new THREE.MeshPhysicalMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.32, roughness: 0.05, clearcoat: 1 }), { castShadow: false });
-      glass.position.y = 1.4;
+      const glass = mesh(new THREE.SphereGeometry(12.6, 26, 18), new THREE.MeshPhysicalMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.28, roughness: 0.05, clearcoat: 1 }), { castShadow: false });
+      glass.position.y = -6.6;
       g.add(glass);
-      const ring = mesh(new THREE.CylinderGeometry(9.8, 9.8, 2.8, 26), gloss(0xf2f4f8, 0.5));
-      ring.position.y = -4;
+      const ring = mesh(new THREE.CylinderGeometry(10.4, 10.4, 3, 26), gloss(0xf2f4f8, 0.5));
+      ring.position.y = -16.5;
       g.add(ring);
       const antenna = mesh(cylinder, gloss(0xf2f4f8, 0.5));
-      antenna.scale.set(0.5, 6, 0.5);
-      antenna.position.set(-5, 11.4, 0);
+      antenna.scale.set(0.5, 7, 0.5);
+      antenna.position.set(-6, 9, 0);
       g.add(antenna);
       const tip = mesh(sphere, gloss(0xff4a4a, 0.3));
-      tip.scale.set(1.1, 1.1, 1.1);
-      tip.position.set(-5, 14.6, 0);
+      tip.scale.set(1.2, 1.2, 1.2);
+      tip.position.set(-6, 12.8, 0);
       g.add(tip);
       return g;
     },

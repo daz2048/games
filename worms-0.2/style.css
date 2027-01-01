@@ -46,7 +46,7 @@ kbd { padding: 1px 6px; border: 1px solid #ffffff66; border-radius: 5px; backgro
 .team-bars { display: grid; gap: 4px; justify-items: start; }
 .team-bar { display: flex; align-items: center; gap: 6px; min-width: 150px; padding: 3px 8px 3px 6px; border: 1px solid #ffffff40; border-radius: 8px; background: #101b2ae8; font-weight: 800; }
 .team-bar .mark { width: 1.2em; text-align: center; }
-.team-bar .name { min-width: 3.4em; }
+.team-bar .name { min-width: 3.4em; white-space: nowrap; }
 .team-bar .bar { flex: 1; height: 9px; min-width: 50px; border-radius: 5px; background: #ffffff22; overflow: hidden; }
 .team-bar .bar i { display: block; height: 100%; width: 100%; border-radius: 5px; background: currentColor; transition: width .35s; }
 .team-bar .hp { min-width: 2.6em; text-align: right; font-variant-numeric: tabular-nums; }
@@ -201,10 +201,10 @@ footer { display: flex; justify-content: space-between; margin: 10px 4px 12px; }
 .objective ul { margin: 4px 0 0; padding: 4px 0 0; list-style: none; border-top: 1px solid #ffffff26; font-size: .84em; font-weight: 600; color: var(--muted); }
 .objective li.ok { color: #9af0a8; }
 .objective li.failed { color: #ff9f8c; text-decoration: line-through; }
-.boss-bar { position: absolute; left: 50%; top: 15%; transform: translateX(-50%); display: grid; gap: 3px; width: min(320px, 44%); text-align: center; font-weight: 900; letter-spacing: .06em; text-shadow: 0 2px 0 #0008; }
+.boss-bar { display: grid; gap: 3px; width: clamp(180px, 30vw, 320px); margin-top: 2px; text-align: center; font-weight: 900; letter-spacing: .06em; text-shadow: 0 2px 0 #0008; }
 .boss-bar .bar { height: 12px; border: 2px solid #ffffff99; border-radius: 7px; background: #101b2af0; overflow: hidden; }
 .boss-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff5a3d, #ffb13d); transition: width .4s; }
-.hint { position: absolute; left: 50%; bottom: 23%; transform: translateX(-50%); max-width: min(520px, 80%); padding: 7px 16px; border: 2px solid #8fd8ee; border-radius: 12px; background: #101b2af2; font-weight: 800; text-align: center; }
+.hint { width: max-content; max-width: min(420px, 40vw); margin-top: 2px; padding: 6px 14px; border: 2px solid #8fd8ee; border-radius: 12px; background: #101b2af2; font-weight: 800; text-align: center; }
 .fps { position: absolute; right: 10px; bottom: 6px; padding: 1px 6px; border-radius: 6px; background: #0008; font-size: 11px; font-variant-numeric: tabular-nums; }
 .controls.off { display: none !important; }
 
@@ -216,8 +216,7 @@ footer { display: flex; justify-content: space-between; margin: 10px 4px 12px; }
   .briefing dd { margin-bottom: 6px; }
   .objective { top: 27%; max-width: 40%; font-size: .9em; }
   .objective ul { display: none; }
-  .boss-bar { top: 24%; }
-  .hint { bottom: 27%; }
+  .hint { max-width: 56vw; font-size: .92em; }
   .panel-head { flex-wrap: wrap; }
 }
 @media (max-height: 700px) {

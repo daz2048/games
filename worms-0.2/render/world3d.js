@@ -30,8 +30,8 @@ const SEA_FRAGMENT = `
     float fres = pow(1.0 - max(dot(n, view), 0.0), 4.0);
     vec3 col;
     if (uKind > 1.5) {
-      col = mix(uDeep, uShallow, 0.2 + 0.2 * sin(h * 1.4 + uTime * 0.3));
-      col += uFoam * pow(fres, 2.0) * 0.45 + uFoam * smoothstep(1.3, 1.9, h) * 0.12;
+      col = mix(uDeep, uShallow, 0.08 + 0.06 * sin(h * 1.2 + uTime * 0.25));
+      col += uFoam * pow(fres, 3.0) * 0.11 + uFoam * smoothstep(1.55, 1.95, h) * 0.04;
     } else if (uKind > 0.5) {
       float flow = 0.5 + 0.5 * sin(p.x * 0.03 + h * 0.8 + uTime * 0.4) * sin(p.y * 0.025 - uTime * 0.3 + h);
       col = mix(uDeep, uShallow, smoothstep(0.15, 0.9, flow));

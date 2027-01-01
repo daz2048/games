@@ -79,6 +79,8 @@
             <div class="turn-box">
               <div class="timer" id="timer" role="timer" aria-label="Turn timer"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="19"/><circle id="timer-ring" class="ring" cx="22" cy="22" r="19"/></svg><b id="timer-text">45</b></div>
               <div id="turn-name" class="turn-name"></div>
+              <div id="boss" class="boss-bar" hidden><span id="boss-name"></span><div class="bar"><i id="boss-fill"></i></div></div>
+              <div id="hint" class="hint" hidden></div>
             </div>
             <div class="wind-box" aria-label="Wind"><span class="wind-label">WIND</span><div class="wind-bar"><i id="wind-fill"></i></div><b id="wind-text">calm</b></div>
           </div>
@@ -86,8 +88,6 @@
             <b id="objective-label"></b><span id="objective-detail"></span>
             <ul id="objective-bonuses" aria-label="Bonus goals"></ul>
           </div>
-          <div id="boss" class="boss-bar" hidden><span id="boss-name"></span><div class="bar"><i id="boss-fill"></i></div></div>
-          <div id="hint" class="hint" hidden></div>
           <div id="banner" class="banner" aria-hidden="true"></div>
           <div id="fps" class="fps" hidden></div>
           <div class="hud-bottom">

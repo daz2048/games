@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createAI, planShot, DIFFICULTIES, evaluateBlast } from '../sim/ai.js';
+import { canRun, createAI, planShot, DIFFICULTIES, evaluateBlast } from '../sim/ai.js';
 import { createRng } from '../sim/rng.js';
 import { RECIPE_IDS } from '../sim/mapgen.js';
 import { createMatch, step } from '../sim/match.js';
 import { simulateShot } from '../sim/ordnance.js';
-import { WEAPONS } from '../sim/weapons.js';
+import { ARSENALS, WEAPONS } from '../sim/weapons.js';
 import { arena, run } from './helpers.js';
 
 function play(recipe, seed, levels, size = 3, minutes = 25) {
@@ -86,4 +86,85 @@ test('harder computers win more often, whichever side they play', () => {
 test('three-team free-for-alls also reach a result', () => {
   const { match } = play('archipelago', 4, ['normal', 'normal', 'normal'], 2, 30);
   assert.ok(match.result);
+});
+
+function duel(distance, { arsenal = ARSENALS.everything, enemyArsenal = ARSENALS.classic } = {}) {
+  const match = arena({ teams: [{ size: 1, controller: 'cpu', arsenal }, { size: 1, controller: 'cpu', arsenal: enemyArsenal }] });
+  run(match, 70);
+  const shooter = match.worms[match.turn.worm];
+  const enemy = match.worms[1 - match.turn.worm];
+  shooter.x = shooter.px = 600;
+  shooter.y = shooter.py = 490;
+  enemy.x = enemy.px = 600 + distance;
+  enemy.y = enemy.py = 490;
+  return { match, shooter, enemy };
+}
+
+const toolsPlanned = (match, shooter, difficulty) => new Set(planShot(match, shooter, DIFFICULTIES[difficulty], createRng(5)).options.map(o => o.weapon));
+
+test('planning leaves the match exactly as it was', () => {
+  const { match, shooter } = duel(300);
+  const before = JSON.stringify([match.events.length, match.projectiles.length, match.time, match.worms.map(w => [w.x, w.y, w.hp])]);
+  planShot(match, shooter, DIFFICULTIES.hard, createRng(5));
+  assert.equal(JSON.stringify([match.events.length, match.projectiles.length, match.time, match.worms.map(w => [w.x, w.y, w.hp])]), before);
+});
+
+test('harder computers know more tools, and only the tools they carry', () => {
+  const { match, shooter } = duel(300);
+  const easy = toolsPlanned(match, shooter, 'easy');
+  const normal = toolsPlanned(match, shooter, 'normal');
+  const hard = toolsPlanned(match, shooter, 'hard');
+  for (const tool of ['cluster', 'bison', 'dynamite', 'airstrike', 'seeker']) assert.ok(!easy.has(tool), `easy must not use ${tool}`);
+  assert.ok(normal.has('cluster') && normal.has('bison') && !normal.has('airstrike') && !normal.has('seeker'));
+  assert.ok(hard.has('airstrike') && hard.has('seeker') && hard.has('cluster') && hard.has('bison'));
+  const bare = duel(300, { arsenal: ARSENALS.classic });
+  assert.deepEqual([...toolsPlanned(bare.match, bare.shooter, 'hard')].filter(t => !['rocket', 'grenade', 'shotgun'].includes(t)), []);
+});
+
+test('a keg or a punch is planned only for an enemy next to the shooter', () => {
+  const far = duel(300);
+  assert.ok(!toolsPlanned(far.match, far.shooter, 'hard').has('dynamite'));
+  const close = duel(30);
+  const planned = planShot(close.match, close.shooter, DIFFICULTIES.hard, createRng(5)).options;
+  const keg = planned.find(o => o.weapon === 'dynamite');
+  assert.ok(keg && keg.score > 30 && Math.abs(keg.flee) === 1, 'a keg with an escape route');
+  assert.ok(planned.some(o => o.weapon === 'haymaker'));
+});
+
+test('running room ends at the edge of the island', () => {
+  const { match, shooter } = duel(300);
+  shooter.x = 150;
+  assert.equal(canRun(match, shooter, 1, 150), true);
+  assert.equal(canRun(match, shooter, -1, 150), false, 'the sea is 50 units away');
+  shooter.x = 1080;
+  assert.equal(canRun(match, shooter, 1, 150), false);
+});
+
+test('after dropping a keg the computer runs clear of the blast and the enemy takes it', () => {
+  const { match, shooter, enemy } = duel(34, { arsenal: { dynamite: 1 } });
+  const ai = createAI({ difficulty: 'normal', seed: 4 });
+  let ticks = 0;
+  while (match.result === null && ticks < 60 * 14 && !(match.turn.team !== shooter.team && ticks > 60)) {
+    step(match, ai.input(match, 1 / 60));
+    ticks++;
+  }
+  assert.equal(match.teams[shooter.team].stats.shots, 1, 'the keg was dropped');
+  assert.ok(Math.abs(shooter.x - 600) > 90, `ran ${Math.abs(shooter.x - 600)} units`);
+  assert.equal(shooter.hp, shooter.maxHp, 'the shooter is unharmed');
+  assert.ok(enemy.hp < enemy.maxHp, 'the enemy is hurt');
+});
+
+test('computers with every tool finish matches without stalling or hurting only themselves', () => {
+  for (const seed of [1, 2, 3]) {
+    const match = createMatch({ seed, map: { recipe: ['island', 'mesas', 'forge'][seed - 1], seed }, teams: [{ size: 3, controller: 'cpu', arsenal: ARSENALS.everything }, { size: 3, controller: 'cpu', arsenal: ARSENALS.everything }] });
+    const ais = ['hard', 'normal'].map((difficulty, i) => createAI({ difficulty, seed: seed * 5 + i }));
+    let ticks = 0;
+    while (!match.result && ticks < 60 * 60 * 25) {
+      step(match, ais[match.turn.team].input(match, 1 / 60));
+      ticks++;
+    }
+    assert.ok(match.result, `seed ${seed}: no result`);
+    const used = match.teams.flatMap(t => Object.entries(t.ammo).filter(([id, n]) => Number.isFinite(n) && n < ARSENALS.everything[id]).map(([id]) => id));
+    assert.ok(used.length >= 1, `seed ${seed}: nobody used a limited tool`);
+  }
 });

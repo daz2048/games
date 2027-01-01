@@ -1,4 +1,6 @@
 // Decides where the camera should look, shared by the 3D and the 2D views.
+import { surfaceBelow } from '#sim/terrain';
+
 export function createDirector() {
   const state = { impact: null, impactAge: 99 };
   return {
@@ -28,7 +30,12 @@ export function createDirector() {
       const lead = match.projectiles.find(p => p.wait <= 0 && p.type !== 'mine') ?? null;
       if (lead) {
         const speed = Math.hypot(lead.vx, lead.vy);
-        rig.look(lead.x, -lead.y, 380 + Math.min(260, speed * 0.45));
+        const ground = surfaceBelow(match.terrain, lead.x, Math.max(0, lead.y), match.waterY);
+        const drop = (ground > 0 ? ground : match.waterY) - lead.y;
+        if (lead.vy > 40 && drop > 240) {
+          // Dropping from a height (air raid bombs, shells on the way down): watch the ground it is heading for.
+          rig.look(lead.x, -(lead.y + drop - 90), Math.min(560, 300 + drop * 0.22));
+        } else rig.look(lead.x, -lead.y, 380 + Math.min(260, speed * 0.45));
       } else if (state.impact && state.impactAge < 1.5) {
         rig.look(state.impact.x, -state.impact.y, 360);
       } else if (worm) {

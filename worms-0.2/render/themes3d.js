@@ -100,7 +100,7 @@ export const THEMES = {
     },
     scenery: { leaf: [0x9aa0ac, 0x7c8290], bark: 0xc0c6d0, trunk: 0x6a7080, flowers: [0x6ae0ff, 0xff6a9a], rock: 0x8a909c, accent: 0x6ae0ff },
     props: { moonrock: 0.26, dome: 0.03, antenna: 0.05, flag: 0.02, rock: 0.1 },
-    water: { kind: 'void', shallow: 0x2a1a5a, deep: 0x05020f, foam: 0x8a7aff, sky: 0x1a1040 },
+    water: { kind: 'void', shallow: 0x22165c, deep: 0x040210, foam: 0x7d6dff, sky: 0x1a1040 },
     mountains: [0x5a6078, 0x474d64, 0x343a52], clouds: 0x000000, drift: 'dust', stars: 1.4, earth: true,
   },
 };
