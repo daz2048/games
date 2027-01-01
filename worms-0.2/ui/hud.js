@@ -136,6 +136,17 @@ export function createHud(root, { onSelect }) {
       els.hint.textContent = text ?? '';
       if (text) hintTimer = setTimeout(() => { els.hint.hidden = true; }, ms);
     },
+    // Shows tutorial hints one after another, so a new player sees how to fire before the first turn is over.
+    hints(list, ms = 6500) {
+      clearTimeout(hintTimer);
+      const show = index => {
+        els.hint.hidden = index >= list.length;
+        if (index >= list.length) return;
+        els.hint.textContent = list[index];
+        hintTimer = setTimeout(() => show(index + 1), ms);
+      };
+      show(0);
+    },
     fps(text) {
       els.fps.hidden = !text;
       if (text) els.fps.textContent = text;

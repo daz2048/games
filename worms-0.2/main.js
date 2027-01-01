@@ -268,7 +268,7 @@ function startMatch(config) {
   $('playfield').focus?.();
   if (game.level) {
     hud.banner(`${game.level.id}. ${game.level.name}`, 1800);
-    if (game.level.hints) hud.hint(game.level.hints[0], 9000);
+    if (game.level.hints) hud.hints(game.level.hints);
   }
 }
 
@@ -374,7 +374,6 @@ function drain() {
       const human = match.teams[event.team].controller === 'human';
       const duel = match.teams.filter(team => team.controller === 'human').length > 1;
       if (human && (duel || (event.number === 1 && !game.level))) hud.banner(`${match.worms[event.worm].name}'s turn`, 1100);
-      if (game.level?.hints && event.team === 0) hud.hint(game.level.hints[match.teams[0].stats.turns - 1] ?? null, 9000);
     }
     if (event.type === 'damage' && event.amount >= 40) hud.banner(event.amount >= 60 ? 'Massive hit!' : 'Direct hit!', 1100);
     if (event.type === 'death') hud.banner(event.cause === 'water' ? `${match.worms[event.worm].name} fell in the ${match.world.water === 'lava' ? 'lava' : 'sea'}` : `${match.worms[event.worm].name} is out`, 1500);
