@@ -37,6 +37,8 @@ jobs:
         run: python3 scripts/check_pages_urls.py
       - name: Test weather settings under the Pages path
         run: node --test scripts/test_weather.js
+      - name: Test Cut the Rope rules and levels
+        run: node --test scripts/test_cut_the_rope.js
       - name: Test news feeds and Minecraft
         run: |
           python3 -m unittest discover -s scripts -p 'test_minecraft_news.py'
