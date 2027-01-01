@@ -1,6 +1,7 @@
 // Reads the match and keeps the on-screen HUD in step with it.
 import { TEAM_COLORS } from '#render/models3d';
 import { WEAPONS, WEAPON_IDS } from '#sim/weapons';
+import { bonusStatus, bossOf, objectiveStatus } from '#sim/objectives';
 import { icon } from '#ui/icons';
 
 const hex = n => `#${n.toString(16).padStart(6, '0')}`;
@@ -11,7 +12,11 @@ export function createHud(root, { onSelect }) {
     hud: root, bars: $('team-bars'), timer: $('timer'), timerText: $('timer-text'), ring: $('timer-ring'), turn: $('turn-name'),
     windFill: $('wind-fill'), windText: $('wind-text'), banner: $('banner'), bar: $('weapon-bar'), name: $('weapon-name'),
     note: $('weapon-note'), fuse: $('weapon-fuse'), power: $('power-fill'),
+    objective: $('objective'), objectiveLabel: $('objective-label'), objectiveDetail: $('objective-detail'), bonuses: $('objective-bonuses'),
+    boss: $('boss'), bossName: $('boss-name'), bossFill: $('boss-fill'), hint: $('hint'), fps: $('fps'),
   };
+  let objectiveKey = '';
+  let hintTimer = 0;
   let barKey = '';
   let bannerTimer = 0;
   let announced = '';
@@ -93,6 +98,45 @@ export function createHud(root, { onSelect }) {
       });
       const text = `${team.name}, ${worm?.name ?? ''}, ${def.name}, wind ${wind === 0 ? 'calm' : `${Math.abs(wind)} ${wind < 0 ? 'left' : 'right'}`}`;
       return text;
+    },
+    // Objective, bonus goals and boss bar for a campaign level; `goals` are the level's bonus goals.
+    updateObjective(match, goals) {
+      const campaign = Boolean(match.config.objective);
+      els.objective.hidden = !campaign;
+      if (!campaign) {
+        els.boss.hidden = true;
+        return;
+      }
+      const status = objectiveStatus(match);
+      const bonuses = bonusStatus(match, goals ?? []);
+      const key = `${status.label}|${status.detail}|${bonuses.map(b => b.state).join()}`;
+      if (key !== objectiveKey) {
+        objectiveKey = key;
+        els.objectiveLabel.textContent = status.label;
+        els.objectiveDetail.textContent = status.detail;
+        els.bonuses.replaceChildren(...bonuses.map(b => {
+          const li = document.createElement('li');
+          li.className = b.state;
+          li.textContent = `${b.state === 'ok' ? '✔' : b.state === 'failed' ? '✘' : '★'} ${b.label}`;
+          return li;
+        }));
+      }
+      const boss = bossOf(match);
+      els.boss.hidden = !boss;
+      if (boss) {
+        els.bossName.textContent = boss.name;
+        els.bossFill.style.width = `${Math.max(0, Math.round((boss.hp / boss.maxHp) * 100))}%`;
+      }
+    },
+    hint(text, ms = 6000) {
+      clearTimeout(hintTimer);
+      els.hint.hidden = !text;
+      els.hint.textContent = text ?? '';
+      if (text) hintTimer = setTimeout(() => { els.hint.hidden = true; }, ms);
+    },
+    fps(text) {
+      els.fps.hidden = !text;
+      if (text) els.fps.textContent = text;
     },
     announce(text) {
       if (text === announced) return;

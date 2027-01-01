@@ -24,7 +24,7 @@ import { finishProjectile, makeAirstrike, makeBison, makeDrop, makeSeeker, makeS
 export const AIM_RATE = 75;
 const NAMES = ['Pip', 'Pebble', 'Moss', 'Cove', 'Bruno', 'Maks', 'Hela', 'Burek', 'Zbyszek', 'Basia', 'Kuba', 'Tosia',
   'Gucio', 'Mruk', 'Lipa', 'Brzoza', 'Sosna', 'Jodła', 'Olcha', 'Grab', 'Klon', 'Jarzębina', 'Wiąz', 'Dąb'];
-export const TEAM_NAMES = ['Coral', 'Teal', 'Gold', 'Violet'];
+export const TEAM_NAMES = ['Coral', 'Teal', 'Gold', 'Violet', 'Azure', 'Lime'];
 const BARREL = { radius: 60, damage: 48, push: 320 };
 
 export const neutralInput = () => ({
@@ -125,7 +125,7 @@ export function createMatch(config = {}) {
       index, name: tc.name ?? TEAM_NAMES[index % TEAM_NAMES.length], color: tc.color ?? index,
       controller: tc.controller ?? (index === 0 ? 'human' : 'cpu'), difficulty: tc.difficulty ?? 'normal',
       hp: tc.hp ?? WORM.hp, hat: tc.hat ?? 'bandana', worms: [], next: 0, ammo: { ...(tc.arsenal ?? ARSENALS.classic) },
-      lastWeapon: 'rocket', stats: { dealt: 0, taken: 0, kills: 0, splashed: 0, drowned: 0, shots: 0, crates: 0 },
+      lastWeapon: 'rocket', stats: { dealt: 0, taken: 0, kills: 0, splashed: 0, drowned: 0, shots: 0, crates: 0, turns: 0 },
     });
   });
   placeTeams(match, teamConfigs);
@@ -135,8 +135,21 @@ export function createMatch(config = {}) {
   return match;
 }
 
+// Scans outwards for the nearest column with dry ground, so level data survives a recipe change.
+function nearestLand(match, x) {
+  const dry = column => {
+    const top = surfaceBelow(match.terrain, column, 0, match.waterY);
+    return top > 0 && top < match.waterY - 24;
+  };
+  for (let d = 0; d < 400; d += 4) {
+    if (dry(x + d)) return x + d;
+    if (dry(x - d)) return x - d;
+  }
+  return x;
+}
+
 export function addObject(match, spec) {
-  const x = spec.x;
+  const x = spec.y === undefined && !spec.parachute ? nearestLand(match, spec.x) : spec.x;
   let y = spec.y;
   if (y === undefined) {
     const top = surfaceBelow(match.terrain, x, 0, match.waterY);
@@ -180,6 +193,7 @@ function beginTurn(match, teamIndex) {
   }
   const t = match.turn;
   t.number++;
+  team.stats.turns++;
   t.team = teamIndex;
   t.worm = worm.id;
   t.phase = 'ready';
@@ -237,7 +251,7 @@ function commitAttack(match) {
 function spend(match, weaponId) {
   const team = match.teams[match.turn.team];
   if (Number.isFinite(team.ammo[weaponId])) team.ammo[weaponId]--;
-  team.stats.shots++;
+  if (WEAPONS[weaponId].attack) team.stats.shots++;
   match.turn.used[weaponId] = (match.turn.used[weaponId] ?? 0) + 1;
 }
 

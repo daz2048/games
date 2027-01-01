@@ -219,6 +219,7 @@ export function createView2d({ overlay, reducedMotion }) {
     pick,
     project,
     setQuality() {},
+    setAuto() {},
     handleEvent(event) {
       director.event(event, rig);
       if (event.type === 'explosion') blasts.push({ x: event.x, y: event.y, radius: event.radius, life: 0.5, max: 0.5 });

@@ -43,6 +43,7 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
   let ambient = null;
   let theme = THEMES[DEFAULT_THEME];
   let quality = 0;
+  let auto = true;
   let frames = 0;
   let frameTime = 0;
   let warmup = 60;
@@ -360,7 +361,7 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
   }
 
   function measure(delta) {
-    if (delta > 250) return;
+    if (!auto || delta > 250) return;
     if (warmup > 0) { warmup--; return; }
     frames++;
     frameTime += delta;
@@ -416,6 +417,7 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
     project,
     handleEvent,
     setQuality,
+    setAuto(flag) { auto = flag; },
     get rig() { return rig; },
     get quality() { return quality; },
     stats: () => ({ quality, ratio: size.ratio, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),

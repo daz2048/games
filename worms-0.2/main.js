@@ -3,20 +3,41 @@ import { createAI } from '#sim/ai';
 import { RECIPE_IDS } from '#sim/mapgen';
 import { DT } from '#sim/constants';
 import { ARSENALS, WEAPONS } from '#sim/weapons';
+import { WORLDS, levelById, levelConfig } from '#sim/levels';
+import { applyResult, evaluate, nextLevel, resumeLevel } from '#sim/campaign';
+import { loadProfile, saveProfile } from '#sim/save';
+import { PALETTES, buy, equip } from '#sim/wardrobe';
 import { createAudio } from '#ui/audio';
 import { createHud } from '#ui/hud';
 import { createInput } from '#ui/input';
+import { createScreens } from '#ui/screens';
 
 const $ = id => document.getElementById(id);
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const game = {
-  match: null, config: null, ais: [], accumulator: 0, paused: false, screen: 'menu', cameraMode: 'follow',
-  attract: false, attractTimer: 0, view: null, lastTime: 0, lastTurn: -1,
+  match: null, config: null, ais: [], accumulator: 0, paused: false, screen: 'menu', panel: 'menu', cameraMode: 'follow',
+  attract: false, attractTimer: 0, view: null, lastTime: 0, lastTurn: -1, level: null, nextId: null, frames: 0, frameTime: 0,
 };
 const audio = createAudio();
-const settings = { assist: 'short' };
+
+function browserStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+let profile = loadProfile(browserStorage());
+function updateProfile(next) {
+  profile = next;
+  const saved = saveProfile(browserStorage(), profile);
+  $('save-note').textContent = saved ? 'Progress is saved on this device.' : 'This browser blocks saving, so progress lasts until you close the page.';
+}
+
+const reducedMotion = () => profile.settings.motion === 'reduced' || (profile.settings.motion === 'auto' && motion.matches);
 
 function fatal(error) {
   console.error(error);
@@ -24,9 +45,17 @@ function fatal(error) {
   $('overlay').hidden = true;
 }
 
+const PANELS = ['menu', 'campaign', 'briefing', 'skirmish', 'wardrobe', 'settings', 'paused', 'result'];
+const FOCUS = {
+  menu: 'menu-campaign', campaign: 'campaign-title', briefing: 'briefing-start', skirmish: 'play-computer', wardrobe: 'wardrobe-title',
+  settings: 'settings-title', paused: 'resume', result: 'result-title',
+};
+
 function showPanel(name) {
   $('overlay').hidden = !name;
-  for (const id of ['menu', 'paused', 'result']) $(`panel-${id}`).hidden = id !== name;
+  for (const id of PANELS) $(`panel-${id}`).hidden = id !== name;
+  game.panel = name;
+  if (name) $(FOCUS[name])?.focus({ preventScroll: true });
 }
 
 const isHumanTurn = () => {
@@ -90,11 +119,36 @@ const input = createInput({
   getAim, command, cycleWeapon, selectSlot,
 });
 
-function toggleSound() {
-  const on = audio.setEnabled(!audio.enabled);
+function syncSoundButton() {
+  const on = profile.settings.sound;
   $('sound').setAttribute('aria-pressed', String(on));
   $('sound').title = `Sound: ${on ? 'on' : 'off'} (S)`;
+}
+
+function toggleSound() {
+  gestured = true;
+  const on = audio.setEnabled(!profile.settings.sound);
+  updateProfile({ ...profile, settings: { ...profile.settings, sound: on } });
+  syncSoundButton();
   if (on) audio.play('click');
+}
+
+const QUALITY_LEVEL = { high: 0, medium: 2, low: 4 };
+let gestured = false;
+function applySettings() {
+  const s = profile.settings;
+  if (gestured) audio.setEnabled(s.sound);
+  syncSoundButton();
+  game.view?.setAuto(s.quality === 'auto');
+  if (s.quality !== 'auto') game.view?.setQuality(QUALITY_LEVEL[s.quality]);
+  $('controls').classList.toggle('forced', s.touch === 'on');
+  $('controls').classList.toggle('off', s.touch === 'off');
+  if (!s.fps) hud.fps(null);
+}
+
+function changeSetting(key, value) {
+  updateProfile({ ...profile, settings: { ...profile.settings, [key]: value } });
+  applySettings();
 }
 
 const CAMERA_LABELS = { follow: 'Camera: follow', overview: 'Camera: overview', free: 'Camera: free' };
@@ -120,12 +174,30 @@ function togglePause(force) {
   input.clear();
   $('pause').setAttribute('aria-label', next ? 'Resume' : 'Pause');
   showPanel(next ? 'paused' : null);
-  if (next) $('resume').focus();
+  if (!next) $('playfield').focus?.();
 }
 
-const WORLD_IDS = ['meadow', 'forest', 'desert', 'frozen', 'forge', 'moon'];
+const screens = createScreens({
+  level: id => openBriefing(id),
+  buy: (kind, id) => {
+    const next = buy(profile, kind, id);
+    if (!next) return;
+    updateProfile(next);
+    audio.play('click');
+    screens.wardrobe(profile);
+  },
+  equip: (kind, id) => {
+    const next = equip(profile, kind, id);
+    if (!next) return;
+    updateProfile(next);
+    screens.wardrobe(profile);
+  },
+  setting: changeSetting,
+});
 
-function buildConfig(kind) {
+const WORLD_IDS = WORLDS.map(w => w.theme);
+
+function skirmishConfig(kind) {
   const query = new URLSearchParams(location.search);
   const worldPick = query.get('theme') ?? $('world').value;
   const theme = worldPick === 'random' ? WORLD_IDS[Math.floor(Math.random() * WORLD_IDS.length)] : worldPick;
@@ -133,16 +205,23 @@ function buildConfig(kind) {
   const recipe = recipePick === 'random' ? RECIPE_IDS[Math.floor(Math.random() * RECIPE_IDS.length)] : recipePick;
   const seed = 1 + Math.floor(Math.random() * 99999);
   const size = Number($('size').value);
+  const count = Number($('teams').value);
   const difficulty = $('difficulty').value;
-  const computer = kind === 'computer';
-  const arsenal = ARSENALS[query.get('arsenal')] ?? ARSENALS.classic;
+  const arsenal = ARSENALS[query.get('arsenal') ?? $('arsenal').value] ?? ARSENALS.classic;
+  const sudden = Number($('sudden').value);
+  const crates = { none: null, some: { chance: 0.3 }, many: { chance: 0.6 } }[$('crates').value];
+  const colors = [profile.palette, ...PALETTES.map(p => p.id).filter(id => id !== profile.palette)];
+  const hats = [profile.hat, 'beanie', 'pirate', 'chef'];
   return {
-    kind, seed, theme, map: { recipe, seed },
-    world: { windMax: 4, water: theme === 'forge' ? 'lava' : theme === 'moon' ? 'void' : 'water', gravity: theme === 'moon' ? 0.45 : 1, friction: theme === 'frozen' ? 0.12 : 1 },
-    teams: [
-      { size, controller: 'human', color: 0, arsenal },
-      { size, controller: computer ? 'cpu' : 'human', difficulty, color: 1, arsenal },
-    ],
+    kind, seed, theme, map: { recipe, seed }, crates, turnTime: Number($('turn-time').value),
+    world: {
+      windMax: 4, water: theme === 'forge' ? 'lava' : theme === 'moon' ? 'void' : 'water', gravity: theme === 'moon' ? 0.45 : 1,
+      friction: theme === 'frozen' ? 0.12 : 1, suddenDeath: sudden || 9999,
+    },
+    teams: Array.from({ length: count }, (_, i) => ({
+      name: PALETTES[colors[i]].name, size, color: colors[i], hat: hats[i], arsenal,
+      controller: i === 0 || (i === 1 && kind === 'local') ? 'human' : 'cpu', difficulty,
+    })),
   };
 }
 
@@ -151,14 +230,18 @@ function launch(config, { attract = false } = {}) {
   game.config = config;
   game.match = match;
   game.attract = attract;
+  game.level = config.level ? levelById(config.level) : null;
   game.paused = false;
   game.accumulator = 0;
   game.lastTurn = -1;
+  game.resultTimer = 0;
   game.ais = match.teams.map((team, i) => (team.controller === 'cpu' ? createAI({ difficulty: team.difficulty, seed: config.seed * 3 + i }) : null));
   game.view.load(match);
   game.cameraMode = 'follow';
   syncCameraButton();
+  hud.hint(null);
   input.clear();
+  applySettings();
 }
 
 function startMatch(config) {
@@ -168,7 +251,18 @@ function startMatch(config) {
   hud.show(true);
   input.setEnabled(true);
   for (const id of ['pause', 'restart', 'camera']) $(id).disabled = false;
-  document.querySelector('#playfield').focus?.();
+  $('pause').setAttribute('aria-label', 'Pause');
+  $('playfield').focus?.();
+  if (game.level) {
+    hud.banner(`${game.level.id}. ${game.level.name}`, 1800);
+    if (game.level.hints) hud.hint(game.level.hints[0], 9000);
+  }
+}
+
+function startLevel(id) {
+  const level = levelById(id);
+  if (!level) return;
+  startMatch({ ...levelConfig(level, { hat: profile.hat, palette: profile.palette }), kind: 'level', level: id });
 }
 
 function startAttract() {
@@ -184,44 +278,89 @@ function startAttract() {
   game.screen = 'menu';
 }
 
-function toMenu() {
+function openMenu() {
+  screens.menuStats(profile);
+  showPanel('menu');
+}
+
+function openCampaign(world) {
+  const resume = levelById(resumeLevel(profile));
+  screens.campaign(profile, world ?? resume.world);
+  showPanel('campaign');
+  $('level-grid').querySelector(`[data-level="${resume.id}"]:not(:disabled)`)?.focus({ preventScroll: true });
+}
+
+function openBriefing(id) {
+  game.briefId = id;
+  screens.briefing(levelById(id));
+  showPanel('briefing');
+}
+
+function leaveMatch(destination) {
   hud.show(false);
   for (const id of ['pause', 'restart', 'camera']) $(id).disabled = true;
-  showPanel('menu');
+  game.paused = false;
   startAttract();
-  $('play-computer').focus();
+  if (destination === 'campaign') openCampaign(game.level?.world);
+  else openMenu();
 }
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const RESULT_REASONS = {
+  wiped: 'Your whole team was wiped out.', 'out-of-time': 'You ran out of rounds.', 'out-of-shots': 'You ran out of shots.', draw: 'Nobody was left standing.',
+};
 
 function showResult() {
   const { match } = game;
   const result = match.result;
-  const winner = result.winner === null ? null : match.teams[result.winner];
   game.screen = 'result';
   input.setEnabled(false);
-  $('result-title').textContent = winner ? `${winner.name} team wins!` : 'It’s a draw!';
-  const stats = match.teams.map(team => `${team.name}: ${team.stats.dealt} damage, ${team.stats.kills} knock-outs`).join(' · ');
-  $('result-detail').textContent = `${match.turn.number} turns. ${stats}.`;
+  if (game.level) {
+    const level = game.level;
+    const outcome = evaluate(match, level);
+    const applied = applyResult(profile, outcome);
+    updateProfile(applied.profile);
+    game.nextId = outcome.won ? nextLevel(profile, level.id) : null;
+    const finished = outcome.won && level.id === 30;
+    screens.result({
+      eyebrow: `LEVEL ${level.id} · ${level.name.toUpperCase()}`,
+      title: outcome.won ? (finished ? 'Campaign complete!' : level.boss ? 'Boss defeated!' : 'Level cleared!') : 'Level failed',
+      detail: outcome.won ? `${plural(outcome.turns, 'turn')}, ${plural(outcome.kills, 'knock-out')}.` : RESULT_REASONS[result.reason] ?? 'So close. Try a different plan.',
+      stars: outcome.stars, bonuses: outcome.bonuses,
+      coins: outcome.won ? `+${applied.coins} coins${applied.firstClear ? ' (includes the first-clear bonus)' : ''}` : 'No coins this time.',
+      next: Boolean(game.nextId) && game.nextId !== level.id, retry: outcome.won ? 'Replay' : 'Retry', menu: 'Campaign map',
+    });
+  } else {
+    const winner = result.winner === null ? null : match.teams[result.winner];
+    const stats = match.teams.map(team => `${team.name}: ${team.stats.dealt} damage, ${team.stats.kills} knock-outs`).join(' · ');
+    screens.result({ title: winner ? `${winner.name} team wins!` : 'It’s a draw!', detail: `${plural(match.turn.number, 'turn')}. ${stats}.` });
+  }
   showPanel('result');
-  $('result-title').focus();
+}
+
+function crateBanner(event, match) {
+  if (match.worms[event.worm].team !== 0) return;
+  hud.banner(event.kind === 'health' ? `+${event.amount} health` : `${WEAPONS[event.weapon].name} +${event.amount}`, 1200);
 }
 
 function drain() {
   const { match } = game;
   for (const event of match.events.splice(0)) {
     game.view.handleEvent(event);
-    if (!game.attract) {
-      audio.handle(event, match);
-      if (event.type === 'turn') {
-        hud.announce(`${match.teams[event.team].name} team, ${match.worms[event.worm].name}`);
-        const human = match.teams[event.team].controller === 'human';
-        const duel = match.teams.filter(team => team.controller === 'human').length > 1;
-        if (human && (duel || event.number === 1)) hud.banner(`${match.worms[event.worm].name}'s turn`, 1100);
-      }
-      if (event.type === 'damage' && event.amount >= 40) hud.banner(event.amount >= 60 ? 'Massive hit!' : 'Direct hit!', 1100);
-      if (event.type === 'death') hud.banner(event.cause === 'water' ? `${match.worms[event.worm].name} fell in the sea` : `${match.worms[event.worm].name} is out`, 1500);
-      if (event.type === 'crateDrop') hud.banner('Supply drop!', 1200);
-      if (event.type === 'waterRise') hud.banner('Sudden death: the sea is rising', 1800);
+    if (game.attract) continue;
+    audio.handle(event, match);
+    if (event.type === 'turn') {
+      hud.announce(`${match.teams[event.team].name} team, ${match.worms[event.worm].name}`);
+      const human = match.teams[event.team].controller === 'human';
+      const duel = match.teams.filter(team => team.controller === 'human').length > 1;
+      if (human && (duel || (event.number === 1 && !game.level))) hud.banner(`${match.worms[event.worm].name}'s turn`, 1100);
+      if (game.level?.hints && event.team === 0) hud.hint(game.level.hints[match.teams[0].stats.turns - 1] ?? null, 9000);
     }
+    if (event.type === 'damage' && event.amount >= 40) hud.banner(event.amount >= 60 ? 'Massive hit!' : 'Direct hit!', 1100);
+    if (event.type === 'death') hud.banner(event.cause === 'water' ? `${match.worms[event.worm].name} fell in the ${match.world.water === 'lava' ? 'lava' : 'sea'}` : `${match.worms[event.worm].name} is out`, 1500);
+    if (event.type === 'crateDrop') hud.banner('Supply drop!', 1200);
+    if (event.type === 'crate') crateBanner(event, match);
+    if (event.type === 'waterRise') hud.banner(`Sudden death: the ${match.world.water === 'lava' ? 'lava' : 'sea'} is rising`, 1800);
   }
 }
 
@@ -267,21 +406,28 @@ function frame(now) {
     }
   }
   if (!game.attract && match.result && game.screen === 'playing' && match.turn.phase === 'result') {
-    game.resultTimer = (game.resultTimer ?? 0) + dt;
+    game.resultTimer += dt;
     if (game.resultTimer > 1.6) {
       game.resultTimer = 0;
       showResult();
     }
   }
   if (!game.attract) {
-    const text = hud.update(match, { humanTurn: isHumanTurn() });
-    hud.announce(text);
+    hud.announce(hud.update(match, { humanTurn: isHumanTurn() }));
+    hud.updateObjective(match, game.level?.bonuses);
+  }
+  game.frames++;
+  game.frameTime += dt;
+  if (game.frameTime >= 0.5) {
+    if (profile.settings.fps && !game.attract && game.screen === 'playing') hud.fps(`${Math.round(game.frames / game.frameTime)} fps`);
+    game.frames = 0;
+    game.frameTime = 0;
   }
   if (!document.hidden) {
     const mouse = input.mouse();
     view.render(dt, running ? game.accumulator / DT : 1, {
       paused: game.paused, cameraMode: game.attract ? 'follow' : game.cameraMode, humanTurn: isAiming(), sway: true,
-      assist: settings.assist, cursor: mouse && isAiming() ? view.pick(mouse.x, mouse.y) : null,
+      assist: profile.settings.aim, markers: profile.settings.markers, cursor: mouse && isAiming() ? view.pick(mouse.x, mouse.y) : null,
     });
   }
 }
@@ -291,11 +437,69 @@ async function use2d(reason) {
   const { createView2d } = await import('#render/view2d');
   const previous = game.view;
   $('stage').hidden = true;
-  game.view = createView2d({ overlay: $('labels'), reducedMotion: () => motion.matches });
+  game.view = createView2d({ overlay: $('labels'), reducedMotion });
   game.view.resize();
   if (game.match) game.view.load(game.match);
   previous?.dispose?.();
   game.mode2d = true;
+}
+
+const BACK = { campaign: 'menu', skirmish: 'menu', wardrobe: 'menu', settings: 'menu', briefing: 'campaign' };
+
+function navigate(name) {
+  if (name === 'menu') openMenu();
+  else if (name === 'campaign') openCampaign(game.briefId ? levelById(game.briefId).world : undefined);
+  else if (name === 'wardrobe') { screens.wardrobe(profile); showPanel('wardrobe'); }
+  else if (name === 'settings') { screens.settings(profile); showPanel('settings'); }
+  else showPanel(name);
+}
+
+function wireUi() {
+  const click = (id, handler) => $(id).addEventListener('click', handler);
+  click('menu-campaign', () => { audio.play('click'); openCampaign(); });
+  click('menu-skirmish', () => navigate('skirmish'));
+  click('menu-wardrobe', () => navigate('wardrobe'));
+  click('menu-settings', () => navigate('settings'));
+  for (const id of ['campaign-back', 'skirmish-back', 'wardrobe-back', 'settings-back']) click(id, () => navigate('menu'));
+  click('briefing-back', () => navigate('campaign'));
+  click('briefing-start', () => startLevel(game.briefId));
+  click('play-computer', () => startMatch(skirmishConfig('computer')));
+  click('play-local', () => startMatch(skirmishConfig('local')));
+  click('again', () => startMatch(game.config));
+  click('result-next', () => openBriefing(game.nextId));
+  click('result-menu', () => leaveMatch(game.level ? 'campaign' : 'menu'));
+  click('paused-menu', () => leaveMatch(game.level ? 'campaign' : 'menu'));
+  click('paused-restart', () => { game.paused = false; startMatch(game.config); });
+  click('resume', () => togglePause(false));
+  click('pause', () => togglePause());
+  click('restart', () => command('restart'));
+  click('sound', toggleSound);
+  click('camera', cycleCamera);
+  click('reset-save', () => {
+    if (!screens.armReset()) return;
+    updateProfile(loadProfile(null));
+    applySettings();
+    screens.settings(profile);
+    screens.menuStats(profile);
+  });
+  const firstGesture = () => {
+    gestured = true;
+    applySettings();
+    for (const name of ['pointerdown', 'keydown']) window.removeEventListener(name, firstGesture, true);
+  };
+  for (const name of ['pointerdown', 'keydown']) window.addEventListener(name, firstGesture, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+  window.addEventListener('blur', () => { if (game.screen === 'playing') togglePause(true); });
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return;
+    if (game.screen === 'playing' && !game.attract) {
+      event.preventDefault();
+      togglePause();
+    } else if (BACK[game.panel]) {
+      event.preventDefault();
+      navigate(BACK[game.panel]);
+    }
+  });
 }
 
 async function boot() {
@@ -306,7 +510,7 @@ async function boot() {
     else {
       const { createView } = await import('#render/view3d');
       game.view = createView({
-        canvas: $('stage'), overlay: $('labels'), reducedMotion: () => motion.matches,
+        canvas: $('stage'), overlay: $('labels'), reducedMotion,
         onLost: () => { use2d('the graphics context was lost').then(() => hud.banner('3D graphics lost: continuing in 2D', 2600)).catch(fatal); },
       });
     }
@@ -319,25 +523,20 @@ async function boot() {
     }
   }
   window.addEventListener('error', event => console.error(event.error ?? event.message));
-  $('play-computer').addEventListener('click', () => startMatch(buildConfig('computer')));
-  $('play-local').addEventListener('click', () => startMatch(buildConfig('local')));
-  $('again').addEventListener('click', () => startMatch(game.config));
-  $('result-menu').addEventListener('click', toMenu);
-  $('paused-menu').addEventListener('click', () => { game.paused = false; toMenu(); });
-  $('resume').addEventListener('click', () => togglePause(false));
-  $('pause').addEventListener('click', () => togglePause());
-  $('restart').addEventListener('click', () => command('restart'));
-  $('sound').addEventListener('click', toggleSound);
-  $('camera').addEventListener('click', cycleCamera);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
-  window.addEventListener('blur', () => { if (game.screen === 'playing') togglePause(true); });
+  wireUi();
   window.__worms = game;
   game.start = startMatch;
+  game.startLevel = startLevel;
+  Object.defineProperty(game, 'profile', { get: () => profile });
   syncCameraButton();
-  if (query.has('play')) startMatch(buildConfig(query.get('play') === 'local' ? 'local' : 'computer'));
-  else toMenu();
+  applySettings();
+  if (query.has('level')) startLevel(Number(query.get('level')));
+  else if (query.has('play')) startMatch(skirmishConfig(query.get('play') === 'local' ? 'local' : 'computer'));
+  else {
+    startAttract();
+    openMenu();
+  }
   requestAnimationFrame(frame);
 }
 
 boot();
-void WEAPONS;

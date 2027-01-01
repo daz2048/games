@@ -15,8 +15,10 @@
   {
     "imports": {
       "#sim/ai": "./sim/ai.js?v=1",
+      "#sim/campaign": "./sim/campaign.js?v=1",
       "#sim/combat": "./sim/combat.js?v=1",
       "#sim/constants": "./sim/constants.js?v=1",
+      "#sim/levels": "./sim/levels.js?v=1",
       "#sim/mapgen": "./sim/mapgen.js?v=1",
       "#sim/match": "./sim/match.js?v=1",
       "#sim/objectives": "./sim/objectives.js?v=1",
@@ -24,7 +26,9 @@
       "#sim/physics": "./sim/physics.js?v=1",
       "#sim/preview": "./sim/preview.js?v=1",
       "#sim/rng": "./sim/rng.js?v=1",
+      "#sim/save": "./sim/save.js?v=1",
       "#sim/terrain": "./sim/terrain.js?v=1",
+      "#sim/wardrobe": "./sim/wardrobe.js?v=1",
       "#sim/weapons": "./sim/weapons.js?v=1",
       "#render/ambient3d": "./render/ambient3d.js?v=1",
       "#render/camera-rig": "./render/camera-rig.js?v=1",
@@ -44,7 +48,8 @@
       "#ui/audio": "./ui/audio.js?v=1",
       "#ui/hud": "./ui/hud.js?v=1",
       "#ui/icons": "./ui/icons.js?v=1",
-      "#ui/input": "./ui/input.js?v=1"
+      "#ui/input": "./ui/input.js?v=1",
+      "#ui/screens": "./ui/screens.js?v=1"
     }
   }
   </script>
@@ -77,7 +82,14 @@
             </div>
             <div class="wind-box" aria-label="Wind"><span class="wind-label">WIND</span><div class="wind-bar"><i id="wind-fill"></i></div><b id="wind-text">calm</b></div>
           </div>
+          <div id="objective" class="objective" hidden>
+            <b id="objective-label"></b><span id="objective-detail"></span>
+            <ul id="objective-bonuses" aria-label="Bonus goals"></ul>
+          </div>
+          <div id="boss" class="boss-bar" hidden><span id="boss-name"></span><div class="bar"><i id="boss-fill"></i></div></div>
+          <div id="hint" class="hint" hidden></div>
           <div id="banner" class="banner" aria-hidden="true"></div>
+          <div id="fps" class="fps" hidden></div>
           <div class="hud-bottom">
             <div id="weapon-info" class="weapon-info"><b id="weapon-name"></b><span id="weapon-note"></span><span id="weapon-fuse"></span></div>
             <div class="power" aria-hidden="true"><i id="power-fill"></i></div>
@@ -85,10 +97,45 @@
           </div>
         </div>
         <div id="overlay" class="overlay">
-          <section id="panel-menu" class="panel">
+          <section id="panel-menu" class="panel" aria-labelledby="menu-title">
             <span class="eyebrow">UNOFFICIAL 3D BROWSER GAME</span>
-            <h1>Worms <em>Armageddon 1999</em></h1>
+            <h1 id="menu-title" tabindex="-1">Worms <em>Armageddon 1999</em></h1>
             <p>Take turns, blast the island apart and be the last team standing.</p>
+            <p id="menu-stats" class="menu-stats"></p>
+            <div class="menu-buttons">
+              <button id="menu-campaign" class="primary big" type="button">Campaign</button>
+              <button id="menu-skirmish" class="secondary big" type="button">Skirmish</button>
+              <button id="menu-wardrobe" class="secondary" type="button">Wardrobe</button>
+              <button id="menu-settings" class="secondary" type="button">Settings</button>
+            </div>
+            <p class="instructions"><strong>Keyboard:</strong> arrows move and aim, <kbd>W</kbd> jumps, hold <kbd>Space</kbd> and release to fire, <kbd>1</kbd>–<kbd>9</kbd> or <kbd>Q</kbd>/<kbd>E</kbd> change tool, <kbd>P</kbd> pauses. <strong>Mouse:</strong> point to aim, hold the left button to charge.</p>
+            <a class="player-guide" href="../help.html#worms" target="_blank" rel="noopener">Help (new tab)</a>
+          </section>
+          <section id="panel-campaign" class="panel wide" hidden aria-labelledby="campaign-title">
+            <div class="panel-head"><h2 id="campaign-title" tabindex="-1">Campaign</h2><p id="campaign-totals" class="totals"></p></div>
+            <div id="world-tabs" class="world-tabs" role="group" aria-label="Worlds"></div>
+            <p id="world-blurb" class="world-blurb"></p>
+            <div id="level-grid" class="level-grid"></div>
+            <div class="actions"><button id="campaign-back" class="secondary" type="button">Back</button></div>
+          </section>
+          <section id="panel-briefing" class="panel" hidden aria-labelledby="briefing-title">
+            <span id="briefing-eyebrow" class="eyebrow"></span>
+            <h2 id="briefing-title" tabindex="-1"></h2>
+            <p id="briefing-blurb"></p>
+            <dl class="briefing">
+              <dt>Objective</dt><dd id="briefing-objective"></dd>
+              <dt>Bonus goals</dt><dd><ul id="briefing-bonuses"></ul></dd>
+              <dt>Opponent</dt><dd id="briefing-enemy"></dd>
+              <dt>Conditions</dt><dd id="briefing-conditions"></dd>
+            </dl>
+            <ul id="briefing-hints" class="hints"></ul>
+            <div class="actions">
+              <button id="briefing-start" class="primary" type="button">Start</button>
+              <button id="briefing-back" class="secondary" type="button">Back</button>
+            </div>
+          </section>
+          <section id="panel-skirmish" class="panel" hidden aria-labelledby="skirmish-title">
+            <h2 id="skirmish-title" tabindex="-1">Skirmish</h2>
             <div class="form">
               <label>World
                 <select id="world">
@@ -108,37 +155,79 @@
                   <option value="archipelago">Archipelago</option>
                   <option value="valley">Wooden Bridge</option>
                   <option value="caverns">Caverns</option>
+                  <option value="mesas">Sandstone Mesas</option>
+                  <option value="peaks">Snowy Peaks</option>
+                  <option value="craters">Moon Craters</option>
+                  <option value="forge">Basalt Islands</option>
+                  <option value="river">River Crossing</option>
                   <option value="random">Surprise me</option>
                 </select>
+              </label>
+              <label>Teams
+                <select id="teams"><option>2</option><option>3</option><option>4</option></select>
+              </label>
+              <label>Wormlings per team
+                <select id="size"><option>2</option><option selected>3</option><option>4</option></select>
               </label>
               <label>Computer
                 <select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select>
               </label>
-              <label>Wormlings per team
-                <select id="size"><option>2</option><option selected>3</option><option>4</option></select>
+              <label>Tools
+                <select id="arsenal"><option value="classic">Classic</option><option value="everything">Everything</option><option value="explosive">Explosive</option><option value="minimal">Minimal</option></select>
+              </label>
+              <label>Turn time
+                <select id="turn-time"><option value="30">30 s</option><option value="45" selected>45 s</option><option value="60">60 s</option></select>
+              </label>
+              <label>Sudden death
+                <select id="sudden"><option value="0">Off</option><option value="12">Round 12</option><option value="20" selected>Round 20</option></select>
+              </label>
+              <label>Supply crates
+                <select id="crates"><option value="none">None</option><option value="some" selected>Some</option><option value="many">Many</option></select>
               </label>
             </div>
             <div class="actions">
               <button id="play-computer" class="primary" type="button">Play the computer</button>
               <button id="play-local" class="secondary" type="button">Two players</button>
+              <button id="skirmish-back" class="secondary" type="button">Back</button>
             </div>
-            <p class="instructions"><strong>Keyboard:</strong> arrows move and aim, <kbd>W</kbd> jumps, hold <kbd>Space</kbd> and release to fire, <kbd>1</kbd>–<kbd>9</kbd> or <kbd>Q</kbd>/<kbd>E</kbd> change tool, <kbd>P</kbd> pauses. <strong>Mouse:</strong> point to aim, hold the left button to charge.</p>
-            <a class="player-guide" href="../help.html#worms" target="_blank" rel="noopener">Help (new tab)</a>
           </section>
-          <section id="panel-paused" class="panel" hidden>
-            <h2>Taking a breather</h2>
+          <section id="panel-wardrobe" class="panel wide" hidden aria-labelledby="wardrobe-title">
+            <div class="panel-head"><h2 id="wardrobe-title" tabindex="-1">Wardrobe</h2><p id="wardrobe-coins" class="totals"></p></div>
+            <h3>Hats</h3>
+            <div id="hat-grid" class="shop-grid"></div>
+            <h3>Team colour</h3>
+            <div id="palette-grid" class="shop-grid"></div>
+            <p class="fine">Earn coins in the campaign. Cosmetics never change how the game plays.</p>
+            <div class="actions"><button id="wardrobe-back" class="secondary" type="button">Back</button></div>
+          </section>
+          <section id="panel-settings" class="panel" hidden aria-labelledby="settings-title">
+            <h2 id="settings-title" tabindex="-1">Settings</h2>
+            <div id="settings-form" class="form"></div>
+            <p class="fine"><span id="save-note">Progress is saved on this device.</span></p>
+            <div class="actions">
+              <button id="settings-back" class="primary" type="button">Done</button>
+              <button id="reset-save" class="secondary danger" type="button">Reset progress</button>
+            </div>
+          </section>
+          <section id="panel-paused" class="panel" hidden aria-labelledby="paused-title">
+            <h2 id="paused-title" tabindex="-1">Taking a breather</h2>
             <div class="actions">
               <button id="resume" class="primary" type="button">Resume</button>
+              <button id="paused-restart" class="secondary" type="button">Restart</button>
               <button id="paused-menu" class="secondary" type="button">Quit to menu</button>
             </div>
             <a class="player-guide" href="../help.html#worms" target="_blank" rel="noopener">Help (new tab)</a>
           </section>
-          <section id="panel-result" class="panel" hidden>
-            <span class="eyebrow">MATCH COMPLETE</span>
+          <section id="panel-result" class="panel" hidden aria-labelledby="result-title">
+            <span id="result-eyebrow" class="eyebrow">MATCH COMPLETE</span>
             <h2 id="result-title" tabindex="-1"></h2>
+            <div id="result-stars" class="stars" hidden></div>
             <p id="result-detail" role="status"></p>
+            <ul id="result-bonuses" class="bonuses" hidden></ul>
+            <p id="result-coins" class="coins" hidden></p>
             <div class="actions">
-              <button id="again" class="primary" type="button">Play again</button>
+              <button id="result-next" class="primary" type="button" hidden>Next level</button>
+              <button id="again" class="secondary" type="button">Play again</button>
               <button id="result-menu" class="secondary" type="button">Menu</button>
             </div>
           </section>

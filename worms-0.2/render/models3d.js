@@ -6,6 +6,8 @@ export const TEAM_COLORS = [
   { name: 'Teal', body: 0x2fb9a8, light: 0x82e0cf, dark: 0x1d7a70, shape: '▲' },
   { name: 'Gold', body: 0xeeb02e, light: 0xffd36a, dark: 0xa87a10, shape: '■' },
   { name: 'Violet', body: 0x8a6be0, light: 0xc0a8ff, dark: 0x5a3fa8, shape: '◆' },
+  { name: 'Azure', body: 0x3f8cff, light: 0x9cc8ff, dark: 0x1f55b0, shape: '★' },
+  { name: 'Lime', body: 0x8ed23a, light: 0xc8f07a, dark: 0x5a8f1a, shape: '✚' },
 ];
 
 const BONES = [0, 8, 7, 5];
