@@ -92,6 +92,15 @@ test('level objects are placed on dry land whatever the recipe does', () => {
   for (const o of match.objects) assert.ok(o.y < match.waterY - 10, 'barrel above the lava');
 });
 
+test('level objects never start on top of a wormling', () => {
+  for (const level of LEVELS.filter(l => l.objects?.length)) {
+    const match = createMatch(levelConfig(level));
+    for (const o of match.objects) {
+      for (const w of match.worms) assert.ok(Math.abs(w.x - o.x) >= 30, `${level.name}: ${o.type} at ${Math.round(o.x)} is ${Math.round(Math.abs(w.x - o.x))} from ${w.name}`);
+    }
+  }
+});
+
 test('elimination wins for the player and a wiped team loses', () => {
   const win = arena({ config: { objective: { kind: 'eliminate' } }, teams: [{ size: 1 }, { size: 1 }] });
   win.worms[1].alive = false;

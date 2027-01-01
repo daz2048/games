@@ -129,7 +129,7 @@ export function createMatch(config = {}) {
     });
   });
   placeTeams(match, teamConfigs);
-  for (const o of config.objects ?? []) addObject(match, o);
+  for (const o of config.objects ?? []) addObject(match, spaced(match, o));
   beginTurn(match, 0);
   match.events.length = 0;
   return match;
@@ -146,6 +146,18 @@ function nearestLand(match, x) {
     if (dry(x - d)) return x - d;
   }
   return x;
+}
+
+// Keeps level objects off the wormlings' starting spots, so a barrel never starts under someone's feet.
+function spaced(match, spec) {
+  if (spec.y !== undefined || spec.parachute) return spec;
+  const taken = x => match.worms.some(w => Math.abs(w.x - x) < 44);
+  for (let d = 0; d < 400; d += 24) {
+    for (const x of d === 0 ? [spec.x] : [spec.x + d, spec.x - d]) {
+      if (x > 20 && x < match.terrain.w - 20 && !taken(x)) return { ...spec, x };
+    }
+  }
+  return spec;
 }
 
 export function addObject(match, spec) {

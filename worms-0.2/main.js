@@ -297,11 +297,12 @@ function openBriefing(id) {
 }
 
 function leaveMatch(destination) {
+  const world = game.level?.world;
   hud.show(false);
   for (const id of ['pause', 'restart', 'camera']) $(id).disabled = true;
   game.paused = false;
   startAttract();
-  if (destination === 'campaign') openCampaign(game.level?.world);
+  if (destination === 'campaign') openCampaign(world);
   else openMenu();
 }
 
@@ -531,7 +532,7 @@ async function boot() {
   Object.defineProperty(game, 'profile', { get: () => profile });
   syncCameraButton();
   applySettings();
-  if (query.has('level')) startLevel(Number(query.get('level')));
+  if (query.has('level') && levelById(Number(query.get('level')))) startLevel(Number(query.get('level')));
   else if (query.has('play')) startMatch(skirmishConfig(query.get('play') === 'local' ? 'local' : 'computer'));
   else {
     startAttract();
