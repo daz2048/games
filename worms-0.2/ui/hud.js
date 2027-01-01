@@ -52,6 +52,8 @@ export function createHud(root, { onSelect }) {
     slots,
     show(visible) { els.hud.hidden = !visible; },
     banner(text, ms = 1600) {
+      const live = document.getElementById('messages');
+      if (live) live.textContent = text;
       els.banner.textContent = text;
       els.banner.classList.add('show');
       clearTimeout(bannerTimer);
