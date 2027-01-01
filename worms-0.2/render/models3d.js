@@ -80,6 +80,7 @@ export function createModels() {
   const bandanaGeometry = new THREE.CylinderGeometry(8.5, 8.9, 3.4, 26, 1, true);
   const bandanaMaterial = memo(color => { const m = gloss(color, 0.6).clone(); m.side = THREE.DoubleSide; return m; });
   const sign = basic(0xffe14a);
+  const visor = memo(() => new THREE.MeshPhysicalMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.28, roughness: 0.05, clearcoat: 1 }));
 
   const eyeWhite = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 0.8 });
   const pupilMaterial = new THREE.MeshStandardMaterial({ color: 0x1c1f2c, roughness: 0.2 });
@@ -100,7 +101,12 @@ export function createModels() {
   }
 
   // ---- hats ----------------------------------------------------------------------------------
-  const dome = (radius, flat = 0.9) => new THREE.SphereGeometry(radius, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  // A hat builds its own geometry for every wormling; `own` marks it so the wormling can free it.
+  const own = geometry => {
+    geometry.userData.owned = true;
+    return geometry;
+  };
+  const dome = radius => own(new THREE.SphereGeometry(radius, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5));
   const gold = metal(0xf2c14e, 0.28);
   const HATS = {
     bandana(team) {
@@ -127,7 +133,7 @@ export function createModels() {
       cap.scale.y = 1.05;
       cap.position.y = -1.2;
       g.add(cap);
-      const brim = mesh(new THREE.CylinderGeometry(9.5, 9.5, 2.8, 26), gloss(team.light, 0.75));
+      const brim = mesh(own(new THREE.CylinderGeometry(9.5, 9.5, 2.8, 26)), gloss(team.light, 0.75));
       brim.position.y = -1.8;
       g.add(brim);
       const pom = mesh(sphere, gloss(0xffffff, 0.9));
@@ -145,14 +151,14 @@ export function createModels() {
       crest.scale.set(1.4, 1.2, 11);
       crest.position.y = 8.4;
       g.add(crest);
-      const rim = mesh(new THREE.CylinderGeometry(10.2, 10.2, 1.6, 26), metal(0x6e7886, 0.4));
+      const rim = mesh(own(new THREE.CylinderGeometry(10.2, 10.2, 1.6, 26)), metal(0x6e7886, 0.4));
       rim.position.y = -1.6;
       g.add(rim);
       return g;
     },
     crown() {
       const g = new THREE.Group();
-      const ring = mesh(new THREE.CylinderGeometry(7.6, 8.2, 4, 20, 1, true), gold);
+      const ring = mesh(own(new THREE.CylinderGeometry(7.6, 8.2, 4, 20, 1, true)), gold);
       ring.material.side = THREE.DoubleSide;
       ring.position.y = 0.6;
       g.add(ring);
@@ -171,7 +177,7 @@ export function createModels() {
     },
     wizard() {
       const g = new THREE.Group();
-      const brim = mesh(new THREE.CylinderGeometry(12, 12, 0.9, 28), gloss(0x5a3fa8, 0.6));
+      const brim = mesh(own(new THREE.CylinderGeometry(12, 12, 0.9, 28)), gloss(0x5a3fa8, 0.6));
       brim.position.y = -0.4;
       g.add(brim);
       const tip = mesh(cone, gloss(0x6a4cc0, 0.55));
@@ -215,14 +221,14 @@ export function createModels() {
         horn.rotation.x = side * -0.95;
         g.add(horn);
       }
-      const band = mesh(new THREE.CylinderGeometry(9.7, 9.7, 1.8, 26), metal(0x6e7884, 0.4));
+      const band = mesh(own(new THREE.CylinderGeometry(9.7, 9.7, 1.8, 26)), metal(0x6e7884, 0.4));
       band.position.y = -1.3;
       g.add(band);
       return g;
     },
     chef() {
       const g = new THREE.Group();
-      const base = mesh(new THREE.CylinderGeometry(6.8, 7.2, 8, 22), gloss(0xffffff, 0.85));
+      const base = mesh(own(new THREE.CylinderGeometry(6.8, 7.2, 8, 22)), gloss(0xffffff, 0.85));
       base.position.y = 3;
       g.add(base);
       const puff = mesh(sphere, gloss(0xffffff, 0.85));
@@ -256,7 +262,7 @@ export function createModels() {
       hat.position.set(0, 6.6, 0);
       g.add(hat);
       for (const [y, r] of [[3, 5], [7.5, 3.6]]) {
-        const stripe = mesh(new THREE.CylinderGeometry(r * 0.78, r, 1.1, 18), gloss(0xffe14a, 0.5));
+        const stripe = mesh(own(new THREE.CylinderGeometry(r * 0.78, r, 1.1, 18)), gloss(0xffe14a, 0.5));
         stripe.position.y = y;
         g.add(stripe);
       }
@@ -268,23 +274,23 @@ export function createModels() {
     },
     cowboy() {
       const g = new THREE.Group();
-      const brim = mesh(new THREE.CylinderGeometry(13, 13, 0.9, 28), matte(0x9a6a3a, 0.75));
+      const brim = mesh(own(new THREE.CylinderGeometry(13, 13, 0.9, 28)), matte(0x9a6a3a, 0.75));
       brim.position.y = -0.4;
       g.add(brim);
-      const crown = mesh(new THREE.CylinderGeometry(5.2, 6.6, 7, 22), matte(0xa8743e, 0.75));
+      const crown = mesh(own(new THREE.CylinderGeometry(5.2, 6.6, 7, 22)), matte(0xa8743e, 0.75));
       crown.position.y = 3.4;
       g.add(crown);
-      const band = mesh(new THREE.CylinderGeometry(6.7, 6.7, 1.4, 22), matte(0x3a2a1a, 0.8));
+      const band = mesh(own(new THREE.CylinderGeometry(6.7, 6.7, 1.4, 22)), matte(0x3a2a1a, 0.8));
       band.position.y = 1.2;
       g.add(band);
       return g;
     },
     astronaut() {
       const g = new THREE.Group();
-      const glass = mesh(new THREE.SphereGeometry(12.6, 26, 18), new THREE.MeshPhysicalMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.28, roughness: 0.05, clearcoat: 1 }), { castShadow: false });
+      const glass = mesh(own(new THREE.SphereGeometry(12.6, 26, 18)), visor(), { castShadow: false });
       glass.position.y = -6.6;
       g.add(glass);
-      const ring = mesh(new THREE.CylinderGeometry(10.4, 10.4, 3, 26), gloss(0xf2f4f8, 0.5));
+      const ring = mesh(own(new THREE.CylinderGeometry(10.4, 10.4, 3, 26)), gloss(0xf2f4f8, 0.5));
       ring.position.y = -16.5;
       g.add(ring);
       const antenna = mesh(cylinder, gloss(0xf2f4f8, 0.5));
@@ -613,6 +619,7 @@ export function createModels() {
       dispose() {
         body.material.dispose();
         body.skeleton.dispose();
+        root.traverse(object => { if (object.geometry?.userData.owned) object.geometry.dispose(); });
       },
     };
     return api;

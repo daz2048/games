@@ -396,6 +396,7 @@ export function createWorld({ scene, width, waterY, theme }) {
       cloudMaterial.dispose();
       cloudTexture.dispose();
       scene.remove(root, hemisphere, sun, sun.target, rim);
+      for (const light of [hemisphere, sun, rim]) light.dispose?.();
     },
   };
   api.setTheme(theme);

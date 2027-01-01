@@ -360,16 +360,19 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
     camera.lookAt(s.x + shake.x, s.y + shake.y, 0);
   }
 
+  // Averages 90 measured frames at a time; a slow average steps the quality ladder down one rung.
+  let samples = 0;
   function measure(delta) {
     if (!auto || delta > 250) return;
     if (warmup > 0) { warmup--; return; }
-    frames++;
+    samples++;
     frameTime += delta;
-    if (frames % 90 !== 0) return;
-    if (frameTime / 90 > 24 && quality < QUALITY.length - 1) {
+    if (samples < 90) return;
+    if (frameTime / samples > 24 && quality < QUALITY.length - 1) {
       setQuality(quality + 1);
       warmup = 45;
     }
+    samples = 0;
     frameTime = 0;
   }
 

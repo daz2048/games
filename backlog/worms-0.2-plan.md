@@ -429,3 +429,9 @@ colour-blind patterns on terrain markers, gamepad support.
   a wormling buried it in solid ground (it could not walk away until hit); planks now lift whatever they cover, and any wormling
   found inside terrain is lifted out. The reported airborne-stuck wormlings could not be reproduced (slots narrower than a
   wormling only make it rest on top). 109 Node tests pass, including one that starts every recipe with 4x4 teams.
+- 2027-01-01 (review round 4, renderer): the same reviewer then covered the renderer in a real browser. Fixed: every match load
+  leaked the sun's 2048 px shadow map (one GPU texture per Play, Restart or attract rollover; `light.dispose()` was missing);
+  the automatic quality sampler counted frames twice and only stepped down below about 21 fps (it now steps down at 24 ms
+  average, verified at 16, 30 and 40 ms per frame); hat geometries were never freed. Restarting one level ten times now leaves the
+  renderer at a steady 45 geometries and 11 textures. No exceptions were found for any weapon event, death cause, crate, grave,
+  target, boss, context loss, 2D view or extreme viewport size.
