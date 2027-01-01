@@ -413,6 +413,7 @@ function frame(now) {
     }
   }
   if (!game.attract) {
+    if (match.result) hud.hint(null);
     hud.announce(hud.update(match, { humanTurn: isHumanTurn() }));
     hud.updateObjective(match, game.level?.bonuses);
   }

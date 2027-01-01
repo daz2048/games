@@ -87,7 +87,7 @@ function nearEdge(match, enemy, dir) {
   return false;
 }
 
-function planSpecial(match, worm, level, enemies, options) {
+function* planSpecial(match, worm, level, enemies, options) {
   const team = worm.team;
   const allowed = weapon => level.tools.includes(weapon) && ammoFor(match, team, weapon) > 0;
   const byDistance = [...enemies].sort((a, b) => Math.abs(a.x - worm.x) - Math.abs(b.x - worm.x));
@@ -100,6 +100,7 @@ function planSpecial(match, worm, level, enemies, options) {
       options.push({ weapon: 'haymaker', facing, angle: 0, power: 1, score: (def.damage * victims.length + (edge ? 40 : 0) + 6) * level.greed });
     }
   }
+  yield;
   if (allowed('dynamite')) {
     for (const enemy of byDistance) {
       if (Math.hypot(enemy.x - worm.x, enemy.y - worm.y) > 66) break;
@@ -110,6 +111,7 @@ function planSpecial(match, worm, level, enemies, options) {
       options.push({ weapon: 'dynamite', facing: flee === 1 ? -1 : 1, angle: 0, power: 1, score, flee });
     }
   }
+  yield;
   if (allowed('bison')) {
     for (const enemy of byDistance) {
       const dx = enemy.x - worm.x;
@@ -121,8 +123,10 @@ function planSpecial(match, worm, level, enemies, options) {
       options.push({ weapon: 'bison', facing, angle: 0, power: 1, score: evaluateBlast(match, enemy.x, enemy.y, WEAPONS.bison.blast, worm) * level.greed * 0.9 });
     }
   }
+  yield;
   if (allowed('airstrike')) {
     for (const enemy of byDistance.slice(0, 3)) {
+      yield;
       for (const shift of [-36, 0, 36]) {
         const target = { x: enemy.x + shift, y: enemy.y };
         if (target.x < 40 || target.x > match.terrain.w - 40) continue;
@@ -135,8 +139,10 @@ function planSpecial(match, worm, level, enemies, options) {
       }
     }
   }
+  yield;
   if (allowed('seeker')) {
     for (const enemy of byDistance.slice(0, 3)) {
+      yield;
       const facing = enemy.x >= worm.x ? 1 : -1;
       for (const angle of [25, 50, 75]) {
         const hit = quietly(match, () => {
@@ -150,7 +156,9 @@ function planSpecial(match, worm, level, enemies, options) {
   }
 }
 
-export function planShot(match, worm, level, rng) {
+// Planning is a generator so the computer can think a little every tick instead of stalling a frame.
+// It yields at fixed points, so how many ticks a plan takes never depends on the machine.
+export function* planSteps(match, worm, level, rng) {
   const options = [];
   const team = worm.team;
   const enemies = match.worms.filter(w => w.alive && w.team !== team);
@@ -168,6 +176,7 @@ export function planShot(match, worm, level, rng) {
     }
   }
   const lobbed = ['rocket', 'grenade', ...(level.tools.includes('cluster') ? ['cluster'] : [])];
+  let slices = 0;
   for (const weapon of lobbed) {
     if (ammoFor(match, team, weapon) <= 0) continue;
     const def = WEAPONS[weapon];
@@ -183,15 +192,24 @@ export function planShot(match, worm, level, rng) {
             if (score !== 0) options.push({ weapon, facing, angle, power, fuse, score, x: result.x, y: result.y });
           }
         }
+        if (++slices % 3 === 0) yield;
       }
     }
   }
-  planSpecial(match, worm, level, enemies, options);
+  yield* planSpecial(match, worm, level, enemies, options);
   options.sort((a, b) => b.score - a.score);
   if (!options.length || options[0].score <= 0) return { options: [], best: null };
   const pool = options.slice(0, level.pickTop);
   const best = pool[Math.min(pool.length - 1, Math.floor(rng.next() * pool.length))];
   return { options, best };
+}
+
+export function planShot(match, worm, level, rng) {
+  const steps = planSteps(match, worm, level, rng);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
 }
 
 export function createAI({ difficulty = 'normal', seed = 11 } = {}) {
@@ -202,12 +220,11 @@ export function createAI({ difficulty = 'normal', seed = 11 } = {}) {
   function reset(match) {
     state = {
       turn: match.turn.number, stage: 'think', clock: 0, wait: rng.range(...level.think), plan: null,
-      walked: 0, replans: 0, lastX: 0, stuck: 0, jumpWait: 0, fireWait: 0, flee: 0,
+      walked: 0, replans: 0, lastX: 0, stuck: 0, jumpWait: 0, fireWait: 0, flee: 0, planner: null, planned: undefined,
     };
   }
 
-  function think(match, worm) {
-    const planned = planShot(match, worm, level, rng);
+  function decide(planned) {
     if (!planned || !planned.best) return { walk: true };
     const best = planned.best;
     return {
@@ -269,8 +286,15 @@ export function createAI({ difficulty = 'normal', seed = 11 } = {}) {
       }
       if (state.stage === 'think') {
         state.wait -= dt;
-        if (state.wait > 0) return input;
-        state.plan = think(match, worm);
+        state.planner ??= planSteps(match, worm, level, rng);
+        for (let i = 0; i < 2 && state.planned === undefined; i++) {
+          const step = state.planner.next();
+          if (step.done) state.planned = step.value;
+        }
+        if (state.wait > 0 || state.planned === undefined) return input;
+        state.plan = decide(state.planned);
+        state.planner = null;
+        state.planned = undefined;
         if (state.plan.walk) {
           if (state.replans >= 2) {
             input.skip = true;

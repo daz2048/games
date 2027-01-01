@@ -241,3 +241,15 @@ footer { display: flex; justify-content: space-between; margin: 10px 4px 12px; }
 #panel-skirmish .form label { flex-direction: column; align-items: stretch; gap: 3px; font-size: 13px; }
 #panel-skirmish select { min-width: 0; }
 @media (max-width: 520px) { #panel-skirmish .form { grid-template-columns: 1fr; } }
+
+@media (max-width: 700px) {
+  .hud-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .wind-label { display: none; }
+  .wind-bar { width: 44px; }
+}
+@media (max-width: 520px) {
+  .wind-bar { display: none; }
+  .wind-box { padding: 3px 6px; }
+  .objective { top: 46%; max-width: 40%; }
+  .hint { max-width: 62vw; font-size: .85em; }
+}

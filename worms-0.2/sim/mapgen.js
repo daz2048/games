@@ -282,7 +282,12 @@ const RECIPES = {
       }
       if (rng.chance(0.45)) {
         const x = rng.chance(0.5) ? b.left + rng.range(60, 90) : b.right - rng.range(70, 100);
-        if (surface(x) > 0) fillRect(t, x, surface(x) - rng.range(30, 70), x + rng.range(10, 16), surface(x) + 6, DIRT);
+        if (surface(x) > 0) {
+          const top = surface(x) - rng.range(28, 52);
+          const width = rng.range(20, 28);
+          fillRect(t, x, top, x + width, surface(x) + 6, DIRT);
+          fillRect(t, x - 5, top - 7, x + width + 5, top + 4, DIRT);
+        }
       }
       const side = rng.sign();
       const cave = wall(b, side, waterY - floor - 24);
@@ -298,7 +303,7 @@ const RECIPES = {
         const y = waterY - floor - 48 * (s + 1) - rng.range(0, 10);
         const x = fromLeft ? wall(buttes[i], 1, y) : wall(buttes[i + 1], -1, y);
         const reach = rng.range(36, 52);
-        if (x > 0) fillRect(t, fromLeft ? x - 8 : x - reach, y, fromLeft ? x + reach : x + 8, y + 10, DIRT);
+        if (x > 0) fillRect(t, fromLeft ? x - 8 : x - reach, y, fromLeft ? x + reach : x + 8, y + 14, DIRT);
       }
       if (canyon > 90 && rng.chance(wet[i] ? 0.7 : 0.45)) {
         const top = waterY - rng.range(0.45, 0.8) * lower;
@@ -369,12 +374,12 @@ const RECIPES = {
     const noise = makeNoise(rng);
     const plain = rng.range(150, 185);
     const wide = (gap ?? rng.range(230, 300)) / 2;
-    const bowls = [{ c: t.w / 2 + rng.range(-60, 60), r: wide, depth: wide * rng.range(0.4, 0.55) }];
+    const bowls = [{ c: t.w / 2 + rng.range(-60, 60), r: wide, depth: Math.min(plain - 55, wide * rng.range(0.7, 0.9)) }];
     for (let made = 0, tries = 0; made < 6 && tries < 60; tries++) {
       const r = rng.range(42, 100);
       const c = rng.range(120, t.w - 120);
       if (bowls.some(b => Math.abs(b.c - c) < (b.r + r) * 0.9)) continue;
-      bowls.push({ c, r, depth: r * rng.range(0.3, 0.5) });
+      bowls.push({ c, r, depth: Math.min(plain - 70, r * rng.range(0.45, 0.7)) });
       made++;
     }
     const rise = x => {
@@ -496,7 +501,7 @@ const RECIPES = {
     const x0 = rng.chance(0.5) ? rng.range(240, 460) : rng.range(t.w - 700, t.w - 480);
     const depth = surfaceBelow(t, x0, 0, waterY) + 62;
     tunnel(t, rng, x0, depth, x0 + 190, depth + rng.range(-8, 8), 15);
-    for (const x of [x0, x0 + 190]) tunnel(t, rng, x, surfaceBelow(t, x, 0, waterY) - 14, x, depth, 14);
+    tunnel(t, rng, x0, surfaceBelow(t, x0, 0, waterY) - 14, x0, depth, 14);
     smooth(t, 1, 2);
   },
 };
