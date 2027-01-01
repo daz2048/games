@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LEVELS, WORLDS, levelById, levelConfig, worldLevels } from '../sim/levels.js';
 import { RECIPE_IDS } from '../sim/mapgen.js';
-import { createMatch } from '../sim/match.js';
+import { createAI } from '../sim/ai.js';
+import { createMatch, fire, step } from '../sim/match.js';
 import { BONUS_KINDS, bonusStatus, checkObjective, objectiveStatus, targetsLeft } from '../sim/objectives.js';
 import { COINS, applyResult, evaluate, isUnlocked, maxStars, nextLevel, resumeLevel, totalStars, worldProgress } from '../sim/campaign.js';
 import { DEFAULT_SETTINGS, STORAGE_KEY, defaultProfile, loadProfile, sanitizeProfile, saveProfile } from '../sim/save.js';
@@ -10,7 +11,6 @@ import { HATS, PALETTES, buy, equip } from '../sim/wardrobe.js';
 import { WEAPONS } from '../sim/weapons.js';
 import { arena, hold, run } from './helpers.js';
 import { overlaps } from '../sim/terrain.js';
-import { fire } from '../sim/match.js';
 
 const OBJECTIVES = ['eliminate', 'crates', 'survive', 'targets', 'boss'];
 
@@ -386,5 +386,19 @@ test('bosses start standing on the ground, free to move', () => {
     assert.ok(boss.scale > 1.8);
     assert.equal(overlaps(match.terrain, boss.x, boss.y, boss.r), false, `${level.name}: ${boss.name} starts inside the terrain`);
     assert.equal(overlaps(match.terrain, boss.x, boss.y + 2, boss.r), true, `${level.name}: ${boss.name} floats`);
+  }
+});
+
+test('every level survives a minute of computers playing both sides: no exceptions, no stray numbers, turns keep moving', () => {
+  for (const level of LEVELS) {
+    const match = createMatch(levelConfig(level));
+    const ais = match.teams.map((team, i) => createAI({ difficulty: i === 0 ? 'hard' : team.difficulty, seed: level.id * 13 + i }));
+    for (let tick = 0; tick < 60 * 60 && !match.result; tick++) step(match, ais[match.turn.team].input(match, 1 / 60));
+    assert.ok(match.turn.number >= 2 || match.result, `${level.name}: the first turn never ended`);
+    for (const w of match.worms) {
+      assert.ok(Number.isFinite(w.x) && Number.isFinite(w.y) && Number.isFinite(w.hp), `${level.name}: ${w.name} has a stray number`);
+      assert.ok(!w.alive || w.y < match.waterY + 20, `${level.name}: ${w.name} is alive under the sea`);
+    }
+    for (const o of match.objects) assert.ok(Number.isFinite(o.x) && Number.isFinite(o.y), `${level.name}: an object has a stray number`);
   }
 });
