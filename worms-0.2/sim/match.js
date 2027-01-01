@@ -65,6 +65,19 @@ function newWorm(match, team, name, spot, options) {
   };
 }
 
+// The free spot closest to `targetX`, keeping as much distance from the wormlings already placed as the pool allows.
+function nearestFree(pool, used, targetX) {
+  for (const separation of [64, 40, 22, 8]) {
+    let best = null;
+    for (const s of pool) {
+      if (used.some(u => Math.hypot(u.x - s.x, u.y - s.y) < separation)) continue;
+      if (!best || Math.abs(s.x - targetX) < Math.abs(best.x - targetX)) best = s;
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
 function placeTeams(match, teamConfigs) {
   const terrain = match.terrain;
   const spots = findStandable(terrain, { waterY: match.waterY });
@@ -77,19 +90,13 @@ function placeTeams(match, teamConfigs) {
     const names = config.names ?? [];
     const lo = margin + ((terrain.w - margin * 2) * index) / count;
     const hi = margin + ((terrain.w - margin * 2) * (index + 1)) / count;
-    const zone = spots.filter(s => s.x >= lo && s.x <= hi && s.y < match.waterY - 30);
-    const pool = zone.length >= size ? zone : spots.filter(s => s.y < match.waterY - 30);
+    const dry = spots.filter(s => s.y < match.waterY - 30);
+    const zone = dry.filter(s => s.x >= lo && s.x <= hi);
     for (let k = 0; k < size; k++) {
       let targetX = lo + ((hi - lo) * (k + 0.5)) / size + match.rng.range(-0.18, 0.18) * ((hi - lo) / size);
       if (config.spawns?.[k] !== undefined) targetX = config.spawns[k];
-      let best = null;
-      for (const separation of [64, 40, 22, 8]) {
-        for (const s of pool) {
-          if (used.some(u => Math.hypot(u.x - s.x, u.y - s.y) < separation)) continue;
-          if (!best || Math.abs(s.x - targetX) < Math.abs(best.x - targetX)) best = s;
-        }
-        if (best) break;
-      }
+      // The team's own stretch of the map first; a stretch that is all one narrow ledge falls back to the whole map.
+      const best = [zone, dry].reduce((found, pool) => found ?? nearestFree(pool, used, targetX), null);
       if (!best) throw new Error('The battlefield has no room for every wormling');
       used.push(best);
       const options = config.worms?.[k] ?? {};
@@ -281,6 +288,19 @@ function validTarget(match, def, worm, target) {
   return true;
 }
 
+// Lifts everything that ended up inside new terrain (a plank laid over it) back onto the surface.
+function liftBodies(match) {
+  const bodies = [...match.worms.filter(w => w.alive), ...match.objects.filter(o => !o.dead && !o.parachute), ...match.graves, ...match.projectiles.filter(p => p.type === 'mine')];
+  for (const b of bodies) {
+    if (!overlaps(match.terrain, b.x, b.y, b.r)) continue;
+    unstick(match.terrain, b);
+    b.px = b.x;
+    b.py = b.y;
+    if (b.grounded !== undefined) b.grounded = false;
+    if (b.rest !== undefined) b.rest = false;
+  }
+}
+
 // Starts the selected tool. Returns false when it cannot be used right now.
 export function fire(match, power = 1, target = null) {
   const t = match.turn;
@@ -353,6 +373,7 @@ export function fire(match, power = 1, target = null) {
       const dx = Math.cos(angle) * half;
       const dy = -Math.sin(angle) * half;
       fillSegment(match.terrain, t.target.x - dx, t.target.y - dy, t.target.x + dx, t.target.y + dy, def.thickness);
+      liftBodies(match);
       pushEvent(match, { type: 'plank', x: t.target.x, y: t.target.y });
       break;
     }

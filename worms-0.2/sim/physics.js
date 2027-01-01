@@ -184,6 +184,7 @@ export function stepWorm(match, w, input, dt, hooks = {}) {
   w.px = w.x;
   w.py = w.y;
   w.hurt = Math.max(0, w.hurt - dt);
+  if (overlaps(match.terrain, w.x, w.y, w.r) && unstick(match.terrain, w)) w.grounded = false;
   if (w.grounded) walk(match, w, input, dt, hooks);
   else fly(match, w, dt, hooks);
 }

@@ -272,6 +272,21 @@ function startMatch(config) {
   }
 }
 
+// A random battlefield can (rarely) have no room for every wormling, so a skirmish tries a few seeds before giving up.
+function startSkirmish(kind) {
+  $('skirmish-error').hidden = true;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      startMatch(skirmishConfig(kind));
+      return;
+    } catch (error) {
+      console.warn('That battlefield did not work, trying another:', error);
+    }
+  }
+  $('skirmish-error').textContent = 'Could not build a battlefield for those settings. Try fewer teams or wormlings.';
+  $('skirmish-error').hidden = false;
+}
+
 function startLevel(id) {
   const level = levelById(id);
   if (!level) return;
@@ -500,8 +515,8 @@ function wireUi() {
   for (const id of ['campaign-back', 'skirmish-back', 'wardrobe-back', 'settings-back']) click(id, () => navigate('menu'));
   click('briefing-back', () => navigate('campaign'));
   click('briefing-start', () => startLevel(game.briefId));
-  click('play-computer', () => startMatch(skirmishConfig('computer')));
-  click('play-local', () => startMatch(skirmishConfig('local')));
+  click('play-computer', () => startSkirmish('computer'));
+  click('play-local', () => startSkirmish('local'));
   click('again', () => startMatch(game.config));
   click('result-next', () => {
     const next = game.nextId;
@@ -572,7 +587,7 @@ async function boot() {
   syncCameraButton();
   applySettings();
   if (query.has('level') && levelById(Number(query.get('level')))) startLevel(Number(query.get('level')));
-  else if (query.has('play')) startMatch(skirmishConfig(query.get('play') === 'local' ? 'local' : 'computer'));
+  else if (query.has('play')) startSkirmish(query.get('play') === 'local' ? 'local' : 'computer');
   else {
     startAttract();
     openMenu();

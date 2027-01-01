@@ -422,3 +422,10 @@ colour-blind patterns on terrain markers, gamepad support.
   the final boss won 0 of 4, so The Overworm was softened (480 to 400 hp, scale 2.4 to 2.3, knockback resistance 2 to 1.8) and
   now falls in 4 of 8. A Normal computer as the player wins about half of the early levels. Tutorial hints now play in
   sequence from the start of the level, so a new player learns to fire during the first turn.
+- 2027-01-01 (review round 3, simulation fuzz): a second independent review fuzzed 520 seeds of every recipe and 60 AI runs of the
+  campaign and found one confirmed bug and several leads. Fixed: Frozen Peaks with 3-4 big teams could not place every wormling
+  in a team's own stretch (a stretch that was one narrow ledge) and the Play button did nothing; placement now falls back to the
+  whole battlefield and a skirmish retries other seeds and shows a message if it still fails. Leads followed up: a plank laid over
+  a wormling buried it in solid ground (it could not walk away until hit); planks now lift whatever they cover, and any wormling
+  found inside terrain is lifted out. The reported airborne-stuck wormlings could not be reproduced (slots narrower than a
+  wormling only make it rest on top). 109 Node tests pass, including one that starts every recipe with 4x4 teams.

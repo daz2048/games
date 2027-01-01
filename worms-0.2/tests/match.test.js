@@ -5,6 +5,7 @@ import { TURN } from '../sim/constants.js';
 import { createMatch, fire, neutralInput, step, addObject } from '../sim/match.js';
 import { createTerrain, fillRect, overlaps, solidAt, surfaceBelow } from '../sim/terrain.js';
 import { arena, hold, run } from './helpers.js';
+import { RECIPE_IDS } from '../sim/mapgen.js';
 
 const until = (match, predicate, limit = 60 * 30) => {
   for (let i = 0; i < limit; i++) {
@@ -265,4 +266,51 @@ test('firing without ammo or outside the aiming phase does nothing', () => {
   assert.equal(fire(match, 1), false);
   step(match, hold({ select: 'dynamite' }));
   assert.equal(match.turn.weapon, 'rocket', 'cannot select a tool the team lacks');
+});
+
+test('every battlefield finds room for every wormling, even narrow peaks shared by four big teams', () => {
+  const failures = [];
+  for (const recipe of RECIPE_IDS) {
+    for (let seed = 30; seed < 100; seed += recipe === 'peaks' ? 1 : 9) {
+      for (const [teams, size] of [[4, 4], [3, 4], [4, 3]]) {
+        try {
+          const match = createMatch({ seed, map: { recipe, seed }, teams: Array.from({ length: teams }, () => ({ size })) });
+          assert.equal(match.worms.length, teams * size);
+        } catch (error) {
+          failures.push(`${recipe} seed ${seed} ${teams}x${size}: ${error.message}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('a plank laid over wormlings lifts them onto it instead of burying them', () => {
+  const match = arena({ teams: [{ size: 2, controller: 'human', arsenal: { plank: 5, rocket: Infinity } }, { size: 1 }] });
+  run(match, 70);
+  const mine = match.worms.filter(w => w.team === 0);
+  mine.forEach(w => { w.x = w.px = 400; w.y = w.py = 490; });
+  const mover = match.worms[match.turn.worm];
+  match.turn.weapon = 'plank';
+  mover.aim = 0;
+  assert.ok(fire(match, 1, { x: 400, y: 488 }));
+  assert.equal(mine.every(w => overlaps(match.terrain, w.x, w.y, w.r)), false, 'nobody is left inside the plank');
+  match.turn.phase = 'aiming';
+  for (let i = 0; i < 120; i++) {
+    match.turn.timer = 30;
+    run(match, 1, hold({ right: true }));
+  }
+  assert.ok(mover.x > 450, `the wormling can walk away (x=${Math.round(mover.x)})`);
+});
+
+test('a wormling found inside terrain is lifted out whatever put it there', () => {
+  const match = arena();
+  run(match, 70);
+  const w = match.worms[0];
+  w.x = w.px = 500;
+  w.y = w.py = 520;
+  assert.ok(overlaps(match.terrain, w.x, w.y, w.r));
+  run(match, 10);
+  assert.equal(overlaps(match.terrain, w.x, w.y, w.r), false);
+  assert.ok(w.y < 500);
 });
