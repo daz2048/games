@@ -8,6 +8,7 @@ import { DEFAULT_THEME, THEMES, themeFor } from '#render/themes3d';
 import { createAmbient } from '#render/ambient3d';
 import { canvasTexture } from '#render/shapes3d';
 import { createEffects } from '#render/effects3d';
+import { createDirector } from '#render/director';
 import { createScenery } from '#render/scenery3d';
 import { drawLabels } from '#render/labels2d';
 import { WEAPONS } from '#sim/weapons';
@@ -28,7 +29,7 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 60, 14000);
-  const models = createModels({ anisotropy: renderer.capabilities.getMaxAnisotropy() });
+  const models = createModels();
   const overlayContext = overlay.getContext('2d');
 
   const actors = new Map();
@@ -48,7 +49,7 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
   let disposed = false;
   let time = 0;
   const size = { width: 0, height: 0, ratio: 1 };
-  const director = { impact: null, impactAge: 99, lastProjectile: null };
+  const director = createDirector();
   const labels = [];
 
   const crossTexture = canvasTexture(64, 64, (g, w, h) => {
@@ -141,7 +142,10 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
   canvas.addEventListener('webglcontextlost', lost);
 
   function clearActors() {
-    for (const actor of actors.values()) scene.remove(actor.model.root);
+    for (const actor of actors.values()) {
+      scene.remove(actor.model.root);
+      actor.model.dispose();
+    }
     for (const body of bodies.values()) scene.remove(body.object);
     actors.clear();
     bodies.clear();
@@ -163,6 +167,7 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
     terrain.setTheme(theme);
     scene.add(terrain.group);
     terrain.reset(match.terrain);
+    terrain.setWater(match.waterY);
     world = createWorld({ scene, width: match.terrain.w, waterY: match.waterY, theme });
     scenery = createScenery({ scene, theme });
     scenery.build(match);
@@ -176,8 +181,7 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
       scene.add(model.root);
       actors.set(w.id, { model, lastState: null, tool: null });
     });
-    director.impact = null;
-    director.impactAge = 99;
+    director.reset();
     setQuality(quality);
     const first = match.worms[match.turn.worm] ?? match.worms[0];
     rig.look(first.x, -first.y + 12, 330, true);
@@ -195,33 +199,8 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
     return body;
   }
 
-  function directCamera(mode) {
-    if (!match || mode === 'free') return;
-    const t = match.turn;
-    if (mode === 'overview' || t.phase === 'result') {
-      rig.look(match.terrain.w / 2, -match.waterY * 0.55, 9999);
-      return;
-    }
-    if (rig.holding) return;
-    const worm = match.worms[t.worm];
-    const lead = match.projectiles.find(p => p.wait <= 0 && p.type !== 'mine') ?? null;
-    if (lead) {
-      director.lastProjectile = lead;
-      const speed = Math.hypot(lead.vx, lead.vy);
-      rig.look(lead.x, -lead.y, 380 + Math.min(260, speed * 0.45));
-    } else if (director.impact && director.impactAge < 1.5) {
-      rig.look(director.impact.x, -director.impact.y, 360);
-    } else if (worm) {
-      rig.look(worm.x, -worm.y + 12, 330);
-    }
-  }
-
   function handleEvent(event) {
-    if (event.type === 'explosion') {
-      director.impact = { x: event.x, y: event.y };
-      director.impactAge = 0;
-      rig.kick(Math.min(1, event.radius / 90));
-    }
+    director.event(event, rig);
     effects?.handle(event, match);
   }
 
@@ -241,7 +220,8 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
       const tool = aiming || (w.id === t.worm && t.phase === 'action') ? t.weapon : null;
       model.setTool(tool);
       const aimAngle = (w.aim * Math.PI) / 180;
-      model.update(w, { time, dt, calm, aiming: aiming && !!tool, aimAngle, aimTilt: Math.sin(aimAngle), showTool: false });
+      const cheer = match.result && match.result.winner === w.team && match.turn.phase === 'result' && !calm;
+      model.update(w, { time, dt, calm, aiming: aiming && !!tool, aimAngle, aimTilt: Math.sin(aimAngle), showTool: false, cheer });
       void active;
     }
   }
@@ -399,19 +379,21 @@ export function createView({ canvas, overlay, reducedMotion, onLost }) {
     const calm = reducedMotion();
     const step = ui.paused ? 0 : Math.min(dt, 0.1);
     time += step;
-    director.impactAge += step;
+    director.tick(step);
     if (!ui.paused) measure(Math.min(dt, 0.1) * 1000);
     const changed = terrain.sync(match.terrain);
     if (changed) scenery.sync(match.terrain, changed);
     scenery.update(step, time, match.wind);
+    terrain.tick(time);
     if (lastWater !== match.waterY) {
       world.setWaterLevel(match.waterY);
+      terrain.setWater(match.waterY);
       lastWater = match.waterY;
     }
     updateWorms(alpha, step, calm, ui);
     updateBodies(alpha, step);
     updateAim(ui);
-    directCamera(ui.cameraMode ?? 'follow');
+    director.direct(match, rig, ui.cameraMode ?? 'follow');
     rig.update(step, { reduced: calm, sway: ui.sway ?? true });
     placeCamera();
     world.update(step, camera, { x: rig.state.x, y: rig.state.y, reach: rig.state.height * camera.aspect * 0.8 }, match.wind);

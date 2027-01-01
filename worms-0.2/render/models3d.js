@@ -1,6 +1,5 @@
 // Procedural models: the wormling, its tools and hats, projectiles, crates, barrels and graves.
 import * as THREE from '#render/three';
-import { merge } from '#render/shapes3d';
 
 export const TEAM_COLORS = [
   { name: 'Coral', body: 0xf0705c, light: 0xff9d86, dark: 0xa8423a, shape: '●' },
@@ -51,18 +50,34 @@ function wormGeometry(color) {
   return geometry;
 }
 
-export function createModels({ anisotropy = 4 } = {}) {
-  void anisotropy;
-  const sphere = new THREE.SphereGeometry(1, 20, 14);
+export function createModels() {
+    const sphere = new THREE.SphereGeometry(1, 20, 14);
   const cylinder = new THREE.CylinderGeometry(1, 1, 1, 18);
   const cone = new THREE.ConeGeometry(1, 1, 16);
   const box = new THREE.BoxGeometry(1, 1, 1);
   const torus = new THREE.TorusGeometry(1, 0.28, 8, 20, Math.PI);
 
+  const memo = make => {
+    const cache = new Map();
+    return (...args) => {
+      const key = args.join(':');
+      if (!cache.has(key)) cache.set(key, make(...args));
+      return cache.get(key);
+    };
+  };
   const skin = color => new THREE.MeshPhysicalMaterial({ vertexColors: true, color: 0xffffff, roughness: 0.46, clearcoat: 0.45, clearcoatRoughness: 0.35, emissive: color, emissiveIntensity: 0.16 });
-  const gloss = (color, roughness = 0.42) => new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.35, clearcoatRoughness: 0.4 });
-  const matte = (color, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
-  const metal = (color, roughness = 0.35) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.75 });
+  const gloss = memo((color, roughness = 0.42) => new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.35, clearcoatRoughness: 0.4 }));
+  const matte = memo((color, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness }));
+  const metal = memo((color, roughness = 0.35) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.75 }));
+  const basic = memo(color => new THREE.MeshBasicMaterial({ color }));
+  const emissive = memo((color, glow) => new THREE.MeshStandardMaterial({ color, emissive: glow, emissiveIntensity: 1.4, roughness: 0.2 }));
+  const canopy = new THREE.MeshStandardMaterial({ color: 0xf4efe0, roughness: 0.7, side: THREE.DoubleSide });
+  const canopyGeometry = new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const barrelGeometry = new THREE.CylinderGeometry(8.2, 8.2, 17, 20);
+  const bandGeometry = new THREE.CylinderGeometry(8.5, 8.5, 1.6, 20);
+  const bandanaGeometry = new THREE.CylinderGeometry(8.5, 8.9, 3.4, 26, 1, true);
+  const bandanaMaterial = memo(color => { const m = gloss(color, 0.6).clone(); m.side = THREE.DoubleSide; return m; });
+  const sign = basic(0xffe14a);
 
   const eyeWhite = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 0.8 });
   const pupilMaterial = new THREE.MeshStandardMaterial({ color: 0x1c1f2c, roughness: 0.2 });
@@ -83,11 +98,12 @@ export function createModels({ anisotropy = 4 } = {}) {
   }
 
   // ---- hats ----------------------------------------------------------------------------------
+  const dome = (radius, flat = 0.9) => new THREE.SphereGeometry(radius, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  const gold = metal(0xf2c14e, 0.28);
   const HATS = {
     bandana(team) {
       const g = new THREE.Group();
-      const band = mesh(new THREE.CylinderGeometry(8.5, 8.9, 3.4, 26, 1, true), gloss(team.dark, 0.6));
-      band.material.side = THREE.DoubleSide;
+      const band = mesh(bandanaGeometry, bandanaMaterial(team.dark));
       band.position.y = 0.6;
       g.add(band);
       const knot = mesh(sphere, gloss(team.dark, 0.6));
@@ -103,7 +119,184 @@ export function createModels({ anisotropy = 4 } = {}) {
       }
       return g;
     },
+    beanie(team) {
+      const g = new THREE.Group();
+      const cap = mesh(dome(9.2), gloss(team.body, 0.7));
+      cap.scale.y = 1.05;
+      cap.position.y = -1.2;
+      g.add(cap);
+      const brim = mesh(new THREE.CylinderGeometry(9.5, 9.5, 2.8, 26), gloss(team.light, 0.75));
+      brim.position.y = -1.8;
+      g.add(brim);
+      const pom = mesh(sphere, gloss(0xffffff, 0.9));
+      pom.scale.set(2.6, 2.6, 2.6);
+      pom.position.y = 9.4;
+      g.add(pom);
+      return g;
+    },
+    helmet() {
+      const g = new THREE.Group();
+      const shell = mesh(dome(9.8), metal(0x8d98a6, 0.32));
+      shell.position.y = -1.4;
+      g.add(shell);
+      const crest = mesh(box, metal(0xc4ccd6, 0.3));
+      crest.scale.set(1.4, 1.2, 11);
+      crest.position.y = 8.4;
+      g.add(crest);
+      const rim = mesh(new THREE.CylinderGeometry(10.2, 10.2, 1.6, 26), metal(0x6e7886, 0.4));
+      rim.position.y = -1.6;
+      g.add(rim);
+      return g;
+    },
+    crown() {
+      const g = new THREE.Group();
+      const ring = mesh(new THREE.CylinderGeometry(7.6, 8.2, 4, 20, 1, true), gold);
+      ring.material.side = THREE.DoubleSide;
+      ring.position.y = 0.6;
+      g.add(ring);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const point = mesh(cone, gold);
+        point.scale.set(1.6, 4.4, 1.6);
+        point.position.set(Math.cos(a) * 7.6, 4.6, Math.sin(a) * 7.6);
+        g.add(point);
+        const gem = mesh(sphere, gloss(i % 2 ? 0xe0413a : 0x3a78d8, 0.15));
+        gem.scale.set(0.9, 0.9, 0.9);
+        gem.position.set(Math.cos(a) * 8.2, 0.8, Math.sin(a) * 8.2);
+        g.add(gem);
+      }
+      return g;
+    },
+    wizard() {
+      const g = new THREE.Group();
+      const brim = mesh(new THREE.CylinderGeometry(12, 12, 0.9, 28), gloss(0x5a3fa8, 0.6));
+      brim.position.y = -0.4;
+      g.add(brim);
+      const tip = mesh(cone, gloss(0x6a4cc0, 0.55));
+      tip.scale.set(7.6, 20, 7.6);
+      tip.position.set(1, 9.6, 0);
+      tip.rotation.z = -0.12;
+      g.add(tip);
+      for (const [x, y, z] of [[3.2, 6, 4.6], [-2.4, 11, 3.6], [1.6, 15, 1.4]]) {
+        const star = mesh(sphere, gloss(0xffe27a, 0.3));
+        star.scale.set(0.9, 0.9, 0.5);
+        star.position.set(x, y, z);
+        g.add(star);
+      }
+      return g;
+    },
+    pirate() {
+      const g = new THREE.Group();
+      const hat = mesh(sphere, matte(0x1f2230, 0.7));
+      hat.scale.set(12, 3.6, 9.6);
+      hat.position.y = 1;
+      g.add(hat);
+      const dent = mesh(sphere, matte(0x2a2e40, 0.7));
+      dent.scale.set(7, 4.4, 6.4);
+      dent.position.y = 3.6;
+      g.add(dent);
+      const skull = mesh(sphere, matte(0xf2ecdc, 0.6));
+      skull.scale.set(1.9, 1.9, 0.8);
+      skull.position.set(0, 2, 8.4);
+      g.add(skull);
+      return g;
+    },
+    viking() {
+      const g = new THREE.Group();
+      const shell = mesh(dome(9.4), metal(0x9aa4b0, 0.35));
+      shell.position.y = -1.2;
+      g.add(shell);
+      for (const side of [-1, 1]) {
+        const horn = mesh(cone, matte(0xece2c6, 0.45));
+        horn.scale.set(2.2, 9.5, 2.2);
+        horn.position.set(0, 3.4, side * 10);
+        horn.rotation.x = side * -0.95;
+        g.add(horn);
+      }
+      const band = mesh(new THREE.CylinderGeometry(9.7, 9.7, 1.8, 26), metal(0x6e7884, 0.4));
+      band.position.y = -1.3;
+      g.add(band);
+      return g;
+    },
+    chef() {
+      const g = new THREE.Group();
+      const base = mesh(new THREE.CylinderGeometry(6.8, 7.2, 8, 22), gloss(0xffffff, 0.85));
+      base.position.y = 3;
+      g.add(base);
+      const puff = mesh(sphere, gloss(0xffffff, 0.85));
+      puff.scale.set(9.4, 5.4, 9.4);
+      puff.position.y = 9.6;
+      g.add(puff);
+      return g;
+    },
+    flower() {
+      const g = new THREE.Group();
+      const colors = [0xff7fa8, 0xffd84a, 0xffffff, 0xb98cff];
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        const blossom = mesh(sphere, gloss(colors[i % colors.length], 0.5));
+        blossom.scale.set(2.2, 1.9, 2.2);
+        blossom.position.set(Math.cos(a) * 8.8, 0.8 + Math.sin(i * 2) * 0.5, Math.sin(a) * 8.8);
+        g.add(blossom);
+        if (i % 2 === 0) {
+          const leaf = mesh(sphere, matte(0x4fa336, 0.8));
+          leaf.scale.set(1.8, 0.7, 1);
+          leaf.position.set(Math.cos(a + 0.2) * 9, 0.2, Math.sin(a + 0.2) * 9);
+          g.add(leaf);
+        }
+      }
+      return g;
+    },
+    party() {
+      const g = new THREE.Group();
+      const hat = mesh(cone, gloss(0xff5fa2, 0.5));
+      hat.scale.set(6, 15, 6);
+      hat.position.set(0, 6.6, 0);
+      g.add(hat);
+      for (const [y, r] of [[3, 5], [7.5, 3.6]]) {
+        const stripe = mesh(new THREE.CylinderGeometry(r * 0.78, r, 1.1, 18), gloss(0xffe14a, 0.5));
+        stripe.position.y = y;
+        g.add(stripe);
+      }
+      const pom = mesh(sphere, gloss(0x4ad8ff, 0.5));
+      pom.scale.set(1.6, 1.6, 1.6);
+      pom.position.y = 14.4;
+      g.add(pom);
+      return g;
+    },
+    cowboy() {
+      const g = new THREE.Group();
+      const brim = mesh(new THREE.CylinderGeometry(13, 13, 0.9, 28), matte(0x9a6a3a, 0.75));
+      brim.position.y = -0.4;
+      g.add(brim);
+      const crown = mesh(new THREE.CylinderGeometry(5.2, 6.6, 7, 22), matte(0xa8743e, 0.75));
+      crown.position.y = 3.4;
+      g.add(crown);
+      const band = mesh(new THREE.CylinderGeometry(6.7, 6.7, 1.4, 22), matte(0x3a2a1a, 0.8));
+      band.position.y = 1.2;
+      g.add(band);
+      return g;
+    },
+    astronaut() {
+      const g = new THREE.Group();
+      const glass = mesh(new THREE.SphereGeometry(10.6, 24, 16), new THREE.MeshPhysicalMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.32, roughness: 0.05, clearcoat: 1 }), { castShadow: false });
+      glass.position.y = 1.4;
+      g.add(glass);
+      const ring = mesh(new THREE.CylinderGeometry(9.8, 9.8, 2.8, 26), gloss(0xf2f4f8, 0.5));
+      ring.position.y = -4;
+      g.add(ring);
+      const antenna = mesh(cylinder, gloss(0xf2f4f8, 0.5));
+      antenna.scale.set(0.5, 6, 0.5);
+      antenna.position.set(-5, 11.4, 0);
+      g.add(antenna);
+      const tip = mesh(sphere, gloss(0xff4a4a, 0.3));
+      tip.scale.set(1.1, 1.1, 1.1);
+      tip.position.set(-5, 14.6, 0);
+      g.add(tip);
+      return g;
+    },
   };
+  const HAT_IDS = Object.keys(HATS);
 
   // ---- tools in hand ----------------------------------------------------------------------------
   const darkMetal = metal(0x3b4650, 0.4);
@@ -238,7 +431,7 @@ export function createModels({ anisotropy = 4 } = {}) {
     },
     warp: () => {
       const g = new THREE.Group();
-      const orb = mesh(sphere, new THREE.MeshStandardMaterial({ color: 0x8be9ff, emissive: 0x2a9bd6, emissiveIntensity: 1.4, roughness: 0.2 }));
+      const orb = mesh(sphere, emissive(0x8be9ff, 0x2a9bd6));
       orb.scale.set(3.4, 3.4, 3.4);
       orb.position.set(9, 1, 3);
       g.add(orb);
@@ -373,6 +566,13 @@ export function createModels({ anisotropy = 4 } = {}) {
           spin -= Math.sign(s.vx || 1) * ctx.dt * 7;
           squash = 1.04;
         }
+        if (ctx.cheer) {
+          const hop = Math.abs(Math.sin(t * 5.2));
+          squash = 1 + hop * 0.14;
+          bob = hop * 5;
+          b1 = Math.sin(t * 5.2) * 0.14;
+          b3 = Math.sin(t * 5.2 + 1) * 0.2;
+        }
         if (s.state !== 'tumble') spin *= 0.85;
         bones[0].rotation.z = b1 + lean;
         bones[1].rotation.z = b2 + lean * 0.4;
@@ -396,6 +596,7 @@ export function createModels({ anisotropy = 4 } = {}) {
           eye.brow.position.y = hurt ? 5 : 4.2;
         }
         smile.visible = !hurt && s.mood !== 'scared';
+        smile.scale.set(ctx.cheer ? 3.6 : 3, ctx.cheer ? 4 : 3, 3);
         open.visible = hurt || s.mood === 'scared';
         open.scale.y = hurt ? 2.4 : 1.6;
         hatGroup.rotation.z = -bones[3].rotation.z * 0.3;
@@ -408,9 +609,8 @@ export function createModels({ anisotropy = 4 } = {}) {
         return api;
       },
       dispose() {
-        root.traverse(o => {
-          if (o.isMesh && o.material !== body.material) o.geometry !== sphere && o.geometry?.dispose?.();
-        });
+        body.material.dispose();
+        body.skeleton.dispose();
       },
     };
     return api;
@@ -477,7 +677,7 @@ export function createModels({ anisotropy = 4 } = {}) {
         const dome = mesh(sphere, metal(0x6a7580, 0.3));
         dome.scale.set(3, 1.6, 3);
         add(dome, 0, 1);
-        const light = mesh(sphere, new THREE.MeshBasicMaterial({ color: 0xff3b2e }), { castShadow: false });
+        const light = mesh(sphere, basic(0xff3b2e), { castShadow: false });
         light.scale.set(0.9, 0.9, 0.9);
         light.name = 'light';
         add(light, 0, 2.6);
@@ -518,7 +718,7 @@ export function createModels({ anisotropy = 4 } = {}) {
           leg.scale.set(1.6, 6, 1.6);
           add(leg, x, -3.5, z);
         }
-        const fuse = mesh(sphere, new THREE.MeshBasicMaterial({ color: 0xff9a1a }), { castShadow: false });
+        const fuse = mesh(sphere, basic(0xff9a1a), { castShadow: false });
         fuse.name = 'light';
         fuse.scale.set(1.1, 1.1, 1.1);
         add(fuse, -9, 6);
@@ -547,7 +747,7 @@ export function createModels({ anisotropy = 4 } = {}) {
     }
     const chute = new THREE.Group();
     chute.name = 'parachute';
-    const dome = mesh(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0xf4efe0, roughness: 0.7, side: THREE.DoubleSide }), { castShadow: false });
+    const dome = mesh(canopyGeometry, canopy, { castShadow: false });
     dome.scale.set(18, 13, 18);
     dome.position.y = 36;
     chute.add(dome);
@@ -566,18 +766,18 @@ export function createModels({ anisotropy = 4 } = {}) {
   function barrel(skin = null) {
     const g = new THREE.Group();
     const color = skin === 'ice' ? 0x8ad6f0 : 0xd8402a;
-    const bodyMesh = mesh(new THREE.CylinderGeometry(8.2, 8.2, 17, 20), gloss(color, 0.45));
+    const bodyMesh = mesh(barrelGeometry, gloss(color, 0.45));
     g.add(bodyMesh);
     for (const y of [-5, 5]) {
-      const band = mesh(new THREE.CylinderGeometry(8.5, 8.5, 1.6, 20), metal(0x2d3138, 0.5));
+      const band = mesh(bandGeometry, metal(0x2d3138, 0.5));
       band.position.y = y;
       g.add(band);
     }
-    const sign = mesh(box, new THREE.MeshBasicMaterial({ color: 0xffe14a }), { castShadow: false });
-    sign.scale.set(5, 5, 0.3);
-    sign.position.set(0, 0, 8.3);
-    sign.rotation.z = Math.PI / 4;
-    g.add(sign);
+    const signMesh = mesh(box, sign, { castShadow: false });
+    signMesh.scale.set(5, 5, 0.3);
+    signMesh.position.set(0, 0, 8.3);
+    signMesh.rotation.z = Math.PI / 4;
+    g.add(signMesh);
     return g;
   }
 
@@ -593,7 +793,7 @@ export function createModels({ anisotropy = 4 } = {}) {
     top.rotation.x = Math.PI / 2;
     top.position.set(0, 10, 0);
     g.add(top);
-    const cross = mesh(box, new THREE.MeshStandardMaterial({ color: team.body, roughness: 0.6 }), { castShadow: false });
+    const cross = mesh(box, matte(team.body, 0.6), { castShadow: false });
     cross.scale.set(1.2, 5, 0.6);
     cross.position.set(0, 6, 1.9);
     g.add(cross);
@@ -617,5 +817,5 @@ export function createModels({ anisotropy = 4 } = {}) {
     return g;
   })();
 
-  return { worm, projectile, crate, barrel, grave, pointer, TOOLS: Object.keys(TOOLS), merge };
+  return { worm, projectile, crate, barrel, grave, pointer, TOOLS: Object.keys(TOOLS), HATS: HAT_IDS };
 }

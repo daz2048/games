@@ -92,14 +92,16 @@ const SKY_FRAGMENT = `
     #include <colorspace_fragment>
   }`;
 
-function ridge(seed, count, width, peak, base) {
+function ridge(seed, count, width, peak, base, sharp = 1) {
   const rand = random(seed);
-  const phases = [rand() * 6, rand() * 6, rand() * 6];
+  const phases = [rand() * 6, rand() * 6, rand() * 6, rand() * 6];
   const heights = [];
   for (let i = 0; i <= count; i++) {
     const x = (i / count) * width;
-    const v = 0.5 + 0.28 * Math.sin(x / 520 + phases[0]) + 0.17 * Math.sin(x / 210 + phases[1]) + 0.08 * Math.sin(x / 90 + phases[2]);
-    heights.push(base + Math.pow(Math.max(0, v), 1.4) * peak);
+    const broad = 0.5 + 0.28 * Math.sin(x / 520 + phases[0]) + 0.17 * Math.sin(x / 210 + phases[1]);
+    const jag = 0.09 * Math.sin(x / 90 + phases[2]) + 0.05 * Math.sin(x / 41 + phases[3]);
+    const peaks = Math.pow(Math.max(0, broad + jag), 1.25 * sharp);
+    heights.push(base + peaks * peak);
   }
   return heights;
 }
@@ -146,25 +148,31 @@ export function createWorld({ scene, width, waterY, theme }) {
   curtain.frustumCulled = false;
   root.add(curtain);
 
-  // Distant ridges: flat silhouettes at increasing distance, tinted by the fog.
+  // Distant ridges: silhouettes at increasing distance with a lit crest, tinted by the fog.
   const ridges = [];
   const layers = [
-    { z: -1500, peak: 520, base: 60, seed: 3 },
-    { z: -2600, peak: 760, base: 120, seed: 9 },
-    { z: -4000, peak: 980, base: 160, seed: 21 },
+    { z: -1500, peak: 520, base: 60, seed: 3, sharp: 1.1 },
+    { z: -2500, peak: 760, base: 110, seed: 9, sharp: 1 },
+    { z: -3700, peak: 980, base: 150, seed: 21, sharp: 0.9 },
+    { z: -5200, peak: 1200, base: 200, seed: 33, sharp: 0.8 },
   ];
-  const span = width + 9000;
-  layers.forEach((layer, k) => {
-    const count = 160;
-    const heights = ridge(layer.seed, count, span, layer.peak, layer.base);
+  const span = width + 11000;
+  layers.forEach(layer => {
+    const count = 220;
+    const heights = ridge(layer.seed, count, span, layer.peak, layer.base, layer.sharp);
     const positions = [];
     const colors = [];
     const indices = [];
     for (let i = 0; i <= count; i++) {
-      const x = -4500 + (i / count) * span;
-      positions.push(x, -waterY + heights[i], layer.z, x, -waterY - 40, layer.z);
-      colors.push(1, 1, 1, 0.8, 0.8, 0.8);
-      if (i < count) indices.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+      const x = -5500 + (i / count) * span;
+      const top = -waterY + heights[i];
+      const mid = -waterY + heights[i] * 0.55;
+      positions.push(x, top, layer.z, x, mid, layer.z, x, -waterY - 40, layer.z);
+      colors.push(1, 1, 1, 1, 1, 1, 1, 1, 1);
+      if (i < count) {
+        const a = i * 3;
+        indices.push(a, a + 1, a + 3, a + 1, a + 4, a + 3, a + 1, a + 2, a + 4, a + 2, a + 5, a + 4);
+      }
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -174,7 +182,6 @@ export function createWorld({ scene, width, waterY, theme }) {
     mesh.frustumCulled = false;
     root.add(mesh);
     ridges.push(mesh);
-    void k;
   });
 
   const cloudTexture = canvasTexture(256, 128, (g, w, h) => {
@@ -343,10 +350,10 @@ export function createWorld({ scene, width, waterY, theme }) {
       hemisphere.intensity = next.hemi.power;
       cloudMaterial.color.set(next.clouds);
       ridges.forEach((mesh, i) => {
-        const tint = new THREE.Color(next.mountains[i % next.mountains.length]);
+        const tint = new THREE.Color(next.mountains[Math.min(i, next.mountains.length - 1)]);
         const colors = mesh.geometry.attributes.color;
         for (let v = 0; v < colors.count; v++) {
-          const shade = v % 2 === 0 ? 1.05 : 0.7;
+          const shade = [1.22, 0.95, 0.66][v % 3];
           colors.setXYZ(v, tint.r * shade, tint.g * shade, tint.b * shade);
         }
         colors.needsUpdate = true;

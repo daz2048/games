@@ -135,12 +135,13 @@ function buildConfig(kind) {
   const size = Number($('size').value);
   const difficulty = $('difficulty').value;
   const computer = kind === 'computer';
+  const arsenal = ARSENALS[query.get('arsenal')] ?? ARSENALS.classic;
   return {
     kind, seed, theme, map: { recipe, seed },
     world: { windMax: 4, water: theme === 'forge' ? 'lava' : theme === 'moon' ? 'void' : 'water', gravity: theme === 'moon' ? 0.45 : 1, friction: theme === 'frozen' ? 0.12 : 1 },
     teams: [
-      { size, controller: 'human', color: 0, arsenal: ARSENALS.classic },
-      { size, controller: computer ? 'cpu' : 'human', difficulty, color: 1, arsenal: ARSENALS.classic },
+      { size, controller: 'human', color: 0, arsenal },
+      { size, controller: computer ? 'cpu' : 'human', difficulty, color: 1, arsenal },
     ],
   };
 }
@@ -210,7 +211,13 @@ function drain() {
     game.view.handleEvent(event);
     if (!game.attract) {
       audio.handle(event, match);
-      if (event.type === 'turn') hud.announce(`${match.teams[event.team].name} team, ${match.worms[event.worm].name}`);
+      if (event.type === 'turn') {
+        hud.announce(`${match.teams[event.team].name} team, ${match.worms[event.worm].name}`);
+        const human = match.teams[event.team].controller === 'human';
+        const duel = match.teams.filter(team => team.controller === 'human').length > 1;
+        if (human && (duel || event.number === 1)) hud.banner(`${match.worms[event.worm].name}'s turn`, 1100);
+      }
+      if (event.type === 'damage' && event.amount >= 40) hud.banner(event.amount >= 60 ? 'Massive hit!' : 'Direct hit!', 1100);
       if (event.type === 'death') hud.banner(event.cause === 'water' ? `${match.worms[event.worm].name} fell in the sea` : `${match.worms[event.worm].name} is out`, 1500);
       if (event.type === 'crateDrop') hud.banner('Supply drop!', 1200);
       if (event.type === 'waterRise') hud.banner('Sudden death: the sea is rising', 1800);
@@ -279,17 +286,37 @@ function frame(now) {
   }
 }
 
+async function use2d(reason) {
+  console.warn('Using the 2D view:', reason);
+  const { createView2d } = await import('#render/view2d');
+  const previous = game.view;
+  $('stage').hidden = true;
+  game.view = createView2d({ overlay: $('labels'), reducedMotion: () => motion.matches });
+  game.view.resize();
+  if (game.match) game.view.load(game.match);
+  previous?.dispose?.();
+  game.mode2d = true;
+}
+
 async function boot() {
   if (location.protocol === 'file:') return;
+  const query = new URLSearchParams(location.search);
   try {
-    const { createView } = await import('#render/view3d');
-    game.view = createView({
-      canvas: $('stage'), overlay: $('labels'), reducedMotion: () => motion.matches,
-      onLost: error => fatal(error),
-    });
+    if (query.get('view') === '2d') await use2d('requested');
+    else {
+      const { createView } = await import('#render/view3d');
+      game.view = createView({
+        canvas: $('stage'), overlay: $('labels'), reducedMotion: () => motion.matches,
+        onLost: () => { use2d('the graphics context was lost').then(() => hud.banner('3D graphics lost: continuing in 2D', 2600)).catch(fatal); },
+      });
+    }
   } catch (error) {
-    fatal(error);
-    return;
+    try {
+      await use2d(error);
+    } catch (second) {
+      fatal(second);
+      return;
+    }
   }
   window.addEventListener('error', event => console.error(event.error ?? event.message));
   $('play-computer').addEventListener('click', () => startMatch(buildConfig('computer')));
@@ -304,8 +331,8 @@ async function boot() {
   $('camera').addEventListener('click', cycleCamera);
   document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
   window.addEventListener('blur', () => { if (game.screen === 'playing') togglePause(true); });
-  const query = new URLSearchParams(location.search);
   window.__worms = game;
+  game.start = startMatch;
   syncCameraButton();
   if (query.has('play')) startMatch(buildConfig(query.get('play') === 'local' ? 'local' : 'computer'));
   else toMenu();

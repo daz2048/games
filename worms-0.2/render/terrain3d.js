@@ -52,6 +52,10 @@ const FRONT_COLOR = `
   col = mix(col, uScorch * (0.65 + 0.6 * n2.g), clamp(fld.g * smoothstep(16.0, 1.0, depth), 0.0, 1.0) * 0.92);
   col = mix(col, uRock * (0.75 + 0.5 * n2.b) * (0.85 + 0.3 * n1.r), fld.b);
   col = mix(col, uPlank * (0.82 + 0.2 * (0.5 + 0.5 * sin(vWorld.x * 0.9 + n1.r * 8.0))) * (0.9 + 0.2 * n2.g), fld.a);
+  float below = -vWorld.y - uWaterY;
+  col *= mix(1.0, 0.66, smoothstep(-30.0, 0.0, below) * 0.85);
+  float foam = smoothstep(5.5, 0.0, abs(below + 2.5 * sin(vWorld.x * 0.07 + uTime * 1.3)));
+  col = mix(col, vec3(0.93, 0.98, 1.0), foam * 0.75 * step(-60.0, below));
   diffuseColor.rgb = col;
   float bevel = smoothstep(7.0, 0.0, depth) * 0.85;
 `;
@@ -103,7 +107,7 @@ export function createTerrainView({ width, height, theme, anisotropy = 4 }) {
   const frontUniforms = {
     uField: { value: fieldTexture }, uNoise: { value: noise },
     uWorld: { value: new THREE.Vector2(field.fw * FIELD_SCALE, field.fh * FIELD_SCALE) },
-    uTexel: { value: new THREE.Vector2(1 / field.fw, 1 / field.fh) }, uRange: { value: FIELD_RANGE }, ...palette,
+    uTexel: { value: new THREE.Vector2(1 / field.fw, 1 / field.fh) }, uRange: { value: FIELD_RANGE }, uWaterY: { value: 760 }, uTime: { value: 0 }, ...palette,
   };
   const wallUniforms = { uNoise: { value: noise }, uFront: { value: SLAB.front }, uBack: { value: SLAB.back }, ...palette };
 
@@ -115,7 +119,7 @@ export function createTerrainView({ width, height, theme, anisotropy = 4 }) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vWorld; uniform sampler2D uField; uniform vec2 uWorld; uniform vec2 uTexel; uniform float uRange;
+        varying vec3 vWorld; uniform sampler2D uField; uniform vec2 uWorld; uniform vec2 uTexel; uniform float uRange; uniform float uWaterY; uniform float uTime;
         ${PALETTE_GLSL}`)
       .replace('#include <color_fragment>', FRONT_COLOR)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRONT_NORMAL}`);
@@ -185,6 +189,8 @@ export function createTerrainView({ width, height, theme, anisotropy = 4 }) {
     setTheme(theme) {
       for (const [uniform, key] of Object.entries(THEME_KEYS)) palette[uniform].value.set(theme.terrain[key]);
     },
+    setWater(y) { frontUniforms.uWaterY.value = y; },
+    tick(time) { frontUniforms.uTime.value = time; },
     setShadows(enabled) {
       for (const mesh of chunks.values()) mesh.castShadow = enabled;
     },
