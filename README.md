@@ -336,8 +336,14 @@ i sterowania dotykowego.
 - [Instrukcja, zapisy i testy](klocki-podlasia-0.3/README.md)
 - [Plan wydania i wyniki weryfikacji](backlog/voxel-sandbox-backlog.md)
 
-### Worms Armageddon 1999
-Oryginalna turowa bitwa na niszczalnej wyspie dla dwoch graczy lub przeciwko komputerowi. Dwie druzyny po dwie postacie, wyrzutnia i granat; sterowanie klawiatura lub dotykiem.
+### Worms Armageddon 1999 0.2 (3D)
+Nieoficjalna turowa gra artyleryjska w grafice 3D z niszczalnym terenem: kampania z 30 poziomami w 6 światach (każdy kończy boss), cele i zadania dodatkowe z gwiazdkami, garderoba z 12 czapkami, potyczki 2–4 drużyn na 10 polach bitwy, 13 narzędzi i trzy poziomy komputera. Jeśli 3D jest niedostępne, gra przełącza się na widok 2D. Nie uruchomi się z pliku: użyj `python3 scripts/game-server.py start`.
+- [Zagraj »](worms-0.2/)
+- [Sterowanie, architektura i testy](worms-0.2/README.md)
+- [Plan wydania](backlog/worms-0.2-plan.md)
+
+### Worms Armageddon 1999 0.1
+Pierwszy prototyp: turowa bitwa na niszczalnej wyspie dla dwóch graczy lub przeciwko komputerowi, bez zmian. Dwie drużyny po dwie postacie, wyrzutnia i granat; sterowanie klawiaturą lub dotykiem.
 - [Zagraj »](worms-0.1/)
 - [Sterowanie i szczegóły](worms-0.1/README.md)
 

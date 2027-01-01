@@ -78,8 +78,8 @@ adding any of these.
 
 - [Detailed plan, milestones, test strategy and progress log](./worms-0.2-plan.md)
 
-**Status:** planned 2026-12-31 on branch `feature/worms-3d`. A new `worms-0.2/` release with
-perspective 3D graphics, six worlds, a 30-level campaign, a 12-tool arsenal and a stronger computer
+**Status:** in progress on branch `feature/worms-3d` (campaign, 3D game and site integration built 2026-12-31 to 2027-01-01; playtesting and AI work continue). A new `worms-0.2/` release with
+perspective 3D graphics, six worlds, a 30-level campaign, a 13-tool arsenal and a stronger computer
 opponent, held to the Angry Bird 0.2 quality bar. [Version 0.1](../worms-0.1/README.md) stays
 unchanged. Use original names, art and audio only.
 

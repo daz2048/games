@@ -273,40 +273,42 @@ progress log, a commit and a push. The game stays loadable at every commit.
 - [x] Baseline AI (rocket/grenade/shotgun) and tests, including headless AI-vs-AI matches.
 
 ### M2 · 3D vertical slice (first playable)
-- [ ] `index.html`/`style.css`/`main.js`; WebGL bootstrap, lost-context handling, `file:` message.
-- [ ] Terrain field + front-face shader + chunked walls + scorch; dirty updates.
-- [ ] Sea (surface + curtain), sky dome, sun, clouds, fog, ACES, shadows.
-- [ ] Wormling model and animations; weapon models for the three tools; labels overlay.
-- [ ] Camera rig; keyboard/mouse input; basic HUD; skirmish vs computer playable on one world.
-- [ ] Explosion, smoke, debris and splash effects; basic synthesised sound.
+- [x] `index.html`/`style.css`/`main.js`; WebGL bootstrap, lost-context handling, `file:` message.
+- [x] Terrain field + front-face shader + chunked walls + scorch; dirty updates.
+- [x] Sea (surface + curtain), sky dome, sun, clouds, fog, tone mapping, shadows.
+- [x] Wormling model and animations; weapon models; labels overlay.
+- [x] Camera rig; keyboard/mouse input; basic HUD; skirmish vs computer playable on one world.
+- [x] Explosion, smoke, debris and splash effects; basic synthesised sound.
 
 ### M3 · Arsenal and objects
-- [ ] Cluster, dynamite, mine, haymaker, drill, bison, seeker, air strike, warp, plank.
-- [ ] Crates with parachutes, barrels, mines in levels, gravestones, sudden death, lava variant.
-- [ ] Weapon bar with icons/ammo, targeting mode, fuse control, aim assist.
-- [ ] AI support for every tool; three difficulties; time-sliced thinking.
+- [x] Cluster, dynamite, mine, haymaker, drill, bison, seeker, air strike, warp, plank (simulation, models, icons).
+- [x] Crates with parachutes, barrels, mines in levels, gravestones, sudden death, lava variant.
+- [x] Weapon bar with icons/ammo, targeting mode, fuse control, aim assist.
+- [ ] AI support for every tool (it plays rocket, grenade and scatter gun today); time-sliced thinking. Three difficulties are done.
 
 ### M4 · Worlds and scenery
-- [ ] Theme system (sky, light, fog, palettes, water, drift) and six themes.
-- [ ] Scenery sets and top-surface placement with detach/fall; ambient life per world.
-- [ ] Per-world terrain recipes; contact-sheet review of every theme at desktop and narrow sizes.
+- [x] Theme system (sky, light, fog, palettes, water, drift) and six themes.
+- [x] Scenery sets and top-surface placement with detach/fall; ambient life per world.
+- [x] Per-world terrain recipes (mesas, peaks, craters, forge, river added to the original five).
+- [ ] Contact-sheet review of every theme at desktop and narrow sizes.
 
 ### M5 · Campaign
-- [ ] Level data for 30 levels, objectives, bonus goals, stars, coins, unlock rules.
-- [ ] Boss wormlings (scale, knockback resistance, health bar) and minion logic.
-- [ ] Save/load module with validation; `?level=` shortcut.
-- [ ] Headless tests: every level validates and is completable by the AI on Normal within a turn cap.
+- [x] Level data for 30 levels, objectives, bonus goals, stars, coins, unlock rules.
+- [x] Boss wormlings (scale, knockback resistance, health bar) and minion logic.
+- [x] Save/load module with validation; `?level=` shortcut.
+- [x] Tests: every level validates and builds. `tools/balance.mjs` lets the computer play the campaign and report win rates.
 
 ### M6 · Experience polish
-- [ ] Title attract mode, campaign map, briefing, skirmish setup, settings, pause, result screens.
-- [ ] Tutorial hints for levels 1–3; announcer banners; kill/last-stand cinematics.
+- [x] Title attract mode, campaign map, briefing, skirmish setup, settings, pause, result screens.
+- [x] Tutorial hints for levels 1–3; announcer banners. (Kill and last-stand cinematics are not in.)
 - [ ] Touch controls and narrow layouts; focus management; screen-reader announcements.
-- [ ] Wardrobe (12 hats, 6 palettes); music per world (stretch); `view2d.js` fallback.
+- [x] Wardrobe (12 hats, 6 palettes); `view2d.js` fallback. (Music per world is not in.)
 
 ### M7 · Integration and docs
-- [ ] Hub card (with 0.1 under "older versions"), preview art, root README, `worms-0.2/README.md`.
-- [ ] `help.html` section, `updates.html` article, `.player-guide` link, backlog index.
-- [ ] `scripts/test_player_help.py` passes; 0.1 tests still pass; fullscreen/H shortcuts work.
+- [x] Hub card (with 0.1 under "older versions"), preview art, root README, `worms-0.2/README.md`.
+- [x] `help.html` section, `updates.html` article, `.player-guide` link, backlog index.
+- [x] `scripts/test_player_help.py` passes; 0.1 tests still pass.
+- [ ] Fullscreen and H shortcuts verified in the browser.
 
 ### M8 · Pull request, review and hardening
 - [ ] Pull request opened against `main`.
@@ -389,3 +391,10 @@ colour-blind patterns on terrain markers, gamepad support.
   turn engine, baseline AI. 59 Node tests pass (`node --test worms-0.2/tests/*.test.js`), including AI-vs-AI
   matches on every recipe, determinism and a hard-beats-easy check. Found and fixed while testing: standable
   spots overlapped slopes, matches that were already decided waited for the turn timer, ice friction was too weak.
+- 2027-01-01: campaign and integration. 30 levels (six worlds, five bosses plus the final one), five objective kinds,
+  bonus goals, stars, coins, validated save data, 12 hats and 6 team colours, campaign map, briefing, result, wardrobe,
+  settings and skirmish setup screens, tutorial hints, objective and boss HUD. Hub card with 0.1 under "Older versions",
+  help section, release article and READMEs. 92 Node tests pass. `tools/balance.mjs` shows the computer winning about
+  half of the early levels on Normal and failing the boss levels, and it runs all 30 levels without errors.
+  Found and fixed on the way: the menu overflowed short windows, a missing import broke the briefing screen, and the first
+  tutorial hint was skipped because the opening turn event is consumed at match creation.
