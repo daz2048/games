@@ -19,6 +19,7 @@ const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const game = {
   match: null, config: null, ais: [], accumulator: 0, paused: false, screen: 'menu', panel: 'menu', cameraMode: 'follow',
   attract: false, attractTimer: 0, view: null, lastTime: 0, lastTurn: -1, level: null, nextId: null, frames: 0, frameTime: 0,
+  reach: 200, prevCharge: false,
 };
 const audio = createAudio();
 
@@ -79,6 +80,18 @@ function cycleWeapon(direction) {
 function selectSlot(index) {
   return isAiming() ? hud.slots(game.match)[index] ?? null : null;
 }
+
+// Where a keyboard player's marker sits: along the aim, `game.reach` units from the wormling.
+function keyboardTarget() {
+  const m = game.match;
+  const w = activeWorm(m);
+  if (!w) return null;
+  const angle = (w.aim * Math.PI) / 180;
+  const reach = Math.min(game.reach, WEAPONS[m.turn.weapon].reach ?? 9999);
+  const x = Math.max(8, Math.min(m.terrain.w - 8, w.x + w.facing * Math.cos(angle) * reach));
+  return { x, y: Math.min(m.waterY - 8, w.y - Math.sin(angle) * reach) };
+}
+const targeting = () => isAiming() && WEAPONS[game.match.turn.weapon].mode === 'target';
 
 function getAim(px, py) {
   if (!isAiming() || !game.view) return null;
@@ -351,6 +364,7 @@ function drain() {
     if (game.attract) continue;
     audio.handle(event, match);
     if (event.type === 'turn') {
+      game.reach = 200;
       hud.announce(`${match.teams[event.team].name} team, ${match.worms[event.worm].name}`);
       const human = match.teams[event.team].controller === 'human';
       const duel = match.teams.filter(team => team.controller === 'human').length > 1;
@@ -369,16 +383,30 @@ function stepOnce() {
   const { match } = game;
   const team = match.teams[match.turn.team];
   let tick;
+  let aimed = null;
   if (team?.controller === 'human' && !game.attract) {
     tick = input.read();
     if (pendingSelect) {
       tick.select = pendingSelect;
       pendingSelect = null;
     }
+    if (targeting()) {
+      if (tick.fuse) {
+        game.reach = clamp(game.reach + tick.fuse * 24, 40, 520);
+        tick.fuse = 0;
+      }
+      const pressed = tick.charge && !game.prevCharge;
+      if (pressed && !tick.target && !input.mouse()) tick.target = keyboardTarget();
+      if (tick.target) aimed = { weapon: match.turn.weapon, turn: match.turn.number, used: match.turn.used[match.turn.weapon] ?? 0 };
+    }
+    game.prevCharge = tick.charge;
   } else {
     tick = game.ais[match.turn.team]?.input(match, DT) ?? neutralInput();
   }
   step(match, tick, DT);
+  if (aimed && match.turn.number === aimed.turn && match.turn.phase === 'aiming' && (match.turn.used[aimed.weapon] ?? 0) === aimed.used) {
+    hud.banner(aimed.weapon === 'plank' ? 'Too far to reach' : 'Not there', 800);
+  }
   drain();
 }
 
@@ -429,7 +457,8 @@ function frame(now) {
     const mouse = input.mouse();
     view.render(dt, running ? game.accumulator / DT : 1, {
       paused: game.paused, cameraMode: game.attract ? 'follow' : game.cameraMode, humanTurn: isAiming(), sway: true,
-      assist: profile.settings.aim, markers: profile.settings.markers, cursor: mouse && isAiming() ? view.pick(mouse.x, mouse.y) : null,
+      assist: profile.settings.aim, markers: profile.settings.markers,
+      cursor: mouse && isAiming() ? view.pick(mouse.x, mouse.y) : targeting() ? keyboardTarget() : null,
     });
   }
 }

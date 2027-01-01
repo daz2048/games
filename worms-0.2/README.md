@@ -26,7 +26,8 @@ switches to a simpler 2D view (`?view=2d` forces it).
   Stork Raid, bison charge, haymaker, burrow drill, warp and plank. The campaign unlocks them world by world.
 - **Keys:** arrows move and aim, `W`/`Enter` jump, `Backspace` or `Shift+W` high back-hop, hold `Space` to charge and
   release to fire, `X` skip turn, `1`–`9`/`Q`/`E` tools, `[` `]` fuse, `C` camera, `P`/`Esc` pause, `R` restart,
-  `S` sound, `F` fullscreen, `H` games menu. Mouse: point to aim, hold left to charge, click to place targets,
+  `S` sound, `F` fullscreen, `H` games menu. Tools that need a target (seeker, Stork Raid, warp, plank) can be used
+  from the keyboard: aim, set the distance with `[` `]` and press `Space`. Mouse: point to aim, hold left to charge, click to place targets,
   right-drag to look around, wheel to switch tools (`Ctrl`/`Shift` + wheel zooms).
 - **Address shortcuts:** `?level=12` opens a campaign level, `?play=computer&theme=forge&map=forge&arsenal=everything`
   starts a skirmish, and `?view=2d` forces the 2D view.
